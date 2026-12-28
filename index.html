@@ -197,7 +197,7 @@
     /* Micro-interações táteis globais */
     button:not(:disabled) {
       position: relative;
-      overflow: hidden;
+      overflow: clip;
       transition: transform 0.18s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
     }
     button:not(:disabled):active {
@@ -232,12 +232,13 @@
     /* Indicador deslizante da barra de abas */
     #main-nav {
       position: relative;
+      scrollbar-width: thin;
     }
     #nav-active-pill {
       position: absolute;
       top: 0;
       left: 0;
-      height: 40px;
+      height: 38px;
       border-radius: 0.75rem;
       background: linear-gradient(135deg, #C85A32 0%, #B04B26 100%);
       box-shadow: 0 6px 16px -4px rgba(200, 90, 50, 0.42);
@@ -248,9 +249,13 @@
     .nav-btn {
       position: relative;
       z-index: 1;
+      flex: 0 0 auto;
+    }
+    .nav-btn i, .nav-btn svg {
+      flex-shrink: 0;
     }
     .nav-btn.is-active i, .nav-btn.is-active svg {
-      transform: scale(1.1);
+      transform: scale(1.08);
       transition: transform 0.26s var(--ease-spring);
     }
 
@@ -355,7 +360,7 @@
 
   <!-- FAIXA INSTITUCIONAL HARMONIZADA (3 LOGOS NO TOPO) -->
   <div id="institutional-top-bar" class="bg-[#1C1917] text-stone-200 border-b-2 border-[#C85A32]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
       <div class="flex items-center gap-3 sm:gap-4">
         <img id="top-logo-gestao" alt="Gestão Bumba Meu Boi" title="Gestão Bumba Meu Boi" class="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 drop-shadow-sm transition-transform hover:scale-105" />
         <span class="h-5 w-px bg-white/20" aria-hidden="true"></span>
@@ -375,7 +380,7 @@
 
   <!-- CABEÇALHO PRINCIPAL -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <!-- Marca -->
         <div class="flex items-center gap-3">
@@ -432,50 +437,50 @@
       </div>
 
       <!-- NAVEGAÇÃO (8 ABAS COM PÍLULA DESLIZANTE) -->
-      <nav id="main-nav" class="mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1">
+      <nav id="main-nav" class="mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1.5 -mb-1.5">
         <div id="nav-active-pill" aria-hidden="true" style="opacity:0; width:0;"></div>
-        <button onclick="switchTab('global')" data-tab="global" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <button onclick="switchTab('global')" data-tab="global" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
           <span>Controle Global</span>
-          <span id="badge-global" class="px-2 py-0.5 text-xs rounded-full font-bold">12</span>
+          <span id="badge-global" class="px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold">12</span>
         </button>
 
-        <button onclick="switchTab('custos')" data-tab="custos" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+        <button onclick="switchTab('custos')" data-tab="custos" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
           <span>Custos & SROI</span>
         </button>
 
-        <button onclick="switchTab('preditivo')" data-tab="preditivo" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="trending-up" class="w-4 h-4"></i>
+        <button onclick="switchTab('preditivo')" data-tab="preditivo" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
           <span>Modelos Preditivos</span>
         </button>
 
-        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="package" class="w-4 h-4"></i>
+        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
           <span>Ficha de Estoque</span>
-          <span id="badge-estoque" class="px-2 py-0.5 text-xs rounded-full font-bold">78</span>
+          <span id="badge-estoque" class="px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold">78</span>
         </button>
 
-        <button onclick="switchTab('capex')" data-tab="capex" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="wrench" class="w-4 h-4"></i>
+        <button onclick="switchTab('capex')" data-tab="capex" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
           <span>Equipamentos & CAPEX</span>
-          <span id="badge-capex" class="px-2 py-0.5 text-xs rounded-full font-bold">10</span>
+          <span id="badge-capex" class="px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold">10</span>
         </button>
 
-        <button onclick="switchTab('auditoria')" data-tab="auditoria" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <button onclick="switchTab('auditoria')" data-tab="auditoria" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
           <span>Auditoria</span>
-          <span id="badge-auditoria" class="px-2 py-0.5 text-xs rounded-full font-bold">0</span>
+          <span id="badge-auditoria" class="px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold">0</span>
         </button>
 
-        <button onclick="switchTab('receitas')" data-tab="receitas" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="chef-hat" class="w-4 h-4"></i>
+        <button onclick="switchTab('receitas')" data-tab="receitas" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="chef-hat" class="w-4 h-4 shrink-0"></i>
           <span>Receitas & Compras</span>
-          <span id="badge-receitas" class="px-2 py-0.5 text-xs rounded-full font-bold">5</span>
+          <span id="badge-receitas" class="px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold">5</span>
         </button>
 
-        <button onclick="switchTab('operacao')" data-tab="operacao" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="timer" class="w-4 h-4"></i>
+        <button onclick="switchTab('operacao')" data-tab="operacao" class="nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors">
+          <i data-lucide="timer" class="w-4 h-4 shrink-0"></i>
           <span>Operação & BPMN</span>
         </button>
       </nav>
@@ -483,7 +488,7 @@
   </header>
 
   <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- ===================================================================== -->
     <!-- ABA 1: CONTROLE GLOBAL                                                -->
@@ -2244,11 +2249,15 @@
         if (modOv && !modOv.classList.contains('hidden')) { closeModal(); }
       });
 
-      // Atualiza a pílula deslizante da barra de navegação ao redimensionar
+      // Atualiza a pílula deslizante ao redimensionar, carregar fontes ou finalizar carregamento
       window.addEventListener('resize', () => requestAnimationFrame(moveNavIndicator), { passive: true });
+      window.addEventListener('load', () => requestAnimationFrame(moveNavIndicator), { once: true });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => requestAnimationFrame(moveNavIndicator));
+      }
     }
 
-    function moveNavIndicator() {
+    function moveNavIndicator(scrollIntoView = false) {
       const nav = document.getElementById('main-nav');
       const pill = document.getElementById('nav-active-pill');
       const activeBtn = nav?.querySelector(`.nav-btn[data-tab="${state.activeTab}"]`);
@@ -2256,7 +2265,10 @@
       pill.style.opacity = '1';
       pill.style.width = `${activeBtn.offsetWidth}px`;
       pill.style.height = `${activeBtn.offsetHeight}px`;
-      pill.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      pill.style.transform = `translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px)`;
+      if (scrollIntoView && activeBtn.scrollIntoView) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
     }
 
     function popElement(el) {
@@ -2378,13 +2390,13 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const cur = btn.dataset.tab === tabId;
         btn.className = cur
-          ? 'nav-btn is-active flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-colors text-white'
-          : 'nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors text-stone-600 hover:bg-stone-100/80 hover:text-stone-900';
+          ? 'nav-btn is-active shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap transition-colors text-white'
+          : 'nav-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold whitespace-nowrap transition-colors text-stone-600 hover:bg-stone-100/80 hover:text-stone-900';
         const b = btn.querySelector('span[id^="badge-"]');
-        if (b) b.className = cur ? 'px-2 py-0.5 text-xs rounded-full font-bold bg-white/25 text-white' : 'px-2 py-0.5 text-xs rounded-full font-bold bg-stone-200/80 text-stone-700';
+        if (b) b.className = cur ? 'px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold bg-white/25 text-white' : 'px-1.5 py-0.5 text-[11px] leading-none rounded-full font-bold bg-stone-200/80 text-stone-700';
       });
       renderActiveTab();
-      requestAnimationFrame(moveNavIndicator);
+      requestAnimationFrame(() => moveNavIndicator(true));
     }
 
     function renderActiveTab() {
@@ -2403,6 +2415,7 @@
       if (state.activeTab === 'receitas') renderReceitasTab();
       if (state.activeTab === 'operacao') renderOperacaoTab();
       lucide.createIcons();
+      requestAnimationFrame(() => moveNavIndicator(false));
     }
 
     function renderAll() { switchTab(state.activeTab); }
