@@ -78,6 +78,16 @@
       padding-right: 0.65rem;
       opacity: 0.95;
     }
+
+    /* Impressão / Geração de Relatório PDF em 1 Clique */
+    #print-report-root { display: none; }
+    @media print {
+      @page { size: A4; margin: 11mm; }
+      body { background: #FFFFFF !important; color: #1C1917 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      header, main, footer, #toast-container, #modal-overlay, #exp-fullscreen-overlay { display: none !important; }
+      #print-report-root { display: block !important; font-family: 'Inter', sans-serif; }
+      .pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-stone-900">
@@ -101,7 +111,7 @@
               </span>
             </div>
             <p class="text-xs text-stone-500 font-medium">
-              Gestão & Inteligência • Operação, Custos & SROI, Previsão, Estoque, CAPEX e Auditoria
+              Gestão & Inteligência • Operação, Custos & SROI, Econometria, Estoque, CAPEX, BOM & BPMN
             </p>
           </div>
         </div>
@@ -126,6 +136,11 @@
           <button onclick="openCloudConfigModal()" title="Conectar ao Supabase" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
             <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Nuvem</span>
+          </button>
+
+          <button onclick="openReportModal()" title="Gerar Relatório Diagramado em PDF" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Relatório PDF</span>
           </button>
 
           <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
@@ -169,6 +184,17 @@
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span>Auditoria</span>
           <span id="badge-auditoria" class="px-2 py-0.5 text-xs rounded-full font-bold">0</span>
+        </button>
+
+        <button onclick="switchTab('receitas')" data-tab="receitas" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="chef-hat" class="w-4 h-4"></i>
+          <span>Receitas & Compras</span>
+          <span id="badge-receitas" class="px-2 py-0.5 text-xs rounded-full font-bold">5</span>
+        </button>
+
+        <button onclick="switchTab('operacao')" data-tab="operacao" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Operação & BPMN</span>
         </button>
       </nav>
     </div>
@@ -249,6 +275,15 @@
             </div>
           </div>
 
+          <!-- Dados capturados da Operação & Expedição (opcional) -->
+          <div id="edition-op-sync-banner" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="radio" class="w-4 h-4 text-[#2F6F4E]"></i>
+              <span id="edition-op-sync-text" class="font-semibold">Dados da expedição vinculados a esta ficha.</span>
+            </div>
+            <button type="button" onclick="clearPendingOpData()" class="text-[11px] font-bold text-red-700 hover:underline">Desvincular</button>
+          </div>
+
           <div class="pt-3 border-t border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
               <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
@@ -304,6 +339,7 @@
                 <th class="py-3 px-4 text-right">Custo Total</th>
                 <th class="py-3 px-4 text-right">Custo/Pessoa</th>
                 <th class="py-3 px-3 text-center">Cupom</th>
+                <th class="py-3 px-3 text-center">Relatório</th>
                 <th class="py-3 px-4 text-center col-gestao">Ações</th>
               </tr>
             </thead>
@@ -442,9 +478,46 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- ABA 3: MODELOS PREDITIVOS                                             -->
+    <!-- ABA 3: MODELOS PREDITIVOS & DIAGNÓSTICOS ECONOMÉTRICOS                -->
     <!-- ===================================================================== -->
     <section id="tab-preditivo" class="tab-section hidden space-y-6 animate-tab">
+      <!-- Banner Seletor Automático do Modelo Campeão (Auto-Forecast) -->
+      <div id="auto-champion-banner" class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-orange-50/50 p-4 shadow-xs"></div>
+
+      <!-- Barra de Janela, Burn-in & Quebra Estrutural -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-stone-600">Burn-in (RMSE):</span>
+            <select id="pred-burnin-select" onchange="state.predBurnIn = parseInt(this.value,10); renderPreditivoTab();" class="px-2.5 py-1.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold text-stone-800">
+              <option value="0">Sem burn-in (0)</option>
+              <option value="2" selected>Excluir 2 primeiras</option>
+              <option value="3">Excluir 3 primeiras</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-stone-600">Janela:</span>
+            <select id="pred-window-select" onchange="state.predWindow = this.value; renderPreditivoTab();" class="px-2.5 py-1.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold text-stone-800">
+              <option value="all">Série Completa</option>
+              <option value="last8">Últimas 8 edições</option>
+              <option value="no_breaks">Excluir Quebras Estruturais</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 font-semibold text-stone-700 cursor-pointer">
+            <input type="checkbox" id="pred-break-dummy" onchange="state.predIncludeBreakDummy = this.checked; renderPreditivoTab();" class="rounded accent-[#C85A32]" />
+            <span>Incluir Dummy de Quebra no MQO</span>
+          </label>
+        </div>
+
+        <button onclick="toggleEconDiagnostics()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-stone-800 transition-colors shrink-0">
+          <i data-lucide="microscope" class="w-4 h-4 text-[#C85A32]"></i>
+          <span id="btn-econ-diag-label">Abrir Diagnósticos Econométricos</span>
+        </button>
+      </div>
+
+      <!-- Painel Expansível Sob Demanda: Diagnósticos Econométricos Avançados -->
+      <div id="econ-diagnostics-panel" class="hidden bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-5"></div>
+
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="model-selector-cards"></div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -791,6 +864,7 @@
               <option value="edicoes">Controle Global (Edições)</option>
               <option value="estoque_itens">Ficha de Estoque</option>
               <option value="equipamentos_capex">Equipamentos & CAPEX</option>
+              <option value="receitas_padrao">Receitas & BOM</option>
               <option value="configuracoes">Configurações</option>
             </select>
 
@@ -826,11 +900,303 @@
       </div>
     </section>
 
+
+    <!-- ===================================================================== -->
+    <!-- ABA 7: RECEITAS & COMPRAS (FICHA TÉCNICA BOM + PROPORÇÃO ÁUREA)       -->
+    <!-- ===================================================================== -->
+    <section id="tab-receitas" class="tab-section hidden space-y-6 animate-tab">
+      <!-- Aviso migração pendente -->
+      <div id="receitas-migration-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <strong>Tabela <code>receitas_padrao</code> ainda não encontrada no Supabase.</strong> Exibindo as 5 fichas técnicas padrão localmente. Execute <code>migracao-fase3.sql</code> no SQL Editor do Supabase para salvar novas receitas e a Proporção Áurea em nuvem.
+        </div>
+      </div>
+
+      <!-- Painel 1: Previsão Integrada + Proporção Áurea -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Demanda Alvo (puxada da Aba 3) -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-[#C85A32] to-[#9E4222] rounded-2xl p-5 text-white shadow-lg shadow-[#C85A32]/20 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Integrado à Previsão de Demanda
+              </span>
+              <span id="bom-champ-name" class="text-[11px] font-semibold text-orange-100">Modelo Campeão</span>
+            </div>
+            <h2 class="text-lg font-extrabold mt-2">Planejador de Compras (BOM)</h2>
+            <p class="text-xs text-orange-100/90 mt-0.5">Puxe a previsão estatística, escolha a receita padrão e o sistema desconta automaticamente o que já tem na Dispensa e Geladeira.</p>
+          </div>
+
+          <div class="bg-white/12 rounded-xl p-3.5 space-y-3 border border-white/15">
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-xs font-bold text-orange-50">Demanda Alvo (pessoas):</label>
+              <input type="number" id="bom-target-q" min="5" max="200" value="40" oninput="state.bomTargetQ = Math.max(1, parseInt(this.value,10)||1); renderReceitasTab();" class="w-24 px-3 py-1.5 text-center text-base font-extrabold text-stone-900 bg-white rounded-xl" />
+            </div>
+            <div class="flex flex-wrap gap-2" id="bom-forecast-pills"></div>
+          </div>
+        </div>
+
+        <!-- Calibrador de Proporção Áurea -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="scale" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-stone-900">Proporção Áurea & Cota Vegetariana</h3>
+                <p class="text-xs text-stone-500">Regras calibradas pelas edições reais (água:arroz &gt; 2:1, feijão equilibrado e reserva veg).</p>
+              </div>
+            </div>
+            <button id="btn-save-golden" onclick="saveGoldenRatio()" class="hidden px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors shrink-0">
+              Salvar Proporção
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Água : Arroz</label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="gr-agua-arroz" step="0.1" min="1.5" max="3.5" oninput="updateGoldenField('agua_por_arroz', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+                <span class="text-xs font-bold text-stone-500">: 1</span>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Arroz : Feijão</label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="gr-arroz-feijao" step="0.1" min="1.0" max="4.0" oninput="updateGoldenField('arroz_por_feijao', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+                <span class="text-xs font-bold text-stone-500">: 1</span>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Arroz / Pessoa (g)</label>
+              <input type="number" id="gr-arroz-g" step="5" min="50" max="150" oninput="updateGoldenField('arroz_g_pessoa', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Cota Veg (%)</label>
+              <input type="number" id="gr-veg-pct" step="1" min="0" max="100" oninput="updateGoldenField('cota_veg_pct', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Mínimo Veg (pess.)</label>
+              <input type="number" id="gr-veg-min" step="1" min="0" max="30" oninput="updateGoldenField('cota_veg_min', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200/80">
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Margem Seg. (%)</label>
+              <input type="number" id="gr-margem" step="1" min="0" max="35" oninput="updateGoldenField('margem_seguranca_pct', this.value)" class="w-full px-2 py-1 text-sm font-extrabold bg-white border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+
+          <!-- Resumo Dinâmico da Proporção Áurea -->
+          <div id="bom-golden-summary" class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-stone-800 space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- Painel 2: Catálogo de Receitas Padrão -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">1. Escolha a Receita Padrão (Ficha Técnica)</h3>
+            <p class="text-xs text-stone-500">Cada ficha armazena gramaturas por pessoa e notas institucionais de preparo.</p>
+          </div>
+          <div id="bom-recipe-actions" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+
+        <div id="bom-recipe-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="bom-recipe-notes" class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-emerald-950"></div>
+      </div>
+
+      <!-- Painel 3: Lista de Compras Líquida (Integrada ao Estoque) -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-stone-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-stone-50/60">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">2. Ficha Técnica Escalada & Lista de Compras Líquida</h3>
+            <p class="text-xs text-stone-500">Cruza automaticamente os ingredientes da receita com a <strong>Ficha de Estoque</strong> (Dispensa e Geladeira).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyShoppingListWhatsApp()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-xs transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Lista p/ WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Mini KPIs de Compra -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 border-b border-stone-100 bg-white" id="bom-summary-kpis"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-600">
+                <th class="py-3 px-3 text-center w-10">OK</th>
+                <th class="py-3 px-4">Ingrediente</th>
+                <th class="py-3 px-3 text-center">Público</th>
+                <th class="py-3 px-3 text-right">Bruto (c/ margem)</th>
+                <th class="py-3 px-3 text-right">Em Estoque</th>
+                <th class="py-3 px-3 text-right">Comprar (Líquido)</th>
+                <th class="py-3 px-4 text-right">Custo Est.</th>
+              </tr>
+            </thead>
+            <tbody id="bom-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 8: OPERAÇÃO DO DIA (CHECKLIST BPMN + CONTADOR DE EXPEDIÇÃO)       -->
+    <!-- ===================================================================== -->
+    <section id="tab-operacao" class="tab-section hidden space-y-6 animate-tab">
+      <!-- Seletor de Sub-Módulo -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="switchOpSubTab('bpmn')" id="op-subbtn-bpmn" class="px-4 py-2 rounded-xl text-xs font-bold transition-all">
+            📋 Checklist BPMN & Cronômetro (180 min)
+          </button>
+          <button onclick="switchOpSubTab('expedicao')" id="op-subbtn-expedicao" class="px-4 py-2 rounded-xl text-xs font-bold transition-all">
+            📱 Contador de Expedição (+1 Prato & Pico)
+          </button>
+        </div>
+        <span class="text-[11px] text-stone-500 font-medium px-2">Salvo automaticamente neste dispositivo durante o domingo</span>
+      </div>
+
+      <!-- SUB-MÓDULO A: CHECKLIST BPMN & CRONÔMETRO -->
+      <div id="op-panel-bpmn" class="space-y-6">
+        <!-- Cronômetro vs. Tempo Padrão 180 min -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-orange-50 text-[#C85A32] flex items-center justify-center shrink-0">
+                <i data-lucide="timer" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-base font-extrabold text-stone-900">Cronômetro de Cocção vs. Padrão (180 min)</h2>
+                  <span id="timer-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600">Parado</span>
+                </div>
+                <p class="text-xs text-stone-500">Acompanhe o tempo real de mise en place + cocção frente à meta de 3 horas (180 min).</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="timer-display" class="px-4 py-2 rounded-xl bg-stone-900 text-white font-mono text-2xl font-extrabold tracking-wider">00:00:00</div>
+              <button onclick="toggleTimer()" id="btn-timer-toggle" class="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors">
+                <i data-lucide="play" class="w-4 h-4"></i> Iniciar
+              </button>
+              <button onclick="addTimerMinutes(15)" title="Adicionar 15 minutos manualmente" class="px-3 py-2.5 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">+15m</button>
+              <button onclick="resetTimer()" class="px-3 py-2.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl">Zerar</button>
+              <button onclick="sendTimerToGlobal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Enviar p/ Edição
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span id="timer-progress-label" class="text-stone-600">0 min de 180 min padrão</span>
+              <span id="timer-variance-label" class="font-bold text-[#2F6F4E]">180 min disponíveis</span>
+            </div>
+            <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden border border-stone-200">
+              <div id="timer-progress-bar" class="h-full bg-[#2F6F4E] rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de Progresso BPMN + Botão Reiniciar -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
+            <div>
+              <h3 class="text-base font-extrabold text-stone-900">Fluxo Operacional Oficial (Diagrama BPMN — 5 Raias)</h3>
+              <p class="text-xs text-stone-500">Siga as etapas do diagrama Bizagi da Cozinha Solidária na ordem para não esquecer nenhum gargalo.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="bpmn-progress-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-[#2F6F4E] border border-emerald-200">0 / 16 etapas</span>
+              <button onclick="resetBpmnChecklist()" class="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl">Reiniciar Checklist</button>
+            </div>
+          </div>
+
+          <div id="bpmn-lanes-container" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- SUB-MÓDULO B: CONTADOR DE EXPEDIÇÃO MOBILE (+1 PRATO & HORÁRIO DE PICO) -->
+      <div id="op-panel-expedicao" class="hidden space-y-6">
+        <!-- Painel de Toque Mobile-First -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-stone-900">Contador de Expedição ao Vivo (Celular)</h2>
+              <p class="text-xs text-stone-500">Toque a cada prato servido. O sistema grava o horário exato e calcula o <strong>Horário de Pico</strong> sozinho.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openExpeditionFullscreen()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 rounded-xl">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Modo Tela Cheia
+              </button>
+              <button onclick="markAnnouncementNow()" id="btn-mark-announce" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5"></i> <span id="announce-btn-text">Marcar Divulgação</span>
+              </button>
+              <button onclick="simulateExpeditionDemo()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">
+                Simular Fluxo
+              </button>
+            </div>
+          </div>
+
+          <!-- Botões Gigantes de Contagem -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button onclick="addPlateServe('padrao')" class="group relative overflow-hidden p-6 rounded-2xl bg-[#C85A32] hover:bg-[#B04B26] active:scale-[0.98] text-white shadow-lg shadow-[#C85A32]/25 transition-all text-left flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-orange-100">Toque ao servir</div>
+                <div class="text-2xl sm:text-3xl font-extrabold mt-1">+1 Prato Padrão</div>
+                <div class="text-xs text-orange-100/90 mt-1">Público externo atendido</div>
+              </div>
+              <div id="exp-count-padrao" class="text-5xl font-extrabold bg-white/15 px-4 py-2 rounded-2xl">0</div>
+            </button>
+
+            <button onclick="addPlateServe('veg')" class="group relative overflow-hidden p-6 rounded-2xl bg-[#2F6F4E] hover:bg-[#24593D] active:scale-[0.98] text-white shadow-lg shadow-[#2F6F4E]/25 transition-all text-left flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-100">Opção PTS / Veg</div>
+                <div class="text-2xl sm:text-3xl font-extrabold mt-1">+1 Vegetariano</div>
+                <div class="text-xs text-emerald-100/90 mt-1">Mede % real do público veg</div>
+              </div>
+              <div id="exp-count-veg" class="text-5xl font-extrabold bg-white/15 px-4 py-2 rounded-2xl">0</div>
+            </button>
+          </div>
+
+          <!-- Ações Rápidas da Sessão -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
+            <div class="flex items-center gap-2">
+              <button onclick="undoLastPlate()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">
+                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i> Desfazer Último (-1)
+              </button>
+              <button onclick="resetExpeditionSession()" class="px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl">
+                Zerar Sessão
+              </button>
+            </div>
+
+            <button onclick="sendExpeditionToGlobal()" class="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-all">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Fechar Expedição e Preencher Controle Global
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPIs Automáticos da Expedição -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="exp-kpis"></div>
+
+        <!-- Histograma de Fluxo de Chegada -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
+          <h3 class="text-base font-bold text-stone-900">Histograma de Fluxo de Chegada (Intervalos de 10 min)</h3>
+          <p class="text-xs text-stone-500 mb-4">Barra destacada indica a janela de maior pico de atendimento da noite.</p>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-expedicao"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- RODAPÉ -->
   <footer class="mt-auto py-5 border-t border-stone-200/80 bg-white/70 text-center text-xs text-stone-500">
-    Cozinha Solidária — AMORCRUSP • Gestão & Inteligência (Fase 2 · Custos & SROI, CAPEX e Trilha de Auditoria)
+    Cozinha Solidária — AMORCRUSP • Gestão & Inteligência (Fase 3 · BOM, BPMN, Expedição, Econometria & PDF)
   </footer>
 
   <!-- TOASTS -->
@@ -852,6 +1218,40 @@
 
   <!-- INPUT OCULTO PARA UPLOAD DE CUPOM NA LINHA DA TABELA -->
   <input type="file" id="row-receipt-input" accept="image/*,application/pdf" class="hidden" onchange="handleRowReceiptSelected(event)" />
+
+
+  <!-- OVERLAY MODO TELA CHEIA PARA CELULAR (CONTADOR DE EXPEDIÇÃO) -->
+  <div id="exp-fullscreen-overlay" class="fixed inset-0 z-50 hidden bg-[#FAF8F5] flex flex-col p-4 sm:p-6 justify-between">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-[#C85A32]">Expedição ao Vivo • AMORCRUSP</div>
+        <div id="exp-fs-summary" class="text-sm font-bold text-stone-800">0 atendidos · Pico: —</div>
+      </div>
+      <button onclick="closeExpeditionFullscreen()" class="px-4 py-2 text-xs font-bold text-stone-800 bg-stone-200 hover:bg-stone-300 rounded-xl">Sair da Tela Cheia</button>
+    </div>
+
+    <div class="flex-1 grid grid-cols-1 gap-4 my-4">
+      <button onclick="addPlateServe('padrao')" class="rounded-3xl bg-[#C85A32] active:scale-[0.98] text-white shadow-xl flex flex-col items-center justify-center p-6 transition-transform">
+        <span class="text-sm font-bold uppercase tracking-wider text-orange-100">Toque para registrar</span>
+        <span class="text-4xl font-extrabold mt-1">+1 PRATO PADRÃO</span>
+        <span id="exp-fs-padrao" class="text-6xl font-extrabold mt-3 bg-white/15 px-8 py-2 rounded-2xl">0</span>
+      </button>
+
+      <button onclick="addPlateServe('veg')" class="rounded-3xl bg-[#2F6F4E] active:scale-[0.98] text-white shadow-xl flex flex-col items-center justify-center p-6 transition-transform">
+        <span class="text-sm font-bold uppercase tracking-wider text-emerald-100">Opção Vegetariana</span>
+        <span class="text-3xl font-extrabold mt-1">+1 VEGETARIANO</span>
+        <span id="exp-fs-veg" class="text-5xl font-extrabold mt-2 bg-white/15 px-8 py-2 rounded-2xl">0</span>
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <button onclick="undoLastPlate()" class="flex-1 py-3 text-xs font-bold text-stone-700 bg-stone-200 rounded-xl">Desfazer (-1)</button>
+      <button onclick="markAnnouncementNow()" class="flex-1 py-3 text-xs font-bold text-amber-900 bg-amber-200 rounded-xl">📢 Marcar Divulgação</button>
+    </div>
+  </div>
+
+  <!-- CONTAINER EXCLUSIVO PARA IMPRESSÃO / RELATÓRIO PDF DIAGRAMADO -->
+  <div id="print-report-root"></div>
 
   <!-- Credenciais opcionais externas (se config.js existir no repositório) -->
   <script src="config.js" onerror="window.__NO_CONFIG_JS = true;"></script>
@@ -906,6 +1306,8 @@
 
     const INITIAL_STOCK = [{"id": 1, "local": "Dispensa", "categoria": "Descartável", "item": "Filtro de cafe 102", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 2, "local": "Dispensa", "categoria": "Descartável", "item": "Filtro de cafe 103", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 3, "local": "Dispensa", "categoria": "Descartável", "item": "Fosfóro", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 4, "local": "Dispensa", "categoria": "Descartável", "item": "Pct copo descart.", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 5, "local": "Dispensa", "categoria": "Descartável", "item": "Pct espetinho", "unidades": 2, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 6, "local": "Dispensa", "categoria": "Descartável", "item": "Pct espetinho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 7, "local": "Dispensa", "categoria": "Descartável", "item": "Pct guardanapo", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 8, "local": "Dispensa", "categoria": "Descartável", "item": "Pct guardanapo", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 9, "local": "Dispensa", "categoria": "Descartável", "item": "Pct luva", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 10, "local": "Dispensa", "categoria": "Essencial", "item": "Arroz", "unidades": 1, "quantidade": "3kg", "status_uso": "Aberto", "validade": ""}, {"id": 11, "local": "Dispensa", "categoria": "Essencial", "item": "Café", "unidades": 7, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 12, "local": "Dispensa", "categoria": "Essencial", "item": "Café", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 13, "local": "Dispensa", "categoria": "Essencial", "item": "Extrato de tomate", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 14, "local": "Dispensa", "categoria": "Essencial", "item": "Farinha", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 15, "local": "Dispensa", "categoria": "Essencial", "item": "Leite", "unidades": 10, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 16, "local": "Dispensa", "categoria": "Essencial", "item": "Maizena", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 17, "local": "Dispensa", "categoria": "Essencial", "item": "Massa lasanha", "unidades": 7, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 18, "local": "Dispensa", "categoria": "Essencial", "item": "Miojo", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 19, "local": "Dispensa", "categoria": "Essencial", "item": "Molho de tomate", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 20, "local": "Dispensa", "categoria": "Essencial", "item": "Óleo", "unidades": 8, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 21, "local": "Dispensa", "categoria": "Essencial", "item": "Yakissoba", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 22, "local": "Dispensa", "categoria": "Outros", "item": "Amendoim", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 23, "local": "Dispensa", "categoria": "Outros", "item": "Chá camomila sache", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 24, "local": "Dispensa", "categoria": "Outros", "item": "Cuzcuz", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 25, "local": "Dispensa", "categoria": "Outros", "item": "Farofa", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 26, "local": "Dispensa", "categoria": "Outros", "item": "Gelatina cereja", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 27, "local": "Dispensa", "categoria": "Outros", "item": "Gelatina morango", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 28, "local": "Dispensa", "categoria": "Outros", "item": "Pct copo descart.", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 29, "local": "Dispensa", "categoria": "Outros", "item": "Pct de soja", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 30, "local": "Dispensa", "categoria": "Outros", "item": "Pct saco de pipoca", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 31, "local": "Dispensa", "categoria": "Perecível", "item": "Cebola", "unidades": 4, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 32, "local": "Dispensa", "categoria": "Perecível", "item": "Gelatina morango", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 33, "local": "Dispensa", "categoria": "Temperos", "item": "Açafrão", "unidades": 2, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 34, "local": "Dispensa", "categoria": "Temperos", "item": "Café soluvel", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 35, "local": "Dispensa", "categoria": "Temperos", "item": "Canela", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 36, "local": "Dispensa", "categoria": "Temperos", "item": "Coco ralado", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 37, "local": "Dispensa", "categoria": "Temperos", "item": "Cominho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 38, "local": "Dispensa", "categoria": "Temperos", "item": "Corante verm", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 39, "local": "Dispensa", "categoria": "Temperos", "item": "Hondashi", "unidades": 4, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 40, "local": "Dispensa", "categoria": "Temperos", "item": "Ketchup saches", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 41, "local": "Dispensa", "categoria": "Temperos", "item": "Manjericão", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 42, "local": "Dispensa", "categoria": "Temperos", "item": "Mostarda", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 43, "local": "Dispensa", "categoria": "Temperos", "item": "Mostarda Saches", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 44, "local": "Dispensa", "categoria": "Temperos", "item": "Orégano", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 45, "local": "Dispensa", "categoria": "Temperos", "item": "Orégano", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 46, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta calabresa", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 47, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta do reino", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 48, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta do reino", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 49, "local": "Dispensa", "categoria": "Temperos", "item": "Sal", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 50, "local": "Dispensa", "categoria": "Temperos", "item": "Sal grosso", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 51, "local": "Dispensa", "categoria": "Temperos", "item": "Sal grosso", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 52, "local": "Dispensa", "categoria": "Temperos", "item": "Vinagre", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 53, "local": "Dispensa", "categoria": "Perecível", "item": "Alho", "unidades": 6, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 54, "local": "Dispensa", "categoria": "Perecível", "item": "Alho Picado", "unidades": 1, "quantidade": "400g", "status_uso": "Aberto", "validade": ""}, {"id": 55, "local": "Dispensa", "categoria": "Perecível", "item": "Linguiça", "unidades": 1, "quantidade": "400g", "status_uso": "Aberto", "validade": ""}, {"id": 56, "local": "Dispensa", "categoria": "Essencial", "item": "Farinha de Mandioca", "unidades": 1, "quantidade": "3kg", "status_uso": "Aberto", "validade": ""}, {"id": 57, "local": "Dispensa", "categoria": "Perecível", "item": "Limão", "unidades": 5, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 58, "local": "Dispensa", "categoria": "Essencial", "item": "Detergente", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 59, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta e cominho", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 60, "local": "Dispensa", "categoria": "Temperos", "item": "Tempero Baiano", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 61, "local": "Dispensa", "categoria": "Temperos", "item": "Páprica Doce", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 62, "local": "Dispensa", "categoria": "Temperos", "item": "Sal Lebre", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 63, "local": "Dispensa", "categoria": "Essencial", "item": "Bacon", "unidades": 1, "quantidade": "912g", "status_uso": "Fechado", "validade": ""}, {"id": 64, "local": "Dispensa", "categoria": "Perecível", "item": "Linguiça Calabresa", "unidades": 1, "quantidade": "2,5Kg", "status_uso": "Fechado", "validade": ""}, {"id": 65, "local": "Dispensa", "categoria": "Perecível", "item": "Margarina", "unidades": 1, "quantidade": "500g", "status_uso": "Fechado", "validade": ""}, {"id": 66, "local": "Geladeira", "categoria": "Perecível", "item": "Cabeça de brocolis", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 67, "local": "Geladeira", "categoria": "Perecível", "item": "Cabeça de repolho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 68, "local": "Geladeira", "categoria": "Perecível", "item": "Fardo ketchup", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-01"}, {"id": 69, "local": "Geladeira", "categoria": "Perecível", "item": "Fardo mostarda", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-05-01"}, {"id": 70, "local": "Geladeira", "categoria": "Perecível", "item": "Leite triângulo", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-12"}, {"id": 71, "local": "Geladeira", "categoria": "Perecível", "item": "Margarina", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-01-17"}, {"id": 72, "local": "Geladeira", "categoria": "Temperos", "item": "Alho triturado", "unidades": 2, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-11"}, {"id": 73, "local": "Geladeira", "categoria": "Temperos", "item": "Molho de pimenta", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2029-05-01"}, {"id": 74, "local": "Geladeira", "categoria": "Perecível", "item": "Couve Manteiga", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 75, "local": "Geladeira", "categoria": "Perecível", "item": "Pimentão", "unidades": 8, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 76, "local": "Geladeira", "categoria": "Perecível", "item": "Tomate Italiano", "unidades": 19, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 77, "local": "Geladeira", "categoria": "Perecível", "item": "Louro", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 78, "local": "Geladeira", "categoria": "Perecível", "item": "Coentro", "unidades": 2, "quantidade": "", "status_uso": "Fechado", "validade": ""}];
     const INITIAL_CAPEX = [{"id": 1, "item": "Panela de pressão grande", "categoria": "Cocção", "frequencia_requisicao": 2, "impacto": 5, "custo_estimado": 260.0, "status": "Pendente", "justificativa": "Acelera cocção do feijão e proteínas; reduz gargalo de 1ª e 2ª leva"}, {"id": 2, "item": "Esmeril", "categoria": "Ferramentas", "frequencia_requisicao": 3, "impacto": 5, "custo_estimado": 180.0, "status": "Pendente", "justificativa": "Citado nas edições #6 e #8: facas sem corte travam o preparo de carnes e cebolas"}, {"id": 3, "item": "Processador", "categoria": "Eletroportáteis", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 210.0, "status": "Pendente", "justificativa": "Reduz gargalo e tempo perdido no corte de cebolas e temperos"}, {"id": 4, "item": "Panelas Menores", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 150.0, "status": "Pendente", "justificativa": "Apoio para preparo paralelo da opção vegetariana (PTS) e molhos"}, {"id": 5, "item": "Facas de serra pequenas", "categoria": "Utensílios", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 65.0, "status": "Pendente", "justificativa": "Redundância de equipamentos para voluntários extras cortarem vegetais"}, {"id": 6, "item": "Pano de chão", "categoria": "Limpeza", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 35.0, "status": "Pendente", "justificativa": "Higienização e segurança do piso durante a expedição e limpeza final"}, {"id": 7, "item": "Potes grandes", "categoria": "Armazenamento", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 85.0, "status": "Pendente", "justificativa": "Organização do mise en place e guarda segura de insumos e sobras"}, {"id": 8, "item": "Táboas grandes", "categoria": "Utensílios", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 95.0, "status": "Pendente", "justificativa": "Amplia capacidade simultânea de corte no mise en place"}, {"id": 9, "item": "Caldeirão de 50cm", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 320.0, "status": "Pendente", "justificativa": "Permite cozinhar arroz para 45+ pessoas sem transbordar ou ficar cru no topo"}, {"id": 10, "item": "Frigideira wolk", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 2, "custo_estimado": 140.0, "status": "Pendente", "justificativa": "Útil para pratos salteados como yakisoba e refogados rápidos"}];
+    const INITIAL_RECIPES = [{"id": 1, "nome": "Baião de Dois / Arroz, Feijão Tropeiro e Farofa", "descricao": "Prato campeão em eficiência e paralelismo (Edição #8: 49 pessoas em 159 min). Combina arroz, feijão, calabresa, bacon, farofa e versão vegetariana com PTS.", "prato_especial": true, "usa_arroz_feijao": true, "notas_preparo": "Prioridade máxima: colocar arroz e feijão no fogo primeiro (absorção de tempo). Usar proporção água:arroz acima de 2:1 (recomendado 2,3:1) e manter feijão em 2:1 em relação ao arroz para evitar excesso. Preparar PTS vegetariana em paralelo. Nunca comprar alho triturado.", "ingredientes": [{"nome": "Arroz", "qtd_por_pessoa": 90, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.006, "estoque_match": "arroz", "is_arroz": true}, {"nome": "Feijão", "qtd_por_pessoa": 45, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.009, "estoque_match": "feijao", "is_feijao": true}, {"nome": "Linguiça Calabresa", "qtd_por_pessoa": 75, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.028, "estoque_match": "calabresa"}, {"nome": "Bacon", "qtd_por_pessoa": 25, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.042, "estoque_match": "bacon"}, {"nome": "Proteína de Soja (PTS)", "qtd_por_pessoa": 55, "unidade": "g", "dieta": "veg", "custo_unit_ref": 0.022, "estoque_match": "soja"}, {"nome": "Farinha de Mandioca", "qtd_por_pessoa": 35, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "farinha de mandioca"}, {"nome": "Cebola", "qtd_por_pessoa": 25, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "cebola"}, {"nome": "Alho in natura", "qtd_por_pessoa": 5, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.03, "estoque_match": "alho"}, {"nome": "Óleo", "qtd_por_pessoa": 15, "unidade": "ml", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "oleo"}, {"nome": "Salada (Repolho/Tomate)", "qtd_por_pessoa": 60, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "repolho"}]}, {"id": 2, "nome": "Strogonoff de Frango + Opção Grão-de-Bico (Veg)", "descricao": "Clássico de alta aceitação (Edições #1 e #11). Acompanha arroz branco e salada verde.", "prato_especial": true, "usa_arroz_feijao": false, "notas_preparo": "Descongelar o peito de frango no dia anterior (D-1) para evitar gargalo de corte. Iniciar o arroz antes de picar o frango. Hidratar grão-de-bico com antecedência ou usar em conserva para agilizar a cota vegetariana.", "ingredientes": [{"nome": "Arroz", "qtd_por_pessoa": 100, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.006, "estoque_match": "arroz", "is_arroz": true}, {"nome": "Peito de Frango", "qtd_por_pessoa": 130, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.022, "estoque_match": "frango"}, {"nome": "Grão-de-Bico", "qtd_por_pessoa": 100, "unidade": "g", "dieta": "veg", "custo_unit_ref": 0.018, "estoque_match": "grao"}, {"nome": "Creme de Leite / Leite", "qtd_por_pessoa": 60, "unidade": "ml", "dieta": "todos", "custo_unit_ref": 0.012, "estoque_match": "leite"}, {"nome": "Extrato / Molho de Tomate", "qtd_por_pessoa": 35, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.01, "estoque_match": "tomate"}, {"nome": "Ketchup e Mostarda", "qtd_por_pessoa": 15, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.015, "estoque_match": "ketchup"}, {"nome": "Cebola", "qtd_por_pessoa": 25, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "cebola"}, {"nome": "Alho in natura", "qtd_por_pessoa": 5, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.03, "estoque_match": "alho"}, {"nome": "Óleo", "qtd_por_pessoa": 15, "unidade": "ml", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "oleo"}]}, {"id": 3, "nome": "Macarrão à Bolonhesa + Bolonhesa de Soja (Veg)", "descricao": "Preparo rápido de baixo custo operacional (Edições #2 e #10). Molhos podem ser feitos em paralelo.", "prato_especial": false, "usa_arroz_feijao": false, "notas_preparo": "Ferver água em panelas grandes logo no início. Reservar parte do molho base antes de adicionar carne/linguiça para montar rapidamente o molho de PTS vegetariano.", "ingredientes": [{"nome": "Macarrão", "qtd_por_pessoa": 110, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "macarrao"}, {"nome": "Carne Moída ou Linguiça", "qtd_por_pessoa": 100, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.032, "estoque_match": "linguica"}, {"nome": "Proteína de Soja (PTS)", "qtd_por_pessoa": 60, "unidade": "g", "dieta": "veg", "custo_unit_ref": 0.022, "estoque_match": "soja"}, {"nome": "Molho de Tomate", "qtd_por_pessoa": 80, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.01, "estoque_match": "molho de tomate"}, {"nome": "Cebola", "qtd_por_pessoa": 25, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "cebola"}, {"nome": "Alho in natura", "qtd_por_pessoa": 5, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.03, "estoque_match": "alho"}, {"nome": "Óleo", "qtd_por_pessoa": 15, "unidade": "ml", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "oleo"}]}, {"id": 4, "nome": "Feijoada Comunitária + Feijoada Veg (PTS)", "descricao": "Prato especial de alto apelo (Edição #5: 40 pessoas). Acompanha arroz, couve refogada e farofa.", "prato_especial": true, "usa_arroz_feijao": true, "notas_preparo": "Dessalgar e descongelar carnes no D-1. Separar panela de feijão preto sem carne para o público vegetariano antes de incorporar as carnes. Atenção ao volume máximo da panela de arroz.", "ingredientes": [{"nome": "Arroz", "qtd_por_pessoa": 90, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.006, "estoque_match": "arroz", "is_arroz": true}, {"nome": "Feijão Preto", "qtd_por_pessoa": 50, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.01, "estoque_match": "feijao", "is_feijao": true}, {"nome": "Carnes p/ Feijoada (Calabresa/Bacon/Porco)", "qtd_por_pessoa": 120, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.034, "estoque_match": "calabresa"}, {"nome": "Proteína de Soja (PTS)", "qtd_por_pessoa": 60, "unidade": "g", "dieta": "veg", "custo_unit_ref": 0.022, "estoque_match": "soja"}, {"nome": "Couve Manteiga", "qtd_por_pessoa": 40, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.014, "estoque_match": "couve"}, {"nome": "Farinha de Mandioca", "qtd_por_pessoa": 30, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.008, "estoque_match": "farinha"}, {"nome": "Cebola", "qtd_por_pessoa": 25, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "cebola"}, {"nome": "Alho in natura", "qtd_por_pessoa": 6, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.03, "estoque_match": "alho"}]}, {"id": 5, "nome": "Pernil Desfiado com Arroz, Farofa e Salada", "descricao": "Edição #6 (43 pessoas em 165 min). Alta demanda e excelente rendimento quando descongelado previamente.", "prato_especial": true, "usa_arroz_feijao": false, "notas_preparo": "CRÍTICO (Edição #6): retirar o pernil do congelador no dia anterior! Dividir a panela de arroz em 2 levas se passar de 3,5kg para não ficar cru na parte superior. Nunca comprar alho triturado.", "ingredientes": [{"nome": "Arroz", "qtd_por_pessoa": 95, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.006, "estoque_match": "arroz", "is_arroz": true}, {"nome": "Pernil Suíno", "qtd_por_pessoa": 150, "unidade": "g", "dieta": "padrao", "custo_unit_ref": 0.024, "estoque_match": "pernil"}, {"nome": "Proteína de Soja (PTS)", "qtd_por_pessoa": 60, "unidade": "g", "dieta": "veg", "custo_unit_ref": 0.022, "estoque_match": "soja"}, {"nome": "Farinha de Mandioca / Farofa", "qtd_por_pessoa": 40, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.009, "estoque_match": "farofa"}, {"nome": "Tomate e Legumes p/ Salada", "qtd_por_pessoa": 70, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.009, "estoque_match": "tomate"}, {"nome": "Cebola", "qtd_por_pessoa": 30, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "cebola"}, {"nome": "Alho in natura", "qtd_por_pessoa": 6, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.03, "estoque_match": "alho"}, {"nome": "Limão", "qtd_por_pessoa": 15, "unidade": "g", "dieta": "todos", "custo_unit_ref": 0.007, "estoque_match": "limao"}]}];
+    const DEFAULT_GOLDEN_RATIO = { agua_por_arroz: 2.3, arroz_g_pessoa: 90, arroz_por_feijao: 2.0, cota_veg_pct: 15, cota_veg_min: 3, margem_seguranca_pct: 10 };
 
     // =========================================================================
     // 2. ESTADO GLOBAL & MOTOR HÍBRIDO (SUPABASE + LOCALSTORAGE)
@@ -922,8 +1324,10 @@
     // Flags de migração incremental (mantém o site 100% vivo mesmo antes de rodar o SQL da Fase 2)
     let dbFlags = {
       hasTempoColumn: false,
+      hasPhase3EditionCols: false,
       hasCapexTable: true,
-      hasAuditTable: true
+      hasAuditTable: true,
+      hasRecipesTable: true
     };
 
     let state = {
@@ -945,7 +1349,20 @@
       stockSort: { col: 'local', asc: true },
       capex: [],
       capexFilterStatus: 'Todos',
-      auditLogs: []
+      auditLogs: [],
+      // Fase 3: Econometria, Receitas (BOM), Operação (BPMN + Expedição)
+      predBurnIn: 2,
+      predWindow: 'all',
+      predIncludeBreakDummy: false,
+      showEconDiagnostics: false,
+      championForecast: { id: 'mqo', name: 'MQO', point: 40, lower: 32, upper: 48, rmse: 0 },
+      recipes: [],
+      selectedRecipeId: null,
+      goldenRatio: { ...DEFAULT_GOLDEN_RATIO },
+      bomTargetQ: null,
+      bomCheckedItems: {},
+      opSubTab: 'bpmn',
+      pendingOpData: null
     };
 
     let charts = {
@@ -954,7 +1371,8 @@
       costDilution: null,
       sroi: null,
       preditivo: null,
-      capex: null
+      capex: null,
+      expedicao: null
     };
 
     function isGestao() {
@@ -1014,12 +1432,18 @@
       if (e1 || e2) throw (e1 || e2);
 
       dbFlags.hasTempoColumn = Array.isArray(eds) && eds.length > 0 && ('tempo_operacao_min' in eds[0]);
+      dbFlags.hasPhase3EditionCols = Array.isArray(eds) && eds.length > 0 && ('quebra_estrutural' in eds[0]);
 
       state.editions = (eds || []).map(e => ({
         ...e,
         custo_total: e.custo_total !== null && e.custo_total !== undefined ? Number(e.custo_total) : null,
         custo_padrao_unit: e.custo_padrao_unit !== null && e.custo_padrao_unit !== undefined ? Number(e.custo_padrao_unit) : 7.50,
         tempo_operacao_min: e.tempo_operacao_min ? Number(e.tempo_operacao_min) : (e.data === '2026-09-27' ? 165 : (e.data === '2026-10-12' ? 159 : 180)),
+        quebra_estrutural: !!e.quebra_estrutural,
+        pico_demanda: e.pico_demanda ?? (e.data === '2026-09-27' ? 18 : (e.data === '2026-10-12' ? 16 : (e.data === '2026-11-02' ? 11 : null))),
+        horario_pico: e.horario_pico ?? (e.data === '2026-09-27' ? '20:35' : (e.data === '2026-10-12' ? '19:38' : (e.data === '2026-11-02' ? '20:51' : null))),
+        publico_veg: e.publico_veg ?? null,
+        dados_operacao: e.dados_operacao || {},
         variaveis_mqo: e.variaveis_mqo || {}
       }));
       state.inventory = stk || [];
@@ -1058,6 +1482,27 @@
         dbFlags.hasCapexTable = false;
         state.capex = structuredClone(INITIAL_CAPEX);
       }
+
+      const grCfg = (cfgs || []).find(c => c.chave === 'proporcao_aurea');
+      if (grCfg && grCfg.valor && typeof grCfg.valor === 'object') {
+        state.goldenRatio = { ...DEFAULT_GOLDEN_RATIO, ...grCfg.valor };
+      }
+
+      // Tabela Fase 3: receitas_padrao (tolerante antes da migração SQL)
+      try {
+        const { data: recs, error: eRec } = await sb.from('receitas_padrao').select('*').order('id', { ascending: true });
+        if (eRec) throw eRec;
+        dbFlags.hasRecipesTable = true;
+        state.recipes = (recs || []).map(r => ({
+          ...r,
+          ingredientes: Array.isArray(r.ingredientes) ? r.ingredientes : []
+        }));
+      } catch (errRec) {
+        console.warn('Tabela receitas_padrao ainda não criada no Supabase:', errRec?.message || errRec);
+        dbFlags.hasRecipesTable = false;
+        state.recipes = structuredClone(INITIAL_RECIPES);
+      }
+      if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
 
       await refreshAuditLogs(true);
     }
@@ -1115,15 +1560,27 @@
           state.mqoVars = saved.mqoVars || structuredClone(INITIAL_MQO_VARS);
           state.inventory = saved.inventory || structuredClone(INITIAL_STOCK);
           state.capex = saved.capex || structuredClone(INITIAL_CAPEX);
+          state.recipes = saved.recipes || structuredClone(INITIAL_RECIPES);
           state.auditLogs = saved.auditLogs || [];
           if (saved.sroiParams) state.sroiParams = saved.sroiParams;
+          if (saved.goldenRatio) state.goldenRatio = { ...DEFAULT_GOLDEN_RATIO, ...saved.goldenRatio };
+          if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
           return;
         }
       } catch (e) {}
-      state.editions = structuredClone(INITIAL_EDITIONS);
+      state.editions = structuredClone(INITIAL_EDITIONS).map(e => ({
+        ...e,
+        quebra_estrutural: false,
+        pico_demanda: e.data === '2026-09-27' ? 18 : (e.data === '2026-10-12' ? 16 : (e.data === '2026-11-02' ? 11 : null)),
+        horario_pico: e.data === '2026-09-27' ? '20:35' : (e.data === '2026-10-12' ? '19:38' : (e.data === '2026-11-02' ? '20:51' : null)),
+        publico_veg: null,
+        dados_operacao: {}
+      }));
       state.mqoVars = structuredClone(INITIAL_MQO_VARS);
       state.inventory = structuredClone(INITIAL_STOCK);
       state.capex = structuredClone(INITIAL_CAPEX);
+      state.recipes = structuredClone(INITIAL_RECIPES);
+      state.selectedRecipeId = state.recipes[0]?.id || null;
       state.auditLogs = [];
       saveLocalData();
     }
@@ -1136,8 +1593,10 @@
           mqoVars: state.mqoVars,
           inventory: state.inventory,
           capex: state.capex,
+          recipes: state.recipes,
           auditLogs: state.auditLogs,
-          sroiParams: state.sroiParams
+          sroiParams: state.sroiParams,
+          goldenRatio: state.goldenRatio
         }));
       } catch (e) {}
     }
@@ -1348,11 +1807,13 @@
         edicoes: state.editions,
         estoque_itens: state.inventory,
         equipamentos_capex: state.capex,
+        receitas_padrao: state.recipes,
         audit_log: state.auditLogs,
         configuracoes: {
           mqo_variaveis: state.mqoVars,
           custo_padrao_default: state.custoPadraoDefault,
-          sroi_params: state.sroiParams
+          sroi_params: state.sroiParams,
+          proporcao_aurea: state.goldenRatio
         }
       };
       triggerDownload(JSON.stringify(payload, null, 2), `cozinha-solidaria-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
@@ -1470,6 +1931,7 @@
       document.getElementById('badge-estoque').textContent = state.inventory.length;
       document.getElementById('badge-capex').textContent = state.capex.filter(c => c.status !== 'Adquirido').length;
       document.getElementById('badge-auditoria').textContent = state.auditLogs.length;
+      document.getElementById('badge-receitas').textContent = state.recipes.length;
 
       if (state.activeTab === 'global') renderGlobalTab();
       if (state.activeTab === 'custos') renderCustosTab();
@@ -1477,6 +1939,8 @@
       if (state.activeTab === 'estoque') renderEstoqueTab();
       if (state.activeTab === 'capex') renderCapexTab();
       if (state.activeTab === 'auditoria') renderAuditoriaTab();
+      if (state.activeTab === 'receitas') renderReceitasTab();
+      if (state.activeTab === 'operacao') renderOperacaoTab();
       lucide.createIcons();
     }
 
@@ -1571,10 +2035,16 @@
         return await sb.from('edicoes').update(body).eq('id', id);
       };
       let res = await tryWrite(payload);
-      // Fallback automático caso o usuário ainda não tenha rodado migracao-fase2.sql (coluna tempo_operacao_min ausente)
-      if (res.error && String(res.error.message || '').includes('tempo_operacao_min')) {
-        dbFlags.hasTempoColumn = false;
-        const { tempo_operacao_min, ...cleanBody } = payload;
+      // Fallback automático caso colunas opcionais da Fase 2/3 ainda não tenham sido migradas
+      if (res.error && /(tempo_operacao_min|quebra_estrutural|pico_demanda|horario_pico|publico_veg|dados_operacao)/.test(String(res.error.message || ''))) {
+        const cleanBody = { ...payload };
+        ['tempo_operacao_min', 'quebra_estrutural', 'pico_demanda', 'horario_pico', 'publico_veg', 'dados_operacao'].forEach(k => {
+          if (String(res.error.message || '').includes(k)) {
+            delete cleanBody[k];
+            if (k === 'tempo_operacao_min') dbFlags.hasTempoColumn = false;
+            else dbFlags.hasPhase3EditionCols = false;
+          }
+        });
         res = await tryWrite(cleanBody);
       }
       if (res.error) throw res.error;
@@ -1624,17 +2094,35 @@
             comprovante_url
           };
           if (dbFlags.hasTempoColumn || !isCloudMode) payload.tempo_operacao_min = tempo_operacao_min;
+          if (state.pendingOpData && (dbFlags.hasPhase3EditionCols || !isCloudMode)) {
+            payload.pico_demanda = state.pendingOpData.pico_demanda ?? null;
+            payload.horario_pico = state.pendingOpData.horario_pico ?? null;
+            payload.publico_veg = state.pendingOpData.publico_veg ?? null;
+            payload.dados_operacao = state.pendingOpData.dados_operacao || {};
+          }
 
           if (isCloudMode) {
             const inserted = await safeEditionWrite('insert', payload);
-            state.editions.push({ ...inserted, tempo_operacao_min: inserted.tempo_operacao_min || tempo_operacao_min });
+            state.editions.push({
+              ...inserted,
+              tempo_operacao_min: inserted.tempo_operacao_min || tempo_operacao_min,
+              quebra_estrutural: !!inserted.quebra_estrutural,
+              dados_operacao: inserted.dados_operacao || {}
+            });
             recordLocalAudit('edicoes', 'INSERT', inserted.id, cardapio, null, inserted);
           } else {
             const newId = state.editions.length ? Math.max(...state.editions.map(x => x.id)) + 1 : 1;
-            const rec = { id: newId, ...payload, tempo_operacao_min };
+            const rec = {
+              id: newId, ...payload, tempo_operacao_min, quebra_estrutural: false,
+              pico_demanda: payload.pico_demanda ?? null,
+              horario_pico: payload.horario_pico ?? null,
+              publico_veg: payload.publico_veg ?? null,
+              dados_operacao: payload.dados_operacao || {}
+            };
             state.editions.push(rec);
             recordLocalAudit('edicoes', 'INSERT', newId, cardapio, null, rec);
           }
+          clearPendingOpData();
           showToast('Nova edição salva!', 'success');
         }
 
@@ -1812,7 +2300,11 @@
             <td class="py-3 px-4 font-semibold text-stone-800 whitespace-nowrap">${fmtDateBR(ed.data)}</td>
             <td class="py-3 px-4">
               <div class="font-semibold text-stone-900">${escHTML(ed.cardapio)}</div>
-              <div class="text-xs text-stone-400">${escHTML(ed.local || '—')} · ${ed.tempo_operacao_min || 180} min</div>
+              <div class="text-xs text-stone-400">
+                ${escHTML(ed.local || '—')} · ${ed.tempo_operacao_min || 180} min
+                ${ed.pico_demanda ? ` · <span class="text-[#C85A32] font-semibold">Pico ${ed.pico_demanda}${ed.horario_pico ? ' (' + escHTML(ed.horario_pico) + ')' : ''}</span>` : ''}
+                ${ed.publico_veg ? ` · <span class="text-[#2F6F4E] font-semibold">${ed.publico_veg} veg</span>` : ''}
+              </div>
             </td>
             <td class="py-3 px-3 text-center text-stone-700">${ed.equipe}</td>
             <td class="py-3 px-3 text-center text-stone-700">${ed.externos}</td>
@@ -1820,6 +2312,11 @@
             <td class="py-3 px-4 text-right font-semibold whitespace-nowrap">${hasCost ? fmtBRL(ed.custo_total) : '<span class="text-stone-400 text-xs">Pendente</span>'}</td>
             <td class="py-3 px-4 text-right font-bold ${hasCost ? 'text-[#2F6F4E]' : 'text-stone-400'} whitespace-nowrap">${hasCost ? fmtBRL(unit) : '—'}</td>
             <td class="py-3 px-3 text-center whitespace-nowrap">${cupomBtn}</td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <button onclick="openReportModal(${ed.id})" title="Gerar Relatório da Edição em PDF" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-[#C85A32] border border-orange-200 hover:bg-orange-100 transition-colors">
+                📄 PDF
+              </button>
+            </td>
             ${gestao ? `<td class="py-3 px-4 text-center whitespace-nowrap">
               <button onclick="editEdition(${ed.id})" class="p-1.5 text-stone-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
               <button onclick="confirmDeleteEdition(${ed.id})" class="p-1.5 text-stone-500 hover:text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -2184,12 +2681,74 @@
     }
 
     // =========================================================================
-    // 8. ABA 3: MODELOS PREDITIVOS (MQO, SES, HOLT) — 100% PRESERVADA
+    // 8. ABA 3: MODELOS PREDITIVOS & DIAGNÓSTICOS ECONOMÉTRICOS (FASE 3)
     // =========================================================================
     function getT95(df) {
       const t = { 1:12.706, 2:4.303, 3:3.182, 4:2.776, 5:2.571, 6:2.447, 7:2.365, 8:2.306, 9:2.262, 10:2.228, 11:2.201, 12:2.179, 13:2.160, 14:2.145, 15:2.131, 16:2.120, 17:2.110, 18:2.101, 19:2.093, 20:2.086 };
       if (df <= 0) return 1.96;
       return t[df] || (df < 30 ? 2.05 : 1.96);
+    }
+
+    // Distribuições exatas (Lanczos log-gamma + Beta incompleta de Lentz) p/ p-valores t e F
+    function logGamma(z) {
+      const g = 7;
+      const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+      z -= 1;
+      let x = c[0];
+      for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+      const t = z + g + 0.5;
+      return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+
+    function betacf(a, b, x) {
+      const MAXIT = 200, EPS = 3e-12, FPMIN = 1e-30;
+      const qab = a + b, qap = a + 1, qam = a - 1;
+      let c = 1, d = 1 - qab * x / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d;
+      let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        const m2 = 2 * m;
+        let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+
+    function betai(a, b, x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+
+    function tPValueTwoSided(tVal, df) {
+      if (!isFinite(tVal) || df <= 0) return 1;
+      const x = df / (df + tVal * tVal);
+      return Math.min(1, Math.max(0, betai(df / 2, 0.5, x)));
+    }
+
+    function fPValue(fVal, df1, df2) {
+      if (!isFinite(fVal) || fVal <= 0 || df1 <= 0 || df2 <= 0) return 1;
+      const x = df2 / (df2 + df1 * fVal);
+      return Math.min(1, Math.max(0, betai(df2 / 2, df1 / 2, x)));
+    }
+
+    function sigStars(p) {
+      if (p < 0.01) return '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-[#2F6F4E] font-bold text-[10px]">*** p&lt;0,01</span>';
+      if (p < 0.05) return '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-[#2F6F4E] font-bold text-[10px]">** p&lt;0,05</span>';
+      if (p < 0.10) return '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">* p&lt;0,10</span>';
+      return '<span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-500 font-semibold text-[10px]">ns</span>';
     }
 
     function invertMatrix(M) {
@@ -2210,15 +2769,60 @@
       return A.map(r => r.slice(n));
     }
 
-    function getActiveSeries() { return state.editions.filter(e => getDemanda(e) > 0); }
+    function getActiveSeries() {
+      let eds = state.editions.filter(e => getDemanda(e) > 0);
+      if (state.predWindow === 'no_breaks') {
+        const filtered = eds.filter(e => !e.quebra_estrutural);
+        if (filtered.length >= 3) eds = filtered;
+      } else if (state.predWindow === 'last8' && eds.length > 8) {
+        eds = eds.slice(-8);
+      }
+      return eds;
+    }
+
+    function calcBurnInRmse(rows, burnIn = state.predBurnIn) {
+      if (!rows || !rows.length) return Infinity;
+      const skip = Math.min(Math.max(0, burnIn), Math.max(0, rows.length - 1));
+      const slice = rows.slice(skip);
+      const mse = slice.reduce((s, r) => s + r.err2, 0) / slice.length;
+      return Math.sqrt(mse);
+    }
+
+    function detectRegimeShift(eds) {
+      if (eds.length < 6) return { detected: false, msg: 'Amostra pequena para detecção de quebra.' };
+      const Y = eds.map(e => getDemanda(e));
+      const split = eds.length - 3;
+      const early = Y.slice(0, split);
+      const recent = Y.slice(split);
+      const m1 = early.reduce((a, b) => a + b, 0) / early.length;
+      const m2 = recent.reduce((a, b) => a + b, 0) / recent.length;
+      const sd1 = Math.sqrt(early.reduce((s, v) => s + (v - m1) ** 2, 0) / Math.max(1, early.length - 1)) || 1;
+      const zDiff = Math.abs(m2 - m1) / sd1;
+      return {
+        detected: zDiff >= 1.5,
+        m1, m2, zDiff,
+        direction: m2 < m1 ? 'queda' : 'alta',
+        msg: zDiff >= 1.5
+          ? `Mudança de patamar detectada: média anterior (${fmtNum(m1, 1)}) vs. últimas 3 edições (${fmtNum(m2, 1)}) — desvio de ${fmtNum(zDiff, 1)}σ.`
+          : `Regime relativamente estável (média anterior ${fmtNum(m1, 1)} vs. recente ${fmtNum(m2, 1)}).`
+      };
+    }
 
     function computeMQO() {
       const eds = getActiveSeries();
-      const n = eds.length, vars = state.mqoVars, k = vars.length, df = n - k - 1;
-      if (df <= 0) return { error: 'Graus de liberdade insuficientes. Remova uma variável ou adicione edições.', rmse: Infinity };
+      const n = eds.length;
+      const useBreakDummy = state.predIncludeBreakDummy && state.predWindow !== 'no_breaks' && eds.some(e => e.quebra_estrutural) && eds.some(e => !e.quebra_estrutural);
+      const effVars = [...state.mqoVars];
+      if (useBreakDummy) effVars.push({ key: '__quebra__', label: 'Quebra Estrutural' });
+
+      const k = effVars.length, df = n - k - 1;
+      if (df <= 0) return { error: 'Graus de liberdade insuficientes. Remova uma variável ou amplie a janela.', rmse: Infinity, rmseEval: Infinity };
 
       const Y = eds.map(e => getDemanda(e));
-      const X = eds.map(e => [1, ...vars.map(v => Number(e.variaveis_mqo?.[v.key]) || 0)]);
+      const X = eds.map(e => [
+        1,
+        ...effVars.map(v => v.key === '__quebra__' ? (e.quebra_estrutural ? 1 : 0) : (Number(e.variaveis_mqo?.[v.key]) || 0))
+      ]);
       const p = k + 1;
       const XtX = Array.from({ length: p }, () => Array(p).fill(0));
       const XtY = Array(p).fill(0);
@@ -2231,7 +2835,7 @@
       }
 
       const inv = invertMatrix(XtX);
-      if (!inv) return { error: 'Variáveis colineares ou constantes (ex: coluna só de zeros). Altere valores ou remova a variável.', rmse: Infinity };
+      if (!inv) return { error: 'Variáveis colineares ou constantes (ex: coluna só de zeros). Altere valores ou remova a variável.', rmse: Infinity, rmseEval: Infinity };
 
       const beta = Array(p).fill(0);
       for (let r = 0; r < p; r++) for (let c = 0; c < p; c++) beta[r] += inv[r][c] * XtY[c];
@@ -2243,28 +2847,47 @@
         const err = Y[i] - pred;
         sse += err * err;
         sst += (Y[i] - yMean) ** 2;
-        return { id: e.id, data: e.data, y: Y[i], pred, err2: err * err };
+        return { id: e.id, data: e.data, y: Y[i], pred, err2: err * err, quebra: !!e.quebra_estrutural };
       });
 
-      const se = Math.sqrt(sse / df);
+      const s2 = sse / df;
+      const se = Math.sqrt(s2);
       const tVal = getT95(df);
       const margin = tVal * se;
       const r2 = sst > 0 ? 1 - (sse / sst) : 0;
+      const r2Adj = 1 - (1 - r2) * ((n - 1) / df);
+      const ssr = Math.max(0, sst - sse);
+      const fStat = k > 0 && sse > 0 ? (ssr / k) / (sse / df) : 0;
+      const fPVal = k > 0 ? fPValue(fStat, k, df) : 1;
       const rmse = Math.sqrt(sse / n);
+      const rmseEval = calcBurnInRmse(rows);
+      const aic = n * Math.log(Math.max(1e-9, sse / n)) + 2 * p;
+      const bic = n * Math.log(Math.max(1e-9, sse / n)) + p * Math.log(n);
+
+      const coefTable = [{ key: '__const__', label: 'Intercepto (Constante)' }, ...effVars].map((v, idx) => {
+        const seB = Math.sqrt(Math.max(0, inv[idx][idx] * s2));
+        const tStat = seB > 1e-12 ? beta[idx] / seB : 0;
+        const pVal = tPValueTwoSided(tStat, df);
+        return { label: v.label, beta: beta[idx], se: seB, tStat, pVal };
+      });
 
       rows.forEach(r => { r.upper = Math.round(r.pred + margin); r.lower = Math.max(0, Math.round(r.pred - margin)); });
 
-      const nextX = [1, ...vars.map(v => Number(state.simVars[v.key]) || 0)];
+      const nextX = [
+        1,
+        ...effVars.map(v => v.key === '__quebra__' ? (state.simVars.__quebra__ ? 1 : 0) : (Number(state.simVars[v.key]) || 0))
+      ];
       const nextPred = nextX.reduce((s, val, idx) => s + val * beta[idx], 0);
       return {
-        error: null, beta, df, se, tVal, margin, r2, rmse, rows,
+        error: null, n, k, p, beta, df, se, tVal, margin, r2, r2Adj, fStat, fPVal, aic, bic,
+        rmse, rmseEval, coefTable, effVars, rows,
         nextPred, nextUpper: Math.round(nextPred + margin), nextLower: Math.max(0, Math.round(nextPred - margin))
       };
     }
 
     function computeSES(alpha = state.sesAlpha) {
       const eds = getActiveSeries(), n = eds.length;
-      if (n < 2) return { error: 'Necessário ao menos 2 edições.', rmse: Infinity };
+      if (n < 2) return { error: 'Necessário ao menos 2 edições.', rmse: Infinity, rmseEval: Infinity };
       const Y = eds.map(e => getDemanda(e));
       let f = Y[0];
       const rows = [];
@@ -2275,16 +2898,17 @@
       }
       const sse = rows.reduce((s, r) => s + r.err2, 0);
       const rmse = Math.sqrt(sse / n);
+      const rmseEval = calcBurnInRmse(rows);
       const df = Math.max(1, n - 1);
       const tVal = getT95(df);
-      const margin = tVal * rmse;
+      const margin = tVal * rmseEval;
       rows.forEach(r => { r.upper = Math.round(r.pred + margin); r.lower = Math.max(0, Math.round(r.pred - margin)); });
-      return { error: null, alpha, df, tVal, se: rmse, rmse, rows, nextPred: f, nextUpper: Math.round(f + margin), nextLower: Math.max(0, Math.round(f - margin)) };
+      return { error: null, alpha, df, tVal, se: rmseEval, rmse, rmseEval, rows, nextPred: f, nextUpper: Math.round(f + margin), nextLower: Math.max(0, Math.round(f - margin)) };
     }
 
     function computeHolt(alpha = state.holtAlpha, beta = state.holtBeta) {
       const eds = getActiveSeries(), n = eds.length;
-      if (n < 2) return { error: 'Necessário ao menos 2 edições.', rmse: Infinity };
+      if (n < 2) return { error: 'Necessário ao menos 2 edições.', rmse: Infinity, rmseEval: Infinity };
       const Y = eds.map(e => getDemanda(e));
       let L = Y[0], T = Y[1] - Y[0];
       const rows = [];
@@ -2300,21 +2924,96 @@
       }
       const sse = rows.reduce((s, r) => s + r.err2, 0);
       const rmse = Math.sqrt(sse / n);
+      const rmseEval = calcBurnInRmse(rows);
       const df = Math.max(1, n - 2);
       const tVal = getT95(df);
-      const margin = tVal * rmse;
+      const margin = tVal * rmseEval;
       rows.forEach(r => { r.upper = Math.round(r.pred + margin); r.lower = Math.max(0, Math.round(r.pred - margin)); });
       const nextPred = L + T;
-      return { error: null, alpha, beta, level: L, trend: T, df, tVal, se: rmse, rmse, rows, nextPred, nextUpper: Math.round(nextPred + margin), nextLower: Math.max(0, Math.round(nextPred - margin)) };
+      return { error: null, alpha, beta, level: L, trend: T, df, tVal, se: rmseEval, rmse, rmseEval, rows, nextPred, nextUpper: Math.round(nextPred + margin), nextLower: Math.max(0, Math.round(nextPred - margin)) };
+    }
+
+    function getChampionForecast() {
+      const resMQO = computeMQO();
+      const resSES = computeSES();
+      const resHolt = computeHolt();
+      const candidates = [
+        { id: 'mqo', name: 'MQO (Mínimos Quadrados)', res: resMQO, reason: 'melhor explicação via variáveis do cardápio e calendário' },
+        { id: 'ses', name: 'Suavização Exponencial Simples', res: resSES, reason: 'menor erro médio suavizando oscilações pontuais' },
+        { id: 'holt', name: 'Exponencial Avançada (Holt)', res: resHolt, reason: 'captou melhor a tendência recente de mudança na demanda' }
+      ].filter(c => !c.res.error && isFinite(c.res.rmseEval));
+
+      if (!candidates.length) {
+        return { id: 'mqo', name: 'MQO', point: 35, lower: 28, upper: 42, rmse: 0, reason: 'estimativa padrão' };
+      }
+      candidates.sort((a, b) => a.res.rmseEval - b.res.rmseEval);
+      const win = candidates[0];
+      const pt = Math.max(1, Math.round(win.res.nextPred));
+      const champ = {
+        id: win.id, name: win.name, point: pt,
+        lower: win.res.nextLower, upper: win.res.nextUpper,
+        rmse: win.res.rmseEval, rmseAll: win.res.rmse,
+        reason: win.reason, resMQO, resSES, resHolt
+      };
+      state.championForecast = champ;
+      return champ;
     }
 
     function selectModel(m) { state.activeModel = m; renderPreditivoTab(); }
+
+    function toggleEconDiagnostics() {
+      state.showEconDiagnostics = !state.showEconDiagnostics;
+      renderPreditivoTab();
+    }
+
+    async function toggleStructuralBreak(edId) {
+      const ed = state.editions.find(x => x.id === edId);
+      if (!ed) return;
+      const nextVal = !ed.quebra_estrutural;
+      const oldCopy = structuredClone(ed);
+      ed.quebra_estrutural = nextVal;
+      if (isGestao()) {
+        try {
+          if (isCloudMode && dbFlags.hasPhase3EditionCols) {
+            await safeEditionWrite('update', { quebra_estrutural: nextVal }, edId);
+          }
+          recordLocalAudit('edicoes', 'UPDATE', edId, ed.cardapio, oldCopy, ed);
+          saveLocalData();
+        } catch (err) {
+          console.warn(err);
+        }
+      }
+      renderPreditivoTab();
+      showToast(nextVal ? `${fmtDateShort(ed.data)} marcada como Quebra Estrutural.` : `Marcação de quebra removida de ${fmtDateShort(ed.data)}.`, 'info');
+    }
+
+    async function autoFlagRecentBreaks() {
+      const eds = state.editions.filter(e => getDemanda(e) > 0);
+      if (eds.length < 5) return;
+      const Y = eds.map(e => getDemanda(e));
+      const mean = Y.reduce((a, b) => a + b, 0) / Y.length;
+      const sd = Math.sqrt(Y.reduce((s, v) => s + (v - mean) ** 2, 0) / Y.length) || 1;
+      let count = 0;
+      for (const e of eds) {
+        const isBreak = Math.abs(getDemanda(e) - mean) > 1.35 * sd;
+        if (isBreak && !e.quebra_estrutural) {
+          e.quebra_estrutural = true;
+          count++;
+          if (isGestao() && isCloudMode && dbFlags.hasPhase3EditionCols) {
+            await safeEditionWrite('update', { quebra_estrutural: true }, e.id).catch(() => {});
+          }
+        }
+      }
+      saveLocalData();
+      renderPreditivoTab();
+      showToast(count > 0 ? `${count} edição(ões) atípica(s) marcada(s) como Quebra Estrutural.` : 'Nenhuma nova quebra extrema detectada.', 'info');
+    }
 
     function optimizeSES() {
       let bestA = 0.5, best = Infinity;
       for (let a = 0.05; a <= 0.95; a += 0.01) {
         const r = computeSES(a);
-        if (r.rmse < best) { best = r.rmse; bestA = Number(a.toFixed(2)); }
+        if (r.rmseEval < best) { best = r.rmseEval; bestA = Number(a.toFixed(2)); }
       }
       state.sesAlpha = bestA;
       renderPreditivoTab();
@@ -2326,7 +3025,7 @@
       for (let a = 0.05; a <= 0.95; a += 0.05) {
         for (let b = 0.05; b <= 0.95; b += 0.05) {
           const r = computeHolt(a, b);
-          if (r.rmse < best) { best = r.rmse; bestA = Number(a.toFixed(2)); bestB = Number(b.toFixed(2)); }
+          if (r.rmseEval < best) { best = r.rmseEval; bestA = Number(a.toFixed(2)); bestB = Number(b.toFixed(2)); }
         }
       }
       state.holtAlpha = bestA; state.holtBeta = bestB;
@@ -2403,14 +3102,143 @@
 
     function renderPreditivoTab() {
       const gestao = isGestao();
-      const resMQO = computeMQO();
-      const resSES = computeSES();
-      const resHolt = computeHolt();
+      document.getElementById('pred-burnin-select').value = String(state.predBurnIn);
+      document.getElementById('pred-window-select').value = state.predWindow;
+      document.getElementById('pred-break-dummy').checked = state.predIncludeBreakDummy;
+      document.getElementById('btn-econ-diag-label').textContent = state.showEconDiagnostics ? 'Ocultar Diagnósticos Econométricos' : 'Abrir Diagnósticos Econométricos';
+
+      const champ = getChampionForecast();
+      const { resMQO, resSES, resHolt } = champ;
+      const edsSeries = getActiveSeries();
+      const regime = detectRegimeShift(edsSeries);
+
+      // Banner Seletor Automático do Modelo Campeão
+      document.getElementById('auto-champion-banner').innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#2F6F4E] text-white flex items-center justify-center shrink-0">
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#2F6F4E]">Seletor Automático • Modelo Campeão</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">RMSE ${state.predBurnIn > 0 ? `(sem burn-in ${state.predBurnIn})` : '(total)'}: ${fmtNum(champ.rmse)}</span>
+                ${regime.detected ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">⚡ Quebra Estrutural Detectada</span>' : ''}
+              </div>
+              <p class="text-sm font-bold text-stone-900 mt-0.5">
+                ${champ.name} recomenda preparar para <span class="text-[#C85A32]">${champ.point} pessoas</span> (IC 95%: ${champ.lower} a ${champ.upper})
+              </p>
+              <p class="text-xs text-stone-600">Motivo: ${champ.reason}. ${regime.detected ? regime.msg : ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${state.activeModel !== champ.id ? `<button onclick="selectModel('${champ.id}')" class="px-3.5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors">Aplicar Campeão</button>` : '<span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-[#2F6F4E] text-xs font-bold">✓ Campeão Ativo</span>'}
+            <button onclick="switchTab('receitas')" class="px-3.5 py-2 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">Usar na Lista de Compras →</button>
+          </div>
+        </div>
+      `;
+
+      // Painel Expansível: Diagnósticos Econométricos Avançados (Sob Demanda)
+      const diagPanel = document.getElementById('econ-diagnostics-panel');
+      diagPanel.classList.toggle('hidden', !state.showEconDiagnostics);
+      if (state.showEconDiagnostics) {
+        const overfitWarn = !resMQO.error && (resMQO.df < 5 || (resMQO.n / resMQO.p) < 4);
+        diagPanel.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-stone-900">Output Econométrico Completo (Diagnósticos Sob Demanda)</h3>
+              <p class="text-xs text-stone-500">Métricas inferenciais exatas (Student-t e Distribuição F) sobre N = ${edsSeries.length} observações ativas.</p>
+            </div>
+            <button onclick="autoFlagRecentBreaks()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i> Detectar & Marcar Quebras
+            </button>
+          </div>
+
+          <!-- Alertas de Rigor Estatístico -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border text-xs ${overfitWarn ? 'bg-red-50 border-red-200 text-red-900' : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'}">
+              <strong>${overfitWarn ? '⚠ Alerta de Overfitting (Baixos Graus de Liberdade):' : '✓ Graus de Liberdade Adequados:'}</strong>
+              ${!resMQO.error ? `df = ${resMQO.df} (N=${resMQO.n}, ${resMQO.k} regressor(es)). ${overfitWarn ? 'Muitas variáveis para poucas edições reduzem a confiabilidade dos p-valores.' : 'Relação observações/parâmetros sob controle.'}` : resMQO.error}
+            </div>
+            <div class="p-3 rounded-xl border text-xs ${regime.detected ? 'bg-amber-50 border-amber-200 text-amber-950' : 'bg-stone-50 border-stone-200 text-stone-700'}">
+              <strong>${regime.detected ? '⚡ Alerta de Quebra Estrutural:' : '✓ Estabilidade de Regime:'}</strong> ${regime.msg}
+            </div>
+          </div>
+
+          ${!resMQO.error ? `
+            <!-- KPIs Econométricos MQO -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">R²</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.r2 * 100, 1)}%</div></div>
+              <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200"><div class="text-[10px] font-bold uppercase text-[#C85A32]">R² Ajustado</div><div class="text-lg font-extrabold text-[#C85A32]">${fmtNum(resMQO.r2Adj * 100, 1)}%</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">Teste F (${resMQO.k}, ${resMQO.df})</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.fStat, 2)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">p-valor Global (F)</div><div class="text-lg font-extrabold ${resMQO.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(resMQO.fPVal, 4)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">AIC</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.aic, 1)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">BIC</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.bic, 1)}</div></div>
+            </div>
+
+            <!-- Tabela de Coeficientes e p-valores -->
+            <div class="overflow-x-auto border border-stone-200 rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-500">
+                    <th class="py-2.5 px-3">Variável (MQO)</th>
+                    <th class="py-2.5 px-3 text-right">Coeficiente (β)</th>
+                    <th class="py-2.5 px-3 text-right">Erro-Padrão (SE)</th>
+                    <th class="py-2.5 px-3 text-right">Estatística t</th>
+                    <th class="py-2.5 px-3 text-right">p-valor</th>
+                    <th class="py-2.5 px-3 text-center">Significância</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  ${resMQO.coefTable.map(c => `
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-2 px-3 font-bold text-stone-900">${escHTML(c.label)}</td>
+                      <td class="py-2 px-3 text-right font-mono font-bold ${c.beta >= 0 ? 'text-[#2F6F4E]' : 'text-[#C85A32]'}">${c.beta >= 0 ? '+' : ''}${fmtNum(c.beta, 3)}</td>
+                      <td class="py-2 px-3 text-right font-mono text-stone-600">${fmtNum(c.se, 3)}</td>
+                      <td class="py-2 px-3 text-right font-mono text-stone-700">${fmtNum(c.tStat, 3)}</td>
+                      <td class="py-2 px-3 text-right font-mono font-bold ${c.pVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(c.pVal, 4)}</td>
+                      <td class="py-2 px-3 text-center">${sigStars(c.pVal)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          <!-- Comparativo de RMSE Total vs. Sem Burn-in -->
+          <div class="overflow-x-auto border border-stone-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-500">
+                  <th class="py-2 px-3">Modelo Comparado</th>
+                  <th class="py-2 px-3 text-right">RMSE Completo</th>
+                  <th class="py-2 px-3 text-right">RMSE sem Burn-in (${state.predBurnIn})</th>
+                  <th class="py-2 px-3 text-center">Previsão (IC 95%)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                ${[
+                  { id: 'mqo', name: 'MQO (Mínimos Quadrados)', r: resMQO },
+                  { id: 'ses', name: 'Suavização Exponencial Simples', r: resSES },
+                  { id: 'holt', name: 'Exponencial Avançada (Holt)', r: resHolt }
+                ].map(m => `
+                  <tr class="${champ.id === m.id ? 'bg-emerald-50/50 font-bold' : ''}">
+                    <td class="py-2 px-3 text-stone-900">${m.name} ${champ.id === m.id ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-[#2F6F4E] text-[10px]">CAMPEÃO</span>' : ''}</td>
+                    <td class="py-2 px-3 text-right font-mono">${isFinite(m.r.rmse) ? fmtNum(m.r.rmse, 2) : 'N/A'}</td>
+                    <td class="py-2 px-3 text-right font-mono text-[#2F6F4E]">${isFinite(m.r.rmseEval) ? fmtNum(m.r.rmseEval, 2) : 'N/A'}</td>
+                    <td class="py-2 px-3 text-center">${!m.r.error ? `${Math.max(0, Math.round(m.r.nextPred))} (${m.r.nextLower}–${m.r.nextUpper})` : '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
 
       const models = [
-        { id: 'mqo', name: 'MQO (Mínimos Quadrados)', desc: 'Regressão múltipla com variáveis explicativas', rmse: resMQO.rmse },
-        { id: 'ses', name: 'Suavização Exponencial Simples', desc: 'Média ponderada exponencialmente (α)', rmse: resSES.rmse },
-        { id: 'holt', name: 'Exponencial Avançada (Holt)', desc: 'Captura nível (α) e tendência (β)', rmse: resHolt.rmse }
+        { id: 'mqo', name: 'MQO (Mínimos Quadrados)', desc: 'Regressão múltipla com variáveis explicativas', rmse: resMQO.rmseEval, rmseAll: resMQO.rmse },
+        { id: 'ses', name: 'Suavização Exponencial Simples', desc: 'Média ponderada exponencialmente (α)', rmse: resSES.rmseEval, rmseAll: resSES.rmse },
+        { id: 'holt', name: 'Exponencial Avançada (Holt)', desc: 'Captura nível (α) e tendência (β)', rmse: resHolt.rmseEval, rmseAll: resHolt.rmse }
       ];
       const bestRmse = Math.min(...models.map(m => m.rmse));
 
@@ -2421,11 +3249,11 @@
           <button onclick="selectModel('${m.id}')" class="text-left p-4 rounded-2xl border-2 transition-all ${active ? 'bg-emerald-50/70 border-[#2F6F4E] shadow-md shadow-[#2F6F4E]/10' : 'bg-white border-stone-200 hover:border-[#2F6F4E]/50'}">
             <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-sm font-extrabold ${active ? 'text-[#2F6F4E]' : 'text-stone-900'}">${m.name}</span>
-              ${best ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-[#2F6F4E]">Menor RMSE</span>' : ''}
+              ${best ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-[#2F6F4E]">Campeão</span>' : ''}
             </div>
             <p class="text-xs text-stone-500 mb-3">${m.desc}</p>
             <div class="flex items-center justify-between pt-2 border-t border-stone-200/70">
-              <span class="text-[11px] font-semibold text-stone-500">RMSE:</span>
+              <span class="text-[11px] font-semibold text-stone-500">RMSE ${state.predBurnIn > 0 ? `(sem burn-in ${state.predBurnIn})` : ''}:</span>
               <span class="text-sm font-extrabold ${active ? 'text-[#2F6F4E]' : 'text-stone-800'}">${isFinite(m.rmse) ? fmtNum(m.rmse) : 'N/A'}</span>
             </div>
           </button>
@@ -2454,11 +3282,12 @@
         document.getElementById('pred-friendly-text').textContent = `Com 95% de confiança estatística, prepare a cozinha para ${activeRes.nextLower} a ${activeRes.nextUpper} pessoas.`;
 
         document.getElementById('pred-metrics-grid').innerHTML = `
-          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">RMSE</div><div class="text-lg font-extrabold text-[#2F6F4E]">${fmtNum(activeRes.rmse, 2)}</div></div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">RMSE ${state.predBurnIn > 0 ? `(sem BI ${state.predBurnIn})` : ''}</div><div class="text-lg font-extrabold text-[#2F6F4E]">${fmtNum(activeRes.rmseEval, 2)}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Erro Geral</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.se, 3)}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Graus de Liberdade</div><div class="text-lg font-extrabold text-stone-800">${activeRes.df}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Valor t (95%)</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.tVal, 2)}</div></div>
-          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">R² (Explicação)</div><div class="text-lg font-extrabold text-[#C85A32]">${fmtNum(activeRes.r2 * 100, 1)}%</div></div>` : ''}
+          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">R² / R² Ajustado</div><div class="text-base font-extrabold text-[#C85A32]">${fmtNum(activeRes.r2 * 100, 1)}% <span class="text-xs text-stone-500">(${fmtNum(activeRes.r2Adj * 100, 1)}%)</span></div></div>` : ''}
+          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">p-valor Global (F)</div><div class="text-lg font-extrabold ${activeRes.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(activeRes.fPVal, 3)}</div></div>` : ''}
         `;
 
         if (state.activeModel === 'mqo') {
@@ -2467,7 +3296,7 @@
             <div class="text-xs text-stone-600 flex flex-wrap items-center gap-2">
               <span class="font-bold text-stone-800">Equação:</span>
               <span class="px-2.5 py-1 rounded-lg bg-stone-100 text-stone-800 font-mono text-[11px]">
-                Ŷ = ${fmtNum(activeRes.beta[0], 2)} ${state.mqoVars.map((v, i) => `${activeRes.beta[i + 1] >= 0 ? '+' : '−'} ${fmtNum(Math.abs(activeRes.beta[i + 1]), 2)}·X${i + 1}`).join(' ')}
+                Ŷ = ${fmtNum(activeRes.beta[0], 2)} ${activeRes.effVars.map((v, i) => `${activeRes.beta[i + 1] >= 0 ? '+' : '−'} ${fmtNum(Math.abs(activeRes.beta[i + 1]), 2)}·X${i + 1}`).join(' ')}
               </span>
             </div>`;
         } else if (state.activeModel === 'ses') {
@@ -2509,7 +3338,8 @@
 
       const detailEl = document.getElementById('pred-detail-container');
       if (state.activeModel === 'mqo') {
-        const eds = getActiveSeries();
+        const allEds = state.editions.filter(e => getDemanda(e) > 0);
+        const effVars = !resMQO.error ? resMQO.effVars : state.mqoVars;
         detailEl.innerHTML = `
           <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2517,7 +3347,7 @@
                 <h3 class="text-base font-bold text-stone-900">Simulador da Próxima Edição (MQO)</h3>
                 <p class="text-xs text-stone-500">Marque ou desmarque as condições esperadas para simular a demanda prevista na hora.</p>
                 <div class="flex flex-wrap gap-2 mt-3">
-                  ${state.mqoVars.map((v, idx) => {
+                  ${effVars.map((v, idx) => {
                     const on = !!state.simVars[v.key];
                     return `<button onclick="toggleSimVar('${v.key}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${on ? 'bg-[#2F6F4E] text-white border-[#2F6F4E] shadow-xs' : 'bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100'}">
                       <span>${escHTML(v.label)} (X${idx + 1}):</span>
@@ -2537,8 +3367,8 @@
           <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
             <div class="p-4 bg-amber-50/80 border-b border-amber-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
-                <h3 class="text-base font-bold text-stone-900">Mínimos Quadrados Ordinários</h3>
-                <p class="text-xs text-stone-600">${gestao ? 'Clique nas células 0/1 para alternar ou adicione/remova variáveis.' : 'Visualização da matriz de regressão (somente leitura no modo público).'}</p>
+                <h3 class="text-base font-bold text-stone-900">Mínimos Quadrados Ordinários & Marcação de Quebra Estrutural</h3>
+                <p class="text-xs text-stone-600">${gestao ? 'Clique em 0/1 para editar variáveis ou em ⚡ para sinalizar férias/quebra estrutural.' : 'Visualização da matriz de regressão (você pode simular quebras estruturais localmente).'}</p>
               </div>
               ${gestao ? `<form onsubmit="addMqoVariable(event)" class="flex items-center gap-2">
                 <input type="text" id="mqo-new-var" required placeholder="Nova variável (ex: Chuva)" class="px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-xl" />
@@ -2559,17 +3389,19 @@
                         </div>
                       </th>
                     `).join('')}
+                    <th class="py-3 px-3 text-center">Quebra</th>
                     <th class="py-3 px-3 text-center">Previsão</th>
                     <th class="py-3 px-3 text-center">Erro²</th>
-                    <th class="py-3 px-3 text-center">Limite Superior</th>
-                    <th class="py-3 px-4 text-center">Limite Inferior</th>
+                    <th class="py-3 px-3 text-center">Lim. Sup.</th>
+                    <th class="py-3 px-4 text-center">Lim. Inf.</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100">
-                  ${eds.map((ed, i) => {
-                    const row = !resMQO.error ? resMQO.rows[i] : null;
+                  ${allEds.map(ed => {
+                    const row = !resMQO.error ? resMQO.rows.find(r => r.id === ed.id) : null;
+                    const excluded = !row;
                     return `
-                      <tr class="hover:bg-stone-50/70">
+                      <tr class="hover:bg-stone-50/70 ${excluded ? 'opacity-50 bg-stone-50/60' : ''}">
                         <td class="py-2.5 px-4 font-semibold text-stone-800 whitespace-nowrap">${fmtDateBR(ed.data)}</td>
                         <td class="py-2.5 px-3 text-center font-bold text-stone-900">${getDemanda(ed)}</td>
                         ${state.mqoVars.map(v => {
@@ -2578,6 +3410,9 @@
                             <button ${gestao ? `onclick="toggleMqoCell(${ed.id}, '${v.key}')"` : 'disabled'} class="w-9 h-7 rounded-lg text-xs font-extrabold transition-all ${val ? 'bg-[#2F6F4E] text-white' : 'bg-stone-100 text-stone-500'} ${gestao ? 'hover:opacity-85 cursor-pointer' : 'cursor-default'}">${val}</button>
                           </td>`;
                         }).join('')}
+                        <td class="py-2.5 px-3 text-center">
+                          <button onclick="toggleStructuralBreak(${ed.id})" title="Marcar/desmarcar como Quebra Estrutural / Férias" class="px-2 py-1 rounded-lg text-[11px] font-bold transition-all ${ed.quebra_estrutural ? 'bg-amber-200 text-amber-950 border border-amber-400' : 'bg-stone-100 text-stone-400 hover:bg-stone-200'}">⚡ ${ed.quebra_estrutural ? 'Sim' : 'Não'}</button>
+                        </td>
                         <td class="py-2.5 px-3 text-center font-bold text-[#2F6F4E]">${row ? Math.round(row.pred) : '—'}</td>
                         <td class="py-2.5 px-3 text-center text-stone-600">${row ? Math.round(row.err2) : '—'}</td>
                         <td class="py-2.5 px-3 text-center text-stone-700">${row ? row.upper : '—'}</td>
@@ -2604,9 +3439,9 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100">
-                  ${activeRes.rows.map(r => `
-                    <tr class="hover:bg-stone-50/70">
-                      <td class="py-2.5 px-4 font-semibold text-stone-800">${fmtDateBR(r.data)}</td>
+                  ${activeRes.rows.map((r, idx) => `
+                    <tr class="hover:bg-stone-50/70 ${idx < state.predBurnIn ? 'bg-amber-50/30' : ''}">
+                      <td class="py-2.5 px-4 font-semibold text-stone-800">${fmtDateBR(r.data)} ${idx < state.predBurnIn ? '<span class="ml-1 text-[10px] font-bold text-amber-700">(burn-in)</span>' : ''}</td>
                       <td class="py-2.5 px-3 text-center font-bold">${r.y}</td>
                       ${isHolt ? `<td class="py-2.5 px-3 text-center text-stone-600">${fmtNum(r.level, 2)}</td><td class="py-2.5 px-3 text-center text-stone-600">${fmtNum(r.trend, 2)}</td>` : ''}
                       <td class="py-2.5 px-3 text-center font-bold text-[#2F6F4E]">${Math.round(r.pred)}</td>
@@ -3126,6 +3961,7 @@
       edicoes: 'Controle Global',
       estoque_itens: 'Ficha de Estoque',
       equipamentos_capex: 'Equipamentos & CAPEX',
+      receitas_padrao: 'Receitas & BOM',
       configuracoes: 'Configurações'
     };
 
@@ -3256,6 +4092,1149 @@
         `;
       }).join('') : `<tr><td colspan="6" class="py-10 text-center text-stone-400 text-sm">Nenhum evento registrado ainda. Faça qualquer inclusão, edição ou exclusão no Modo Gestão para vê-la aparecer aqui automaticamente.</td></tr>`;
     }
+
+
+    // =========================================================================
+    // 12. ABA 7: RECEITAS & COMPRAS (FICHA TÉCNICA BOM + PROPORÇÃO ÁUREA)
+    // =========================================================================
+    function normText(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function parseStockQtyInBaseUnit(invItem, targetUnit) {
+      const units = Math.max(0, Number(invItem.unidades) || 0);
+      if (units === 0) return 0;
+      const raw = String(invItem.quantidade || '').toLowerCase().replace(',', '.').trim();
+      const m = raw.match(/([\d.]+)\s*(kg|g|ml|l)\b/);
+      if (m) {
+        const val = parseFloat(m[1]) || 0;
+        const u = m[2];
+        if (targetUnit === 'g') {
+          if (u === 'kg') return val * 1000 * units;
+          if (u === 'g') return val * units;
+        }
+        if (targetUnit === 'ml') {
+          if (u === 'l') return val * 1000 * units;
+          if (u === 'ml') return val * units;
+        }
+      }
+      // Estimativa padrão por embalagem fechada/aberta quando o peso não foi digitado no estoque
+      const name = normText(invItem.item);
+      const mult = invItem.status_uso === 'Aberto' ? 0.5 : 1.0;
+      const defaults = [
+        { k: 'arroz', val: 1000 }, { k: 'feijao', val: 1000 }, { k: 'macarrao', val: 500 },
+        { k: 'oleo', val: 900 }, { k: 'leite', val: 1000 }, { k: 'molho de tomate', val: 340 },
+        { k: 'extrato de tomate', val: 300 }, { k: 'farinha', val: 500 }, { k: 'farofa', val: 400 },
+        { k: 'soja', val: 400 }, { k: 'cebola', val: 150 }, { k: 'alho', val: 50 },
+        { k: 'tomate', val: 130 }, { k: 'couve', val: 250 }, { k: 'repolho', val: 1200 },
+        { k: 'limao', val: 80 }, { k: 'ketchup', val: 400 }, { k: 'mostarda', val: 200 },
+        { k: 'calabresa', val: 500 }, { k: 'bacon', val: 500 }
+      ];
+      for (const d of defaults) {
+        if (name.includes(d.k)) return Math.round(units * d.val * mult);
+      }
+      return targetUnit === 'un' ? units : 0;
+    }
+
+    function matchInventoryForIngredient(ing) {
+      const kw = normText(ing.estoque_match || ing.nome);
+      if (!kw) return { available: 0, matches: [] };
+      const matches = state.inventory.filter(it => {
+        if ((Number(it.unidades) || 0) <= 0) return false;
+        const n = normText(it.item);
+        // Alerta institucional: nunca usar "alho triturado" para receita que pede "alho in natura"
+        if (kw === 'alho' && n.includes('triturado')) return false;
+        return n.includes(kw) || kw.split(' ').some(w => w.length >= 4 && n.includes(w));
+      });
+      const available = matches.reduce((s, it) => s + parseStockQtyInBaseUnit(it, ing.unidade), 0);
+      return { available, matches };
+    }
+
+    function fmtMeasure(val, unit) {
+      if (unit === 'g') return val >= 1000 ? `${fmtNum(val / 1000, 2)} kg` : `${Math.round(val)} g`;
+      if (unit === 'ml') return val >= 1000 ? `${fmtNum(val / 1000, 2)} L` : `${Math.round(val)} ml`;
+      return `${fmtNum(val, 1)} ${unit}`;
+    }
+
+    function updateGoldenField(field, val) {
+      const num = parseFloat(val);
+      if (!isNaN(num)) state.goldenRatio[field] = num;
+      saveLocalData();
+      renderReceitasTab();
+    }
+
+    async function saveGoldenRatio() {
+      if (!isGestao()) return;
+      try {
+        if (isCloudMode) {
+          const { error } = await sb.from('configuracoes').upsert({ chave: 'proporcao_aurea', valor: state.goldenRatio });
+          if (error) throw error;
+          setTimeout(() => refreshAuditLogs(true), 450);
+        } else {
+          recordLocalAudit('configuracoes', 'UPDATE', 'proporcao_aurea', 'Proporção Áurea', null, state.goldenRatio);
+          saveLocalData();
+        }
+        showToast('Proporção Áurea salva como padrão da cozinha!', 'success');
+      } catch (err) {
+        showToast('Erro ao salvar Proporção Áurea.', 'error');
+      }
+    }
+
+    function setBomTarget(q) {
+      state.bomTargetQ = Math.max(1, Math.round(q));
+      renderReceitasTab();
+    }
+
+    function selectRecipe(id) {
+      state.selectedRecipeId = id;
+      state.bomCheckedItems = {};
+      renderReceitasTab();
+    }
+
+    function toggleBomCheck(idx) {
+      state.bomCheckedItems[idx] = !state.bomCheckedItems[idx];
+      renderReceitasTab();
+    }
+
+    function computeScaledBom(recipe, totalQ) {
+      const gr = state.goldenRatio;
+      const vegQ = Math.min(totalQ, Math.max(Number(gr.cota_veg_min) || 0, Math.ceil(totalQ * ((Number(gr.cota_veg_pct) || 0) / 100))));
+      const padraoQ = Math.max(0, totalQ - vegQ);
+      const marginMult = 1 + ((Number(gr.margem_seguranca_pct) || 0) / 100);
+
+      let arrozTotalG = 0, feijaoTotalG = 0;
+
+      const items = (recipe.ingredientes || []).map((ing, idx) => {
+        const people = ing.dieta === 'veg' ? vegQ : (ing.dieta === 'padrao' ? padraoQ : totalQ);
+        let perPerson = Number(ing.qtd_por_pessoa) || 0;
+        if (ing.is_arroz) perPerson = Number(gr.arroz_g_pessoa) || perPerson;
+        if (ing.is_feijao && recipe.usa_arroz_feijao) {
+          perPerson = (Number(gr.arroz_g_pessoa) || 90) / Math.max(0.5, Number(gr.arroz_por_feijao) || 2.0);
+        }
+        const gross = people * perPerson * marginMult;
+        if (ing.is_arroz) arrozTotalG = gross;
+        if (ing.is_feijao) feijaoTotalG = gross;
+
+        const inv = matchInventoryForIngredient(ing);
+        const netBuy = Math.max(0, gross - inv.available);
+        const unitCost = Number(ing.custo_unit_ref) || 0;
+        const estCostNet = netBuy * unitCost;
+        const estCostGross = gross * unitCost;
+        return { idx, ...ing, people, gross, available: inv.available, matches: inv.matches, netBuy, estCostNet, estCostGross };
+      });
+
+      const aguaLitros = (arrozTotalG / 1000) * (Number(gr.agua_por_arroz) || 2.3);
+      return { totalQ, padraoQ, vegQ, items, arrozTotalG, feijaoTotalG, aguaLitros };
+    }
+
+    function copyShoppingListWhatsApp() {
+      const recipe = state.recipes.find(r => r.id === state.selectedRecipeId) || state.recipes[0];
+      if (!recipe) return;
+      const q = state.bomTargetQ || state.championForecast.point || 40;
+      const bom = computeScaledBom(recipe, q);
+      const toBuy = bom.items.filter(i => i.netBuy > 0);
+      const inStock = bom.items.filter(i => i.netBuy === 0);
+
+      const lines = [
+        `🍲 *LISTA DE COMPRAS — COZINHA SOLIDÁRIA (AMORCRUSP)*`,
+        `📋 *Cardápio:* ${recipe.nome}`,
+        `👥 *Previsão:* ${bom.totalQ} pessoas (${bom.padraoQ} padrão + ${bom.vegQ} veg)`,
+        bom.arrozTotalG > 0 ? `⚖️ *Proporção Áurea:* ${fmtMeasure(bom.arrozTotalG, 'g')} arroz + ${fmtNum(bom.aguaLitros, 1)} L água (${state.goldenRatio.agua_por_arroz}:1)` + (bom.feijaoTotalG > 0 ? ` | ${fmtMeasure(bom.feijaoTotalG, 'g')} feijão` : '') : '',
+        ``,
+        `🛒 *COMPRAR (LÍQUIDO):*`,
+        ...(toBuy.length ? toBuy.map(i => `☐ ${i.nome}: *${fmtMeasure(i.netBuy, i.unidade)}* (est. ${fmtBRL(i.estCostNet)})`) : ['✅ Tudo coberto pelo estoque atual!']),
+        inStock.length ? `\n📦 *JÁ TEMOS EM ESTOQUE:*\n` + inStock.map(i => `• ${i.nome} (${fmtMeasure(i.available, i.unidade)} disp.)`).join('\n') : '',
+        ``,
+        `💰 *Orçamento líquido estimado:* ${fmtBRL(toBuy.reduce((s, i) => s + i.estCostNet, 0))}`,
+        `⚠️ *Lembretes:* Não comprar alho triturado • Descongelar proteínas no D-1`
+      ].filter(Boolean).join('\n');
+
+      navigator.clipboard?.writeText(lines).then(() => {
+        showToast('Lista de compras copiada para colar no WhatsApp!', 'success');
+      }).catch(() => {
+        openModal('Copiar Lista para WhatsApp', `<textarea rows="12" class="w-full p-3 text-xs font-mono bg-stone-50 border border-stone-300 rounded-xl">${escHTML(lines)}</textarea>`, `<button onclick="closeModal()" class="px-4 py-2 text-xs font-bold bg-stone-200 rounded-xl">Fechar</button>`);
+      });
+    }
+
+    let modalRecipeIngredients = [];
+
+    function openRecipeModal(recipeId = null) {
+      if (!isGestao()) return;
+      if (isCloudMode && !dbFlags.hasRecipesTable) {
+        showToast('Execute migracao-fase3.sql no Supabase antes de criar/editar receitas.', 'warning');
+        return;
+      }
+      const existing = recipeId ? state.recipes.find(r => r.id === recipeId) : null;
+      modalRecipeIngredients = existing
+        ? structuredClone(existing.ingredientes)
+        : [{ nome: 'Arroz', qtd_por_pessoa: 90, unidade: 'g', dieta: 'todos', custo_unit_ref: 0.006, estoque_match: 'arroz', is_arroz: true }];
+
+      openModal(
+        existing ? `Editar Receita — ${existing.nome}` : 'Nova Receita Padrão (Ficha Técnica BOM)',
+        `<form id="recipe-editor-form" onsubmit="saveRecipeFromModal(event, ${existing ? existing.id : 'null'})" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-stone-700 mb-1">Nome do Prato / Cardápio *</label>
+              <input type="text" id="rec-nome" required value="${escHTML(existing?.nome || '')}" placeholder="Ex: Risoto de Frango + Opção Veg" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-stone-700 mb-1">Descrição Curta</label>
+              <input type="text" id="rec-desc" value="${escHTML(existing?.descricao || '')}" placeholder="Rendimento e perfil do prato..." class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
+              <input type="checkbox" id="rec-af" ${existing?.usa_arroz_feijao ? 'checked' : ''} class="rounded accent-[#2F6F4E]" /> Usa Proporção Arroz/Feijão
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
+              <input type="checkbox" id="rec-esp" ${existing?.prato_especial ? 'checked' : ''} class="rounded accent-[#C85A32]" /> Prato Especial (X1 no MQO)
+            </label>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-stone-700 mb-1">Notas Institucionais de Preparo</label>
+              <textarea id="rec-notas" rows="2" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl" placeholder="Alertas de descongelamento, proporção ou ordem de panelas...">${escHTML(existing?.notas_preparo || '')}</textarea>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-stone-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-stone-900">Ingredientes (Quantidade por 1 pessoa)</span>
+              <button type="button" onclick="addModalIngredientRow()" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#2F6F4E] rounded-lg">+ Ingrediente</button>
+            </div>
+            <div id="recipe-ing-rows" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-stone-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
+            <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">Salvar Receita</button>
+          </div>
+        </form>`,
+        ''
+      );
+      renderModalIngredientRows();
+    }
+
+    function renderModalIngredientRows() {
+      const container = document.getElementById('recipe-ing-rows');
+      if (!container) return;
+      container.innerHTML = modalRecipeIngredients.map((ing, i) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-stone-50 p-2 rounded-xl border border-stone-200">
+          <input type="text" value="${escHTML(ing.nome)}" onchange="modalRecipeIngredients[${i}].nome=this.value; modalRecipeIngredients[${i}].estoque_match=normText(this.value);" placeholder="Ingrediente" class="col-span-4 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
+          <input type="number" step="1" min="1" value="${ing.qtd_por_pessoa}" onchange="modalRecipeIngredients[${i}].qtd_por_pessoa=parseFloat(this.value)||0" placeholder="Qtd" class="col-span-2 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
+          <select onchange="modalRecipeIngredients[${i}].unidade=this.value" class="col-span-2 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
+            ${['g', 'ml', 'un'].map(u => `<option value="${u}" ${ing.unidade === u ? 'selected' : ''}>${u}</option>`).join('')}
+          </select>
+          <select onchange="modalRecipeIngredients[${i}].dieta=this.value" class="col-span-3 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
+            <option value="todos" ${ing.dieta === 'todos' ? 'selected' : ''}>Todos</option>
+            <option value="padrao" ${ing.dieta === 'padrao' ? 'selected' : ''}>Padrão/Carne</option>
+            <option value="veg" ${ing.dieta === 'veg' ? 'selected' : ''}>Só Veg</option>
+          </select>
+          <button type="button" onclick="modalRecipeIngredients.splice(${i},1); renderModalIngredientRows();" class="col-span-1 text-red-600 font-bold text-center">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addModalIngredientRow() {
+      modalRecipeIngredients.push({ nome: '', qtd_por_pessoa: 50, unidade: 'g', dieta: 'todos', custo_unit_ref: 0.015, estoque_match: '' });
+      renderModalIngredientRows();
+    }
+
+    async function saveRecipeFromModal(e, existingId) {
+      e.preventDefault();
+      const nome = document.getElementById('rec-nome').value.trim();
+      const descricao = document.getElementById('rec-desc').value.trim();
+      const usa_arroz_feijao = document.getElementById('rec-af').checked;
+      const prato_especial = document.getElementById('rec-esp').checked;
+      const notas_preparo = document.getElementById('rec-notas').value.trim();
+      const ingredientes = modalRecipeIngredients.filter(i => i.nome.trim()).map(i => ({
+        ...i,
+        is_arroz: normText(i.nome) === 'arroz',
+        is_feijao: normText(i.nome).includes('feijao'),
+        estoque_match: i.estoque_match || normText(i.nome)
+      }));
+
+      const payload = { nome, descricao, usa_arroz_feijao, prato_especial, notas_preparo, ingredientes };
+      try {
+        if (existingId) {
+          const idx = state.recipes.findIndex(r => r.id === existingId);
+          const oldCopy = idx !== -1 ? structuredClone(state.recipes[idx]) : null;
+          if (isCloudMode) {
+            const { error } = await sb.from('receitas_padrao').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', existingId);
+            if (error) throw error;
+          }
+          if (idx !== -1) state.recipes[idx] = { ...state.recipes[idx], ...payload };
+          recordLocalAudit('receitas_padrao', 'UPDATE', existingId, nome, oldCopy, state.recipes[idx]);
+          showToast('Receita padrão atualizada!', 'success');
+        } else {
+          if (isCloudMode) {
+            const { data: inserted, error } = await sb.from('receitas_padrao').insert(payload).select().single();
+            if (error) throw error;
+            state.recipes.push(inserted);
+            state.selectedRecipeId = inserted.id;
+            recordLocalAudit('receitas_padrao', 'INSERT', inserted.id, nome, null, inserted);
+          } else {
+            const newId = state.recipes.length ? Math.max(...state.recipes.map(r => r.id)) + 1 : 1;
+            const rec = { id: newId, ...payload };
+            state.recipes.push(rec);
+            state.selectedRecipeId = newId;
+            recordLocalAudit('receitas_padrao', 'INSERT', newId, nome, null, rec);
+          }
+          showToast('Nova receita padrão cadastrada!', 'success');
+        }
+        saveLocalData();
+        closeModal();
+        renderActiveTab();
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar receita.', 'error');
+      }
+    }
+
+    async function deleteSelectedRecipe() {
+      if (!isGestao() || !state.selectedRecipeId) return;
+      if (isCloudMode && !dbFlags.hasRecipesTable) return;
+      const rec = state.recipes.find(r => r.id === state.selectedRecipeId);
+      if (!rec) return;
+      openModal(
+        'Excluir Receita Padrão',
+        `<p>Excluir a ficha técnica <strong>${escHTML(rec.nome)}</strong>?</p>`,
+        `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold bg-stone-100 rounded-xl">Cancelar</button>
+         <button onclick="confirmDeleteRecipeNow(${rec.id})" class="px-4 py-2 text-xs font-bold text-white bg-red-600 rounded-xl">Excluir</button>`
+      );
+    }
+
+    async function confirmDeleteRecipeNow(id) {
+      const oldRec = state.recipes.find(r => r.id === id);
+      try {
+        if (isCloudMode) {
+          const { error } = await sb.from('receitas_padrao').delete().eq('id', id);
+          if (error) throw error;
+        }
+        state.recipes = state.recipes.filter(r => r.id !== id);
+        state.selectedRecipeId = state.recipes[0]?.id || null;
+        if (oldRec) recordLocalAudit('receitas_padrao', 'DELETE', id, oldRec.nome, oldRec, null);
+        saveLocalData();
+        closeModal();
+        renderActiveTab();
+        showToast('Receita removida.', 'warning');
+      } catch (err) {
+        showToast('Erro ao excluir receita.', 'error');
+      }
+    }
+
+    function renderReceitasTab() {
+      const gestao = isGestao();
+      document.getElementById('receitas-migration-banner').classList.toggle('hidden', !isCloudMode || dbFlags.hasRecipesTable);
+      document.getElementById('btn-save-golden').classList.toggle('hidden', !gestao);
+
+      const champ = getChampionForecast();
+      if (!state.bomTargetQ) state.bomTargetQ = champ.point;
+      if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
+
+      document.getElementById('bom-champ-name').textContent = `Campeão: ${champ.name.split(' ')[0]}`;
+      document.getElementById('bom-target-q').value = state.bomTargetQ;
+      document.getElementById('bom-forecast-pills').innerHTML = `
+        <button onclick="setBomTarget(${champ.point})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.bomTargetQ === champ.point ? 'bg-white text-[#C85A32]' : 'bg-white/15 hover:bg-white/25 text-white'}">
+          Cenário Base (${champ.point} pess.)
+        </button>
+        <button onclick="setBomTarget(${champ.upper})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${state.bomTargetQ === champ.upper ? 'bg-white text-[#C85A32]' : 'bg-white/15 hover:bg-white/25 text-white'}">
+          Teto Seguro 95% (${champ.upper} pess.)
+        </button>
+      `;
+
+      const gr = state.goldenRatio;
+      document.getElementById('gr-agua-arroz').value = gr.agua_por_arroz;
+      document.getElementById('gr-arroz-feijao').value = gr.arroz_por_feijao;
+      document.getElementById('gr-arroz-g').value = gr.arroz_g_pessoa;
+      document.getElementById('gr-veg-pct').value = gr.cota_veg_pct;
+      document.getElementById('gr-veg-min').value = gr.cota_veg_min;
+      document.getElementById('gr-margem').value = gr.margem_seguranca_pct;
+
+      document.getElementById('bom-recipe-actions').innerHTML = gestao ? `
+        <button onclick="openRecipeModal(null)" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">+ Nova Receita Padrão</button>
+        ${state.selectedRecipeId ? `<button onclick="openRecipeModal(${state.selectedRecipeId})" class="px-3 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Editar</button>` : ''}
+        ${state.selectedRecipeId ? `<button onclick="deleteSelectedRecipe()" class="px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-xl">Excluir</button>` : ''}
+      ` : '';
+
+      document.getElementById('bom-recipe-cards').innerHTML = state.recipes.map(r => {
+        const active = r.id === state.selectedRecipeId;
+        return `
+          <button onclick="selectRecipe(${r.id})" class="text-left p-3.5 rounded-2xl border-2 transition-all ${active ? 'bg-orange-50/70 border-[#C85A32] shadow-sm' : 'bg-white border-stone-200 hover:border-[#C85A32]/50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold ${active ? 'text-[#C85A32]' : 'text-stone-900'}">${escHTML(r.nome)}</span>
+            </div>
+            <p class="text-[11px] text-stone-500 mt-1 line-clamp-2">${escHTML(r.descricao || '')}</p>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">${(r.ingredientes || []).length} itens</span>
+              ${r.usa_arroz_feijao ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Arroz + Feijão</span>' : ''}
+              ${r.prato_especial ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Prato Especial</span>' : ''}
+            </div>
+          </button>`;
+      }).join('');
+
+      const recipe = state.recipes.find(r => r.id === state.selectedRecipeId);
+      if (!recipe) {
+        document.getElementById('bom-golden-summary').innerHTML = 'Cadastre uma receita padrão para gerar a lista de compras.';
+        document.getElementById('bom-table-body').innerHTML = '';
+        return;
+      }
+
+      const bom = computeScaledBom(recipe, state.bomTargetQ);
+      const waterWarn = gr.agua_por_arroz <= 2.0 ? '<span class="text-red-700 font-bold">⚠ Atenção: proporção ≤ 2:1 secou antes do ponto na Edição #8!</span>' : '';
+      const beanWarn = recipe.usa_arroz_feijao && gr.arroz_por_feijao <= 1.5 ? '<span class="text-red-700 font-bold">⚠ Atenção: proporção 3:2 (1,5:1) gerou excesso de feijão na Edição #8!</span>' : '';
+      const panWarn = bom.arrozTotalG > 3500 ? '<span class="text-amber-900 font-bold">🍲 Dica (Edição #6): acima de 3,5 kg de arroz, divida em 2 panelas para não ficar cru no topo.</span>' : '';
+
+      document.getElementById('bom-golden-summary').innerHTML = `
+        <div>
+          <strong>Proporção Calibrada para ${bom.totalQ} pessoas:</strong>
+          <span class="font-bold text-[#C85A32]">${bom.padraoQ} padrão</span> + <span class="font-bold text-[#2F6F4E]">${bom.vegQ} vegetariano(s)</span>
+          ${bom.arrozTotalG > 0 ? ` · <strong>Arroz:</strong> ${fmtMeasure(bom.arrozTotalG, 'g')} + <strong>Água:</strong> ${fmtNum(bom.aguaLitros, 1)} L (${gr.agua_por_arroz}:1)` : ''}
+          ${bom.feijaoTotalG > 0 ? ` · <strong>Feijão:</strong> ${fmtMeasure(bom.feijaoTotalG, 'g')} (${gr.arroz_por_feijao}:1)` : ''}
+        </div>
+        ${(waterWarn || beanWarn || panWarn) ? `<div class="flex flex-col gap-0.5 pt-1">${waterWarn} ${beanWarn} ${panWarn}</div>` : ''}
+      `;
+
+      document.getElementById('bom-recipe-notes').innerHTML = `
+        <div class="flex items-start gap-2">
+          <i data-lucide="book-open" class="w-4 h-4 text-[#2F6F4E] shrink-0 mt-0.5"></i>
+          <div><strong>Memória Operacional desta Receita:</strong> ${escHTML(recipe.notas_preparo || 'Sem observações registradas.')}</div>
+        </div>
+      `;
+
+      const totNetCost = bom.items.reduce((s, i) => s + i.estCostNet, 0);
+      const totGrossCost = bom.items.reduce((s, i) => s + i.estCostGross, 0);
+      const savings = Math.max(0, totGrossCost - totNetCost);
+
+      document.getElementById('bom-summary-kpis').innerHTML = `
+        <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200"><div class="text-[11px] font-semibold text-stone-600">Orçamento Líquido (A Comprar)</div><div class="text-xl font-extrabold text-[#C85A32]">${fmtBRL(totNetCost)}</div><div class="text-[11px] text-stone-500">${fmtBRL(totNetCost / Math.max(1, bom.totalQ))} / pessoa</div></div>
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200"><div class="text-[11px] font-semibold text-stone-600">Economia usando Estoque</div><div class="text-xl font-extrabold text-[#2F6F4E]">${fmtBRL(savings)}</div><div class="text-[11px] text-stone-500">${bom.items.filter(i => i.available > 0).length} ingrediente(s) aproveitado(s)</div></div>
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[11px] font-semibold text-stone-600">Itens na Lista de Mercado</div><div class="text-xl font-extrabold text-stone-900">${bom.items.filter(i => i.netBuy > 0).length} de ${bom.items.length}</div><div class="text-[11px] text-stone-500">Margem de segurança: +${gr.margem_seguranca_pct}%</div></div>
+      `;
+
+      const dietaBadge = (d) => d === 'veg'
+        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Veg</span>'
+        : (d === 'padrao' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]">Padrão</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">Todos</span>');
+
+      document.getElementById('bom-table-body').innerHTML = bom.items.map(it => {
+        const done = !!state.bomCheckedItems[it.idx] || it.netBuy === 0;
+        const matchTip = it.matches.length ? it.matches.map(m => `${m.item} (${m.local})`).join(', ') : 'Não encontrado no estoque';
+        return `
+          <tr class="hover:bg-stone-50/70 ${done ? 'opacity-65 bg-emerald-50/20' : ''}">
+            <td class="py-2.5 px-3 text-center">
+              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleBomCheck(${it.idx})" class="w-4 h-4 rounded accent-[#2F6F4E] cursor-pointer" />
+            </td>
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-stone-900 ${done ? 'line-through' : ''}">${escHTML(it.nome)}</div>
+              <div class="text-[11px] text-stone-400" title="${escHTML(matchTip)}">${it.matches.length ? '📦 Estoque: ' + escHTML(matchTip) : '🛒 Item para compra'}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center">${dietaBadge(it.dieta)} <span class="text-[10px] text-stone-400">(${it.people})</span></td>
+            <td class="py-2.5 px-3 text-right font-semibold text-stone-700 whitespace-nowrap">${fmtMeasure(it.gross, it.unidade)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold ${it.available > 0 ? 'text-[#2F6F4E]' : 'text-stone-400'} whitespace-nowrap">${it.available > 0 ? fmtMeasure(it.available, it.unidade) : '—'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              ${it.netBuy > 0
+                ? `<span class="px-2.5 py-1 rounded-lg bg-orange-100 text-[#C85A32] font-extrabold text-xs">${fmtMeasure(it.netBuy, it.unidade)}</span>`
+                : '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-[#2F6F4E] font-bold text-xs">✓ Coberto</span>'}
+            </td>
+            <td class="py-2.5 px-4 text-right font-bold text-stone-800 whitespace-nowrap">${it.netBuy > 0 ? fmtBRL(it.estCostNet) : 'R$ 0,00'}</td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 13. ABA 8: OPERAÇÃO DO DIA (CHECKLIST BPMN + CRONÔMETRO + EXPEDIÇÃO)
+    // =========================================================================
+    const OP_STORAGE_KEY = 'cozinha_solidaria_op_session_v1';
+
+    const BPMN_LANES = [
+      {
+        id: 'org', name: '1. ORGANIZAÇÃO', color: 'border-sky-300 bg-sky-50/50', badge: 'bg-sky-100 text-sky-900',
+        tasks: [
+          { id: 'org_vol', label: 'Definir os voluntários da semana', note: 'Artefato: Lista de voluntários e horários' },
+          { id: 'org_card', label: 'Definir o cardápio', note: 'Escolher receita padrão e cota vegetariana na aba Receitas & Compras' },
+          { id: 'org_div_card', label: 'Divulgar cardápio nos grupos', note: 'Fluxo paralelo (+) de comunicação' },
+          { id: 'org_ins', label: 'Definir os insumos a comprar', note: 'Artefato: Lista de compras líquida gerada pelo BOM' }
+        ]
+      },
+      {
+        id: 'comp', name: '2. COMPRAS', color: 'border-amber-300 bg-amber-50/50', badge: 'bg-amber-100 text-amber-900',
+        tasks: [
+          { id: 'comp_wait', label: 'Aguardar momento definido para as compras', note: 'Evento de tempo BPMN' },
+          { id: 'comp_buy', label: 'Fazer as compras', note: '⚠️ Regra institucional: NUNCA comprar alho triturado; guardar nota/cupom fiscal!' },
+          { id: 'comp_store', label: 'Guardar os insumos na Copa', note: '⚠️ Alerta D-1: lembrar de retirar carnes/proteínas do congelador antes do domingo!' }
+        ]
+      },
+      {
+        id: 'coc', name: '3. COCÇÃO (Meta: 180 min)', color: 'border-orange-300 bg-orange-50/50', badge: 'bg-orange-100 text-[#C85A32]',
+        hasGateway: true,
+        tasks: [
+          { id: 'coc_wait', label: 'Aguardar momento definido para a cocção', note: 'Iniciar o cronômetro acima ao começar!' },
+          { id: 'coc_ret', label: 'Retirar os insumos e equipamentos da Copa', note: 'Conferir facas, tábuas e panelas disponíveis' },
+          { id: 'coc_mise', label: 'Montar o mise en place', note: 'Dividir corte de vegetais e higienização entre a equipe' },
+          { id: 'coc_start', label: 'Iniciar a cocção', note: '🔥 Dica de eficiência: iniciar ARROZ e FEIJÃO primeiro (absorção de tempo) + preparar PTS veg em paralelo' }
+        ]
+      },
+      {
+        id: 'exp', name: '4. EXPEDIÇÃO', color: 'border-emerald-300 bg-emerald-50/50', badge: 'bg-emerald-100 text-[#2F6F4E]',
+        tasks: [
+          { id: 'exp_wait', label: 'Aguardar momento definido para a expedição', note: 'Pausar cronômetro de cocção ao finalizar os pratos' },
+          { id: 'exp_div', label: 'Divulgar que começaram a servir', note: 'Fluxo paralelo (+) → Clique em "Marcar Divulgação" no Contador de Expedição' },
+          { id: 'exp_serv', label: 'Recepcionar e servir as pessoas', note: 'Usar o Contador (+1 Prato) para registrar fluxo e horário de pico' }
+        ]
+      },
+      {
+        id: 'limp', name: '5. LIMPEZA FINAL', color: 'border-purple-300 bg-purple-50/50', badge: 'bg-purple-100 text-purple-900',
+        tasks: [
+          { id: 'limp_wait', label: 'Aguardar momento definido para a limpeza', note: 'Evento de tempo pós-expedição' },
+          { id: 'limp_clean', label: 'Limpar os equipamentos e o local', note: 'Higienizar panelas, bancadas e piso' },
+          { id: 'limp_store', label: 'Guardar os insumos e equipamentos na Copa', note: 'Etiquetar itens abertos na geladeira com validade' },
+          { id: 'limp_est', label: 'Atualizar ficha de estoque & Encerrar cozinha', note: 'Fluxo paralelo (+) → Atualizar Aba 4 e registrar gargalos na Aba 5 (CAPEX)' }
+        ]
+      }
+    ];
+
+    let opSession = {
+      timerRunning: false,
+      timerStartMs: null,
+      timerAccumSec: 0,
+      bpmnChecked: {},
+      salaEspelhosLimpa: null, // true ('sim') | false ('nao') | null
+      expAnnouncementIso: null,
+      expEvents: [] // [{ ts: ISOString, tipo: 'padrao' | 'veg' }]
+    };
+
+    let timerInterval = null;
+
+    function loadOpSession() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(OP_STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          opSession = { ...opSession, ...saved };
+        }
+      } catch (e) {}
+      if (opSession.timerRunning) startTimerTicker();
+    }
+
+    function saveOpSession() {
+      try { localStorage.setItem(OP_STORAGE_KEY, JSON.stringify(opSession)); } catch (e) {}
+    }
+
+    function getTimerTotalSec() {
+      let sec = opSession.timerAccumSec || 0;
+      if (opSession.timerRunning && opSession.timerStartMs) {
+        sec += Math.floor((Date.now() - opSession.timerStartMs) / 1000);
+      }
+      return Math.max(0, sec);
+    }
+
+    function startTimerTicker() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (state.activeTab === 'operacao' && state.opSubTab === 'bpmn') updateTimerUI();
+      }, 1000);
+    }
+
+    function toggleTimer() {
+      if (opSession.timerRunning) {
+        opSession.timerAccumSec = getTimerTotalSec();
+        opSession.timerRunning = false;
+        opSession.timerStartMs = null;
+        if (timerInterval) clearInterval(timerInterval);
+      } else {
+        opSession.timerRunning = true;
+        opSession.timerStartMs = Date.now();
+        startTimerTicker();
+      }
+      saveOpSession();
+      updateTimerUI();
+    }
+
+    function addTimerMinutes(mins) {
+      opSession.timerAccumSec = Math.max(0, (opSession.timerAccumSec || 0) + mins * 60);
+      saveOpSession();
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      opSession.timerRunning = false;
+      opSession.timerStartMs = null;
+      opSession.timerAccumSec = 0;
+      if (timerInterval) clearInterval(timerInterval);
+      saveOpSession();
+      updateTimerUI();
+      showToast('Cronômetro zerado.', 'info');
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      if (!display) return;
+      const sec = getTimerTotalSec();
+      const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      display.textContent = `${hh}:${mm}:${ss}`;
+
+      const mins = Math.round(sec / 60);
+      const pct = Math.min(100, (mins / 180) * 100);
+      const bar = document.getElementById('timer-progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = mins > 180 ? 'h-full bg-red-600 rounded-full transition-all duration-500' : (mins >= 150 ? 'h-full bg-amber-500 rounded-full transition-all duration-500' : 'h-full bg-[#2F6F4E] rounded-full transition-all duration-500');
+
+      document.getElementById('timer-progress-label').textContent = `${mins} min decorridos de 180 min padrão`;
+      const diff = 180 - mins;
+      const vLbl = document.getElementById('timer-variance-label');
+      vLbl.textContent = diff >= 0 ? `${diff} min abaixo do padrão (Favorável)` : `${Math.abs(diff)} min acima do padrão (Desfavorável)`;
+      vLbl.className = diff >= 0 ? 'font-bold text-[#2F6F4E]' : 'font-bold text-red-600';
+
+      const badge = document.getElementById('timer-status-badge');
+      badge.textContent = opSession.timerRunning ? 'Em andamento' : (sec > 0 ? 'Pausado' : 'Parado');
+      badge.className = opSession.timerRunning ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#2F6F4E]' : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600';
+
+      const btn = document.getElementById('btn-timer-toggle');
+      btn.innerHTML = opSession.timerRunning ? '<i data-lucide="pause" class="w-4 h-4"></i> Pausar' : '<i data-lucide="play" class="w-4 h-4"></i> Iniciar';
+      lucide.createIcons();
+    }
+
+    function toggleBpmnTask(taskId) {
+      opSession.bpmnChecked[taskId] = !opSession.bpmnChecked[taskId];
+      saveOpSession();
+      renderBpmnChecklist();
+    }
+
+    function setSalaEspelhosDecision(val) {
+      opSession.salaEspelhosLimpa = val;
+      saveOpSession();
+      renderBpmnChecklist();
+    }
+
+    function resetBpmnChecklist() {
+      opSession.bpmnChecked = {};
+      opSession.salaEspelhosLimpa = null;
+      saveOpSession();
+      renderBpmnChecklist();
+      showToast('Checklist BPMN reiniciado para a nova edição.', 'info');
+    }
+
+    function renderBpmnChecklist() {
+      const container = document.getElementById('bpmn-lanes-container');
+      if (!container) return;
+      const totalTasks = BPMN_LANES.reduce((s, l) => s + l.tasks.length + (l.hasGateway ? 1 : 0), 0);
+      const doneCount = Object.values(opSession.bpmnChecked).filter(Boolean).length;
+      document.getElementById('bpmn-progress-pill').textContent = `${doneCount} / ${totalTasks} etapas`;
+
+      container.innerHTML = BPMN_LANES.map(lane => {
+        const gwHtml = lane.hasGateway ? `
+          <div class="mt-2.5 p-3 rounded-xl bg-white border-2 border-dashed border-amber-300 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-amber-950">
+                <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950">◇ DECISÃO BPMN</span>
+                <span>Sala de Espelhos foi limpa?</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setSalaEspelhosDecision(true)" class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${opSession.salaEspelhosLimpa === true ? 'bg-[#2F6F4E] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">Sim</button>
+                <button onclick="setSalaEspelhosDecision(false)" class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${opSession.salaEspelhosLimpa === false ? 'bg-[#C85A32] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">Não</button>
+              </div>
+            </div>
+            ${opSession.salaEspelhosLimpa !== null ? `
+              <label class="flex items-start gap-2.5 p-2 rounded-lg bg-stone-50 cursor-pointer">
+                <input type="checkbox" ${opSession.bpmnChecked['coc_gw_action'] ? 'checked' : ''} onchange="toggleBpmnTask('coc_gw_action')" class="mt-0.5 w-4 h-4 rounded accent-[#2F6F4E]" />
+                <div>
+                  <div class="text-xs font-bold text-stone-900 ${opSession.bpmnChecked['coc_gw_action'] ? 'line-through opacity-60' : ''}">
+                    ${opSession.salaEspelhosLimpa ? 'Sim → Descer comidas para Sala de Espelhos' : 'Não → Posicionar as comidas feitas (no local da cocção)'}
+                  </div>
+                </div>
+              </label>
+            ` : '<p class="text-[11px] text-stone-500">Selecione <strong>Sim</strong> ou <strong>Não</strong> para liberar o ramo correspondente do fluxo.</p>'}
+          </div>
+        ` : '';
+
+        return `
+          <div class="rounded-2xl border ${lane.color} p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider ${lane.badge}">${lane.name}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${lane.tasks.map(t => {
+                const checked = !!opSession.bpmnChecked[t.id];
+                return `
+                  <label class="flex items-start gap-3 p-2.5 rounded-xl bg-white/90 hover:bg-white border border-stone-200/70 cursor-pointer transition-colors">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBpmnTask('${t.id}')" class="mt-0.5 w-4 h-4 rounded accent-[#2F6F4E] shrink-0" />
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-stone-900 ${checked ? 'line-through opacity-55' : ''}">${t.label}</div>
+                      <div class="text-[11px] text-stone-500">${t.note}</div>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+            ${gwHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function sendTimerToGlobal() {
+      const mins = Math.max(15, Math.round(getTimerTotalSec() / 60) || 180);
+      switchTab('global');
+      const inp = document.getElementById('inp-tempo');
+      if (inp) inp.value = mins;
+      showToast(`Tempo de ${mins} min preenchido na ficha da Nova Edição!`, 'success');
+    }
+
+    // --- CONTADOR DE EXPEDIÇÃO (+1 PRATO & HORÁRIO DE PICO) ---
+    function addPlateServe(tipo) {
+      opSession.expEvents.push({ ts: new Date().toISOString(), tipo });
+      saveOpSession();
+      renderExpeditionPanel();
+    }
+
+    function undoLastPlate() {
+      if (!opSession.expEvents.length) return;
+      opSession.expEvents.pop();
+      saveOpSession();
+      renderExpeditionPanel();
+      showToast('Último prato desfeito.', 'info');
+    }
+
+    function markAnnouncementNow() {
+      opSession.expAnnouncementIso = new Date().toISOString();
+      saveOpSession();
+      renderExpeditionPanel();
+      const hhmm = new Date(opSession.expAnnouncementIso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      showToast(`Horário da divulgação marcado às ${hhmm}!`, 'success');
+    }
+
+    function resetExpeditionSession() {
+      opSession.expEvents = [];
+      opSession.expAnnouncementIso = null;
+      saveOpSession();
+      renderExpeditionPanel();
+      showToast('Contador de expedição zerado.', 'warning');
+    }
+
+    function simulateExpeditionDemo() {
+      // Gera um fluxo realista de 38 pratos (34 padrão + 4 veg) ao longo de 50 min com pico ~25 min após divulgação
+      const base = new Date();
+      base.setHours(19, 0, 0, 0);
+      opSession.expAnnouncementIso = base.toISOString();
+      const offsetsMin = [2,4,6,8,9,11,12,14,15,17,18,19,20,21,21,22,23,23,24,24,25,26,26,27,28,29,31,32,34,36,38,40,42,45,47,49,52,55];
+      opSession.expEvents = offsetsMin.map((m, idx) => ({
+        ts: new Date(base.getTime() + m * 60000).toISOString(),
+        tipo: (idx % 9 === 3) ? 'veg' : 'padrao'
+      }));
+      saveOpSession();
+      renderExpeditionPanel();
+      showToast('Fluxo de demonstração gerado (38 atendidos) para visualizar o pico!', 'info');
+    }
+
+    function computeExpeditionStats(events = opSession.expEvents, announceIso = opSession.expAnnouncementIso) {
+      const total = events.length;
+      const veg = events.filter(e => e.tipo === 'veg').length;
+      const padrao = total - veg;
+      const vegPct = total > 0 ? (veg / total) * 100 : 0;
+
+      if (!total) {
+        return { total: 0, padrao: 0, veg: 0, vegPct: 0, peakCount: 0, peakTime: null, minsAfterAnnounce: null, buckets: [] };
+      }
+
+      const times = events.map(e => new Date(e.ts).getTime()).sort((a, b) => a - b);
+      // Janela deslizante de 10 minutos para Horário de Pico exato
+      let bestCount = 0, bestPeakMs = times[0];
+      for (let i = 0; i < times.length; i++) {
+        let j = i;
+        while (j < times.length && times[j] - times[i] <= 10 * 60000) j++;
+        const cnt = j - i;
+        if (cnt > bestCount) {
+          bestCount = cnt;
+          bestPeakMs = times[Math.min(j - 1, i + Math.floor(cnt / 2))];
+        }
+      }
+      const peakTime = new Date(bestPeakMs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const minsAfterAnnounce = announceIso ? Math.max(0, Math.round((bestPeakMs - new Date(announceIso).getTime()) / 60000)) : null;
+
+      // Buckets de 10 em 10 minutos para o histograma
+      const bucketMap = new Map();
+      times.forEach(ms => {
+        const d = new Date(ms);
+        const m10 = Math.floor(d.getMinutes() / 10) * 10;
+        const key = `${String(d.getHours()).padStart(2, '0')}:${String(m10).padStart(2, '0')}`;
+        bucketMap.set(key, (bucketMap.get(key) || 0) + 1);
+      });
+      const buckets = Array.from(bucketMap.entries()).map(([label, count]) => ({ label, count }));
+      return { total, padrao, veg, vegPct, peakCount: bestCount, peakTime, minsAfterAnnounce, buckets };
+    }
+
+    function openExpeditionFullscreen() {
+      document.getElementById('exp-fullscreen-overlay').classList.remove('hidden');
+      renderExpeditionPanel();
+    }
+
+    function closeExpeditionFullscreen() {
+      document.getElementById('exp-fullscreen-overlay').classList.add('hidden');
+    }
+
+    function sendExpeditionToGlobal() {
+      const st = computeExpeditionStats();
+      if (!st.total) { showToast('Registre ao menos 1 prato servido antes de enviar.', 'warning'); return; }
+      const minsTimer = Math.round(getTimerTotalSec() / 60);
+      state.pendingOpData = {
+        pico_demanda: st.peakCount,
+        horario_pico: st.peakTime,
+        publico_veg: st.veg,
+        dados_operacao: {
+          divulgacao_hora: opSession.expAnnouncementIso,
+          minutos_ate_pico: st.minsAfterAnnounce,
+          total_buckets: st.buckets,
+          bpmn_concluido: Object.values(opSession.bpmnChecked).filter(Boolean).length
+        }
+      };
+
+      switchTab('global');
+      if (!isGestao()) {
+        showToast('Faça login na Área da Gestão para salvar a edição.', 'warning');
+        return;
+      }
+      document.getElementById('inp-externos').value = st.total;
+      if (minsTimer >= 15) document.getElementById('inp-tempo').value = minsTimer;
+      if (!document.getElementById('inp-data').value) {
+        document.getElementById('inp-data').value = new Date().toISOString().slice(0, 10);
+      }
+      const banner = document.getElementById('edition-op-sync-banner');
+      banner.classList.remove('hidden');
+      document.getElementById('edition-op-sync-text').textContent = `Expedição vinculada: ${st.total} externos (${st.veg} veg) · Pico ${st.peakCount} pessoas às ${st.peakTime}`;
+      updateLiveFormPreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Dados da expedição preenchidos na ficha! Complete equipe/cardápio e clique em Salvar Edição.', 'success');
+    }
+
+    function clearPendingOpData() {
+      state.pendingOpData = null;
+      const banner = document.getElementById('edition-op-sync-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function renderExpeditionPanel() {
+      const st = computeExpeditionStats();
+      document.getElementById('exp-count-padrao').textContent = st.padrao;
+      document.getElementById('exp-count-veg').textContent = st.veg;
+      document.getElementById('exp-fs-padrao').textContent = st.padrao;
+      document.getElementById('exp-fs-veg').textContent = st.veg;
+      document.getElementById('exp-fs-summary').textContent = `${st.total} atendidos (${st.veg} veg) · Pico: ${st.peakTime ? `${st.peakCount} às ${st.peakTime}` : '—'}`;
+
+      const annTxt = document.getElementById('announce-btn-text');
+      if (opSession.expAnnouncementIso) {
+        const hhmm = new Date(opSession.expAnnouncementIso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        annTxt.textContent = `Divulgado às ${hhmm}`;
+      } else {
+        annTxt.textContent = 'Marcar Divulgação';
+      }
+
+      document.getElementById('exp-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Externos Atendidos</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${st.total}</div><p class="text-[11px] text-stone-400">${st.padrao} padrão · ${st.veg} veg</p></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Público Vegetariano</span><div class="text-2xl font-extrabold text-[#2F6F4E] mt-0.5">${fmtNum(st.vegPct, 1)}%</div><p class="text-[11px] text-stone-400">${st.veg} prato(s) veg</p></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Horário de Pico (10m)</span><div class="text-2xl font-extrabold text-[#C85A32] mt-0.5">${st.peakTime || '—'}</div><p class="text-[11px] text-stone-400">${st.peakCount ? `${st.peakCount} pessoas na janela` : 'Aguardando atendimentos'}</p></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Tempo até o Pico</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${st.minsAfterAnnounce !== null ? `+${st.minsAfterAnnounce} min` : '—'}</div><p class="text-[11px] text-stone-400">Após anúncio nos grupos</p></div>
+      `;
+
+      const ctxE = document.getElementById('chart-expedicao')?.getContext('2d');
+      if (ctxE) {
+        if (charts.expedicao) charts.expedicao.destroy();
+        const maxB = Math.max(0, ...st.buckets.map(b => b.count));
+        charts.expedicao = new Chart(ctxE, {
+          type: 'bar',
+          data: {
+            labels: st.buckets.length ? st.buckets.map(b => b.label) : ['Sem dados'],
+            datasets: [{
+              label: 'Pratos servidos (por 10 min)',
+              data: st.buckets.length ? st.buckets.map(b => b.count) : [0],
+              backgroundColor: st.buckets.map(b => b.count === maxB && maxB > 0 ? '#C85A32' : '#2F6F4E'),
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F5F5F4' } } }
+          }
+        });
+      }
+      lucide.createIcons();
+    }
+
+    function switchOpSubTab(sub) {
+      state.opSubTab = sub;
+      renderOperacaoTab();
+    }
+
+    function renderOperacaoTab() {
+      const isBpmn = state.opSubTab === 'bpmn';
+      document.getElementById('op-panel-bpmn').classList.toggle('hidden', !isBpmn);
+      document.getElementById('op-panel-expedicao').classList.toggle('hidden', isBpmn);
+
+      const b1 = document.getElementById('op-subbtn-bpmn');
+      const b2 = document.getElementById('op-subbtn-expedicao');
+      b1.className = isBpmn ? 'px-4 py-2 rounded-xl text-xs font-bold bg-[#C85A32] text-white shadow-xs transition-all' : 'px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-all';
+      b2.className = !isBpmn ? 'px-4 py-2 rounded-xl text-xs font-bold bg-[#2F6F4E] text-white shadow-xs transition-all' : 'px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 transition-all';
+
+      if (isBpmn) {
+        updateTimerUI();
+        renderBpmnChecklist();
+      } else {
+        renderExpeditionPanel();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 14. GERADOR DE RELATÓRIO DA EDIÇÃO EM PDF DIAGRAMADO (1 CLIQUE)
+    // =========================================================================
+    function getDefaultNarrative(ed, edNumber) {
+      const dem = getDemanda(ed);
+      const mins = Number(ed.tempo_operacao_min) || 180;
+      const diffMin = 180 - mins;
+      const hasCost = ed.custo_total !== null && Number(ed.custo_total) > 0;
+      return {
+        responsavel: ed.dados_operacao?.responsavel || 'Gestão Cozinha Solidária — AMORCRUSP',
+        mise: ed.dados_operacao?.mise_en_place || `A Edição #${edNumber} contou com uma equipe de ${ed.equipe} voluntários no preparo de "${ed.cardapio}". A operação teve duração total registrada de ${mins} minutos (${diffMin >= 0 ? `${diffMin} min mais rápido que o tempo padrão de 180 min` : `${Math.abs(diffMin)} min acima do padrão de 180 min`}).`,
+        expedicao: ed.dados_operacao?.expedicao_notas || `Foram atendidas ${ed.externos} pessoas externas, totalizando ${dem} refeições servidas (incluindo a equipe). ${ed.pico_demanda ? `O pico de demanda registrado foi de ${ed.pico_demanda} pessoas${ed.horario_pico ? ' às ' + ed.horario_pico : ''}.` : ''} ${ed.publico_veg ? `Foram servidas ${ed.publico_veg} porções vegetarianas.` : ''}`,
+        gargalos: ed.dados_operacao?.gargalos_notas || `${hasCost ? `O desembolso financeiro total foi de ${fmtBRL(ed.custo_total)} (${fmtBRL(getCustoUnit(ed))}/pessoa). ` : ''}Recomenda-se manter a priorização dos itens no topo da Matriz de CAPEX para ampliar a redundância de equipamentos e sustentar a eficiência da equipe.`
+      };
+    }
+
+    function openReportModal(editionId = null) {
+      if (!state.editions.length) { showToast('Nenhuma edição cadastrada para gerar relatório.', 'warning'); return; }
+      const targetId = editionId || state.editions[state.editions.length - 1].id;
+      const edIdx = state.editions.findIndex(e => e.id === targetId);
+      const ed = state.editions[edIdx] || state.editions[state.editions.length - 1];
+      const edNum = (edIdx >= 0 ? edIdx : state.editions.length - 1) + 1;
+      const narr = getDefaultNarrative(ed, edNum);
+      const gestao = isGestao();
+
+      openModal(
+        'Gerador de Relatório da Edição (PDF Diagramado)',
+        `<div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Selecionar Edição</label>
+              <select id="pdf-ed-select" onchange="openReportModal(parseInt(this.value,10))" class="w-full px-3 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl">
+                ${state.editions.map((e, idx) => `<option value="${e.id}" ${e.id === ed.id ? 'selected' : ''}>Edição #${idx + 1} · ${fmtDateBR(e.data)} — ${escHTML(e.cardapio.slice(0, 32))}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1">Responsável pelo Relatório</label>
+              <input type="text" id="pdf-resp" value="${escHTML(narr.responsavel)}" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">1. Mise en Place e Cocção</label>
+            <textarea id="pdf-mise" rows="3" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.mise)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">2. Expedição e Fluxo de Pessoas</label>
+            <textarea id="pdf-exp" rows="2" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.expedicao)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">3. Diagnóstico de Gargalos e Recomendações</label>
+            <textarea id="pdf-garg" rows="2" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.gargalos)}</textarea>
+          </div>
+          <p class="text-[11px] text-stone-500">Ao clicar em <strong>Gerar PDF</strong>, escolha <em>"Salvar como PDF"</em> na janela de impressão e mantenha <em>"Gráficos de plano de fundo"</em> ativado para preservar as cores da AMORCRUSP.</p>
+        </div>`,
+        `${gestao ? `<button onclick="saveReportNotes(${ed.id})" class="px-4 py-2 text-xs font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl">Salvar Notas</button>` : ''}
+         <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Fechar</button>
+         <button onclick="generateEditionPDF(${ed.id})" class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm">
+           <i data-lucide="printer" class="w-4 h-4"></i> Gerar PDF (1 Clique)
+         </button>`
+      );
+    }
+
+    async function saveReportNotes(editionId) {
+      if (!isGestao()) return;
+      const ed = state.editions.find(e => e.id === editionId);
+      if (!ed) return;
+      const nextOp = {
+        ...(ed.dados_operacao || {}),
+        responsavel: document.getElementById('pdf-resp').value.trim(),
+        mise_en_place: document.getElementById('pdf-mise').value.trim(),
+        expedicao_notas: document.getElementById('pdf-exp').value.trim(),
+        gargalos_notas: document.getElementById('pdf-garg').value.trim()
+      };
+      try {
+        if (isCloudMode && dbFlags.hasPhase3EditionCols) {
+          await safeEditionWrite('update', { dados_operacao: nextOp }, editionId);
+        }
+        ed.dados_operacao = nextOp;
+        saveLocalData();
+        showToast('Notas qualitativas salvas na edição!', 'success');
+      } catch (err) {
+        showToast('Erro ao salvar notas.', 'error');
+      }
+    }
+
+    function generateEditionPDF(editionId) {
+      const edIdx = state.editions.findIndex(e => e.id === editionId);
+      const ed = state.editions[edIdx];
+      if (!ed) return;
+      const edNum = edIdx + 1;
+      const dem = getDemanda(ed);
+      const hasCost = ed.custo_total !== null && Number(ed.custo_total) > 0;
+      const unitCost = hasCost ? getCustoUnit(ed) : 0;
+      const mins = Number(ed.tempo_operacao_min) || 180;
+      const diffMin = 180 - mins;
+
+      // SROI & Custo Econômico da edição
+      const rate = Number(state.sroiParams.taxa_hora_mod) || 15;
+      const mealVal = Number(state.sroiParams.valor_refeicao_mercado) || 20;
+      const hrs = (Number(ed.equipe) || 0) * (mins / 60);
+      const modTotal = hrs * rate;
+      const econTotal = (Number(ed.custo_total) || 0) + modTotal;
+      const econUnit = dem > 0 ? econTotal / dem : 0;
+      const leverage = hasCost ? econTotal / Number(ed.custo_total) : 0;
+      const sroi = hasCost ? (dem * mealVal) / Number(ed.custo_total) : 0;
+
+      // Modelo Campeão & Previsão histórica daquela edição
+      const champ = getChampionForecast();
+      const rowHist = champ.resMQO?.rows?.find(r => r.id === ed.id) || champ.resHolt?.rows?.find(r => r.data === ed.data) || champ.resSES?.rows?.find(r => r.data === ed.data);
+      const errPct = rowHist && dem > 0 ? (Math.abs(dem - rowHist.pred) / dem) * 100 : null;
+
+      // Top 3 CAPEX pendentes
+      const topCapex = state.capex
+        .filter(c => c.status !== 'Adquirido')
+        .sort((a, b) => getCapexScore(b) - getCapexScore(a))
+        .slice(0, 3);
+
+      const resp = document.getElementById('pdf-resp')?.value.trim() || 'Gestão Cozinha Solidária — AMORCRUSP';
+      const mise = document.getElementById('pdf-mise')?.value.trim() || '';
+      const expTxt = document.getElementById('pdf-exp')?.value.trim() || '';
+      const gargTxt = document.getElementById('pdf-garg')?.value.trim() || '';
+
+      const printRoot = document.getElementById('print-report-root');
+      printRoot.innerHTML = `
+        <div style="max-width: 820px; margin: 0 auto; color: #1C1917; font-family: 'Inter', sans-serif;">
+          <!-- Cabeçalho Institucional -->
+          <div style="background: linear-gradient(135deg, #C85A32 0%, #A34523 100%); color: #FFFFFF; border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+              <div>
+                <div style="font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; opacity:0.9;">Associação de Moradores do CRUSP • AMORCRUSP</div>
+                <h1 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:24px; font-weight:800; margin:4px 0 2px;">RELATÓRIO DE OBSERVAÇÃO — COZINHA SOLIDÁRIA</h1>
+                <div style="font-size:13px; opacity:0.95;">Cardápio: <strong>${escHTML(ed.cardapio)}</strong></div>
+              </div>
+              <div style="background:rgba(255,255,255,0.18); border-radius:12px; padding:10px 14px; text-align:right; min-width:130px;">
+                <div style="font-size:10px; font-weight:700; text-transform:uppercase;">Edição #${edNum}</div>
+                <div style="font-size:16px; font-weight:800;">${fmtDateBR(ed.data)}</div>
+                <div style="font-size:10px; opacity:0.9;">${escHTML(ed.local || 'Bloco G')}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPIs Principais -->
+          <div class="pdf-avoid-break" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:16px;">
+            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
+              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Demanda Total</div>
+              <div style="font-size:22px; font-weight:800; color:#C85A32; margin-top:2px;">${dem} pessoas</div>
+              <div style="font-size:10px; color:#57534E;">${ed.externos} externos + ${ed.equipe} equipe</div>
+            </div>
+            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
+              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Custo Real</div>
+              <div style="font-size:22px; font-weight:800; color:#2F6F4E; margin-top:2px;">${hasCost ? fmtBRL(unitCost) : '—'}</div>
+              <div style="font-size:10px; color:#57534E;">${hasCost ? `Total: ${fmtBRL(ed.custo_total)}` : 'Custo pendente'}</div>
+            </div>
+            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
+              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Tempo de Cocção</div>
+              <div style="font-size:22px; font-weight:800; color:#1C1917; margin-top:2px;">${mins} min</div>
+              <div style="font-size:10px; font-weight:700; color:${diffMin >= 0 ? '#2F6F4E' : '#DC2626'};">${diffMin >= 0 ? `${diffMin} min F (vs. 180m)` : `${Math.abs(diffMin)} min D (vs. 180m)`}</div>
+            </div>
+            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
+              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Pico de Demanda</div>
+              <div style="font-size:22px; font-weight:800; color:#1C1917; margin-top:2px;">${ed.pico_demanda ? `${ed.pico_demanda} pess.` : '—'}</div>
+              <div style="font-size:10px; color:#57534E;">${ed.horario_pico ? `às ${escHTML(ed.horario_pico)}` : 'Não registrado'}${ed.publico_veg ? ` · ${ed.publico_veg} veg` : ''}</div>
+            </div>
+          </div>
+
+          <!-- Bloco Estatística + SROI lado a lado -->
+          <div class="pdf-avoid-break" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+            <div style="border:1px solid #D6D3D1; border-radius:12px; padding:14px; background:#FFFFFF;">
+              <div style="font-size:11px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin-bottom:6px;">Metodologia Estatística & Previsão</div>
+              <p style="font-size:11px; line-height:1.5; margin:0 0 8px; color:#44403C;">
+                Modelo oficial campeão (menor RMSE ${state.predBurnIn > 0 ? `sem burn-in ${state.predBurnIn}` : ''}): <strong>${champ.name}</strong> (RMSE = ${fmtNum(champ.rmse)}).
+              </p>
+              <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:8px; padding:8px 10px; font-size:11px;">
+                ${rowHist
+                  ? `Previsão para esta edição: <strong>${Math.round(rowHist.pred)} pessoas</strong> (IC 95%: ${rowHist.lower} a ${rowHist.upper}) · Erro preditivo: <strong>${fmtNum(errPct, 1)}%</strong>.`
+                  : `Projeção para a próxima edição: <strong>${champ.point} pessoas</strong> (IC 95%: ${champ.lower} a ${champ.upper}).`}
+              </div>
+            </div>
+
+            <div style="border:1px solid #D6D3D1; border-radius:12px; padding:14px; background:#FFFFFF;">
+              <div style="font-size:11px; font-weight:800; color:#C85A32; text-transform:uppercase; margin-bottom:6px;">Custo Econômico & SROI (MOD Voluntária)</div>
+              <p style="font-size:11px; line-height:1.5; margin:0 0 8px; color:#44403C;">
+                Horas voluntárias doadas: <strong>${fmtNum(hrs, 1)}h</strong> (ref. ${fmtBRL(rate)}/h = ${fmtBRL(modTotal)}).
+              </p>
+              <div style="background:#FFF7ED; border:1px solid #FED7AA; border-radius:8px; padding:8px 10px; font-size:11px;">
+                ${hasCost
+                  ? `Caixa: <strong>${fmtBRL(unitCost)}/prato</strong> · Custo Econômico: <strong>${fmtBRL(econUnit)}/prato</strong> · Alavancagem: <strong>${fmtNum(leverage, 2)}x</strong> · SROI: <strong>${fmtNum(sroi, 2)}x</strong>.`
+                  : `MOD imputada equivalente a ${fmtBRL(dem > 0 ? modTotal / dem : 0)}/prato (aguardando registro do custo em caixa).`}
+              </div>
+            </div>
+          </div>
+
+          <!-- Seções Narrativas -->
+          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:#FFFFFF;">
+            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#C85A32; text-transform:uppercase; margin:0 0 6px;">1. Mise en Place e Cocção</h2>
+            <p style="font-size:11.5px; line-height:1.6; margin:0; color:#292524; white-space:pre-line;">${escHTML(mise)}</p>
+          </div>
+
+          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:#FFFFFF;">
+            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin:0 0 6px;">2. Expedição e Fluxo de Pessoas</h2>
+            <p style="font-size:11.5px; line-height:1.6; margin:0; color:#292524; white-space:pre-line;">${escHTML(expTxt)}</p>
+          </div>
+
+          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:14px; background:#FFFFFF;">
+            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#1C1917; text-transform:uppercase; margin:0 0 6px;">3. Diagnóstico de Gargalos, Recomendações & Prioridades de CAPEX</h2>
+            <p style="font-size:11.5px; line-height:1.6; margin:0 0 10px; color:#292524; white-space:pre-line;">${escHTML(gargTxt)}</p>
+            ${topCapex.length ? `
+              <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+                <thead>
+                  <tr style="background:#FAF8F5; border-bottom:1px solid #D6D3D1;">
+                    <th style="padding:6px 8px; text-align:left;">Prioridade CAPEX</th>
+                    <th style="padding:6px 8px; text-align:center;">Requisições</th>
+                    <th style="padding:6px 8px; text-align:center;">Impacto</th>
+                    <th style="padding:6px 8px; text-align:right;">Custo Est.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${topCapex.map((c, i) => `
+                    <tr style="border-bottom:1px solid #F5F5F4;">
+                      <td style="padding:5px 8px;"><strong>#${i + 1} ${escHTML(c.item)}</strong> — <span style="color:#57534E;">${escHTML(c.justificativa || '')}</span></td>
+                      <td style="padding:5px 8px; text-align:center;">${c.frequencia_requisicao}x</td>
+                      <td style="padding:5px 8px; text-align:center;">${c.impacto}/5</td>
+                      <td style="padding:5px 8px; text-align:right; font-weight:700;">${fmtBRL(c.custo_estimado)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+          </div>
+
+          <!-- Rodapé / Assinatura -->
+          <div class="pdf-avoid-break" style="border-top:2px solid #E7E5E4; padding-top:12px; display:flex; justify-content:space-between; align-items:flex-end; font-size:10.5px; color:#57534E;">
+            <div>
+              <div style="font-weight:800; color:#1C1917; font-size:12px;">${escHTML(resp)}</div>
+              <div>Responsável pelo Relatório • Cozinha Solidária (AMORCRUSP)</div>
+            </div>
+            <div style="text-align:right;">
+              <div>Emitido via <strong>cozinha-solidaria.github.io</strong></div>
+              <div>Data de emissão: ${new Date().toLocaleDateString('pt-BR')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      closeModal();
+      setTimeout(() => window.print(), 120);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadOpSession();
+    });
 
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
