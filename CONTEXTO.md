@@ -2,9 +2,9 @@
 
 Use este arquivo junto com o `index.html` atual sempre que iniciar uma nova conversa para evoluir o aplicativo.
 
-## 1. Arquitetura (Fase 3 — Consolidada)
+## 1. Arquitetura (Fase 3 — Consolidada v2)
 
-* **Front-end:** arquivo único `index.html` hospedado no GitHub Pages (`https://cozinha-solidaria.github.io/`), com suporte opcional a `config.js` (`window.COZINHA_CONFIG` / `window.APP_CONFIG`) para isolar credenciais e folha `@media print` para geração de **Relatório da Edição em PDF (1 clique)** em formato A4.
+* **Front-end:** arquivo único `index.html` hospedado no GitHub Pages (`https://cozinha-solidaria.github.io/`), com suporte opcional a `config.js` (`window.COZINHA_CONFIG` / `window.APP_CONFIG`) para isolar credenciais e folha `@media print` (`@page { size: A4 portrait; margin: 0; }`) para geração de **Relatório Executivo da Edição em PDF (5 páginas A4)** com pré-visualização na tela e 4 gráficos vetoriais em SVG.
 * **Bibliotecas (CDN):** Tailwind CSS, Chart.js v4, Lucide Icons e Supabase JS v2.
 * **Back-end (BaaS):** Supabase (PostgreSQL, Auth, Storage e Triggers).
 * **Modo Híbrido e Tolerante:** conecta ao Supabase quando `SUPABASE_URL` e `SUPABASE_ANON_KEY` estão configurados; cai em Demo Local (`localStorage`) apenas em caso de falha ou ausência de credenciais. Suporta degradação graciosa caso colunas/tabelas de migrações novas ainda não existam.
@@ -12,7 +12,7 @@ Use este arquivo junto com o `index.html` atual sempre que iniciar uma nova conv
 
 ### Abas Existentes (8 Abas)
 
-1. **Controle Global:** registro de edições, duração (`tempo_operacao_min`), vínculo com dados da expedição (pico, horário de pico e público veg), cálculo automático de Demanda Total e Custo/Pessoa, upload de comprovante fiscal, importação CSV e botão **`📄 PDF`** por edição.
+1. **Controle Global:** registro de edições, duração (`tempo_operacao_min`), vínculo com dados da expedição (pico, horário de pico e público veg), cálculo automático de Demanda Total e Custo/Pessoa, upload de comprovante fiscal, importação CSV e botão **`📄 PDF`** por edição (abre o gerador de Dossiê Executivo de 5 páginas A4 com pré-visualização e salvamento de notas qualitativas).
 2. **Custos & SROI:** Curva de Custos Fixos vs. Variáveis ($CT = CF + CVu \cdot Q$), Curva de Diluição Unitária, Simulador de Escala e Custo Econômico / Retorno Social (SROI com MOD Voluntária).
 3. **Modelos Preditivos:** Seletor Automático do Modelo Campeão (*Auto-Forecast*), MQO (com variáveis dinâmicas e simulador), Suavização Exponencial Simples (SES) e Exponencial Avançada (Holt). Inclui controle de **burn-in** (`0`, `2`, `3`), seleção de janela (*Série Completa*, *Últimas 8*, *Excluir Quebras*), marcação de **Quebra Estrutural** (`⚡`) com *dummy* opcional e painel expansível sob demanda de **Diagnósticos Econométricos** ($R^2$ ajustado, Teste $F$, p-valores exatos via Student-$t$ e $F$, AIC/BIC e alertas de *overfitting*).
 4. **Ficha de Estoque:** controle de Dispensa e Geladeira com filtros, pills editáveis inline e alertas de validade.
@@ -20,8 +20,15 @@ Use este arquivo junto com o `index.html` atual sempre que iniciar uma nova conv
 6. **Auditoria:** visualização somente leitura da Trilha de Auditoria imutável (Audit Trail) com filtros por módulo/ação e modal de comparação **Antes vs. Depois**.
 7. **Receitas & Compras (BOM):** catálogo de Fichas Técnicas (`receitas_padrao`), calibrador de **Proporção Áurea** (Água:Arroz, Arroz:Feijão, Cota Vegetariana e Margem de Segurança), cruzamento automático com o estoque (gerando lista de compras líquida e ignorando alho triturado quando a receita pede alho in natura) e exportação formatada para WhatsApp.
 8. **Operação & BPMN:**
-   * **Checklist BPMN Interativo + Cronômetro:** segue as 5 raias do diagrama oficial (*Organização*, *Compras*, *Cocção*, *Expedição* e *Limpeza Final*), incluindo o gateway exclusivo **`Sala de Espelhos foi limpa? (Sim / Não)`** e cronômetro persistente comparado ao tempo padrão de 180 min.
+   * **Checklist BPMN Interativo + Cronômetro:** segue as 5 raias do fluxo operacional (19 etapas: *Organização*, *Compras*, *Cocção*, *Expedição* e *Limpeza Final*), encerrando a Cocção diretamente em *"Posicionar as comidas feitas para a expedição"* (decisão da Sala de Espelhos removida) e com cronômetro persistente comparado ao tempo padrão de 180 min.
    * **Contador de Expedição Mobile (`+1 Prato`):** botões grandes (`+1 Prato Padrão` e `+1 Vegetariano`), Modo Tela Cheia para celular, marcação de divulgação, cálculo automático de **Horário de Pico** (janela deslizante de 10 min), histograma de fluxo e preenchimento direto do Controle Global.
+
+### Relatório Executivo em PDF (5 Páginas A4 Diagramadas)
+* **Página 1:** Capa Editorial, identificação da edição, 4 KPIs de destaque (incluindo estimativa pela curva se o caixa estiver pendente) e sumário estruturado.
+* **Página 2:** Scorecard comparativo (Edição vs. Média Histórica/Meta 180 min), narrativa em 2 colunas (*Mise en Place/Cocção* e *Expedição/Fluxo*) e Gráfico SVG de Demanda vs. Custo/Pessoa.
+* **Página 3:** Curva de Custos ($CT = CF + CVu \cdot Q$), Gráfico SVG de Diluição Unitária, tabela comparativa completa de SROI (Edição + Consolidado Histórico) e Gráfico SVG empilhado (Caixa + MOD vs. Mercado).
+* **Página 4:** Torneio de Modelos (MQO vs. SES vs. Holt), Gráfico SVG de Previsão com Banda IC 95%, Output Econométrico do MQO ($R^2$ ajustado, Teste $F$, p-valores, AIC/BIC), Matriz de Cenários e Dimensionamento via Proporção Áurea.
+* **Página 5:** Diagnóstico de Gargalos, Top 6 prioridades de CAPEX, Radar de Estoque Crítico (alertas de validade), Conclusão Executiva editável e selo de Governança (Trilha de Auditoria).
 
 ---
 
@@ -47,7 +54,7 @@ Use este arquivo junto com o `index.html` atual sempre que iniciar uma nova conv
 * `pico_demanda` (int, nullable, >= 0) — capturado no Contador de Expedição
 * `horario_pico` (text, nullable) — horário de pico (janela de 10 min)
 * `publico_veg` (int, nullable, >= 0) — porções vegetarianas servidas
-* `dados_operacao` (jsonb, default `'{}'`) — metadados da expedição, BPMN e notas qualitativas do Relatório PDF
+* `dados_operacao` (jsonb, default `'{}'`) — metadados da expedição, BPMN e notas qualitativas do Relatório PDF (`responsavel`, `mise_en_place`, `expedicao_notas`, `gargalos_notas`, `conclusao_notas`)
 * `created_at` (timestamptz)
 
 ### Tabela `public.estoque_itens`
