@@ -101,67 +101,74 @@
               </span>
             </div>
             <p class="text-xs text-stone-500 font-medium">
-              Gestão & Inteligência • Controle Global, Custos, Previsão Estatística e Estoque
+              Gestão & Inteligência • Operação, Custos & SROI, Previsão, Estoque, CAPEX e Auditoria
             </p>
           </div>
         </div>
 
         <!-- Barra de Ações e Permissões -->
         <div class="flex items-center gap-2 flex-wrap">
-          <!-- Status de Permissão -->
           <span id="role-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
             <span>Transparência Pública · Somente Leitura</span>
           </span>
 
-          <!-- Alternador Demo Local (só aparece em Demo Local) -->
           <button id="btn-demo-toggle" onclick="toggleDemoRole()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
             <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
             <span id="btn-demo-toggle-text">Simular Gestão</span>
           </button>
 
-          <!-- Botão Login / Sair (só aparece em Modo Nuvem) -->
           <button id="btn-cloud-auth" onclick="handleAuthButtonClick()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-xs transition-colors">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
             <span id="btn-cloud-auth-text">Área da Gestão</span>
           </button>
 
-          <!-- Configurar Nuvem -->
           <button onclick="openCloudConfigModal()" title="Conectar ao Supabase" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
             <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Nuvem</span>
           </button>
 
-          <!-- Backup Completo -->
           <button onclick="openBackupModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Backup Completo</span>
+            <span>Backup</span>
           </button>
         </div>
       </div>
 
-      <!-- NAVEGAÇÃO (4 ABAS) -->
+      <!-- NAVEGAÇÃO (6 ABAS) -->
       <nav class="mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1">
-        <button onclick="switchTab('global')" data-tab="global" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+        <button onclick="switchTab('global')" data-tab="global" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i>
           <span>Controle Global</span>
           <span id="badge-global" class="px-2 py-0.5 text-xs rounded-full font-bold">12</span>
         </button>
 
-        <button onclick="switchTab('custos')" data-tab="custos" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
-          <i data-lucide="scale" class="w-4 h-4"></i>
-          <span>Custo Padrão & Variações</span>
+        <button onclick="switchTab('custos')" data-tab="custos" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+          <span>Custos & SROI</span>
         </button>
 
-        <button onclick="switchTab('preditivo')" data-tab="preditivo" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+        <button onclick="switchTab('preditivo')" data-tab="preditivo" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
           <i data-lucide="trending-up" class="w-4 h-4"></i>
           <span>Modelos Preditivos</span>
         </button>
 
-        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+        <button onclick="switchTab('estoque')" data-tab="estoque" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
           <i data-lucide="package" class="w-4 h-4"></i>
           <span>Ficha de Estoque</span>
           <span id="badge-estoque" class="px-2 py-0.5 text-xs rounded-full font-bold">78</span>
+        </button>
+
+        <button onclick="switchTab('capex')" data-tab="capex" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="wrench" class="w-4 h-4"></i>
+          <span>Equipamentos & CAPEX</span>
+          <span id="badge-capex" class="px-2 py-0.5 text-xs rounded-full font-bold">10</span>
+        </button>
+
+        <button onclick="switchTab('auditoria')" data-tab="auditoria" class="nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Auditoria</span>
+          <span id="badge-auditoria" class="px-2 py-0.5 text-xs rounded-full font-bold">0</span>
         </button>
       </nav>
     </div>
@@ -174,7 +181,6 @@
     <!-- ABA 1: CONTROLE GLOBAL                                                -->
     <!-- ===================================================================== -->
     <section id="tab-global" class="tab-section space-y-6 animate-tab">
-      <!-- 4 Cards KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="global-kpis"></div>
 
       <!-- Ficha de Lançamento (Apenas Modo Gestão) -->
@@ -227,9 +233,14 @@
               <input type="number" id="inp-externos" min="0" required placeholder="35" oninput="updateLiveFormPreview()" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32]" />
             </div>
 
-            <div class="lg:col-span-2">
+            <div class="lg:col-span-1">
+              <label class="block text-xs font-semibold text-stone-600 mb-1.5">Duração (min)</label>
+              <input type="number" id="inp-tempo" min="15" value="180" placeholder="180" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32]" />
+            </div>
+
+            <div class="lg:col-span-1">
               <label class="block text-xs font-semibold text-stone-600 mb-1.5">Custo Total (R$)</label>
-              <input type="number" id="inp-custo" min="0" step="0.01" placeholder="Opcional (ex: 247.39)" oninput="updateLiveFormPreview()" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32]" />
+              <input type="number" id="inp-custo" min="0" step="0.01" placeholder="Ex: 247.39" oninput="updateLiveFormPreview()" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30 focus:border-[#C85A32]" />
             </div>
 
             <div class="lg:col-span-2">
@@ -238,7 +249,6 @@
             </div>
           </div>
 
-          <!-- Card de Pré-Cálculo Ao Vivo -->
           <div class="pt-3 border-t border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-3">
               <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
@@ -275,7 +285,7 @@
         <div class="px-5 py-4 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-stone-900">Histórico Global das Edições</h3>
-            <p class="text-xs text-stone-500">Base única que alimenta automaticamente os Custos e os Modelos Preditivos.</p>
+            <p class="text-xs text-stone-500">Base única que alimenta automaticamente Custos & SROI e os Modelos Preditivos.</p>
           </div>
           <div class="relative w-full sm:w-64">
             <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -304,49 +314,128 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- ABA 2: CUSTO PADRÃO & VARIAÇÕES                                       -->
+    <!-- ABA 2: CUSTOS, ESCALA & SROI (MOD VOLUNTÁRIA)                         -->
     <!-- ===================================================================== -->
     <section id="tab-custos" class="tab-section hidden space-y-6 animate-tab">
-      <!-- 4 KPIs de Controladoria -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="custos-kpis"></div>
 
-      <!-- Gráfico Comparativo -->
-      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-base font-bold text-stone-900">Custo Orçado Estático vs. Custo Real por Edição (R$)</h3>
-            <p class="text-xs text-stone-500">Comparação direta entre o planejamento orçamentário e o desembolso efetivo.</p>
+      <!-- BLOCO A: CURVA DE CUSTOS FIXOS VS. VARIÁVEIS -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-orange-50 text-[#C85A32] flex items-center justify-center shrink-0">
+              <i data-lucide="activity" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-stone-900">Estrutura de Custos: Fixo vs. Variável e Ganho de Escala</h2>
+              <p class="text-xs text-stone-500">Regressão direta sobre as edições com custo registrado (<strong>CT = CF + CVu · Q</strong>) mostrando como o custo por prato dilui conforme mais pessoas participam.</p>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-semibold text-stone-700 cursor-pointer select-none shrink-0">
+            <input type="checkbox" id="chk-exclude-low" onchange="state.costExcludeLowScale = this.checked; renderCustosTab();" class="rounded accent-[#C85A32]" />
+            <span>Ignorar atípicos de baixa escala (&lt; 20 pessoas)</span>
+          </label>
+        </div>
+
+        <!-- 4 KPIs de Estrutura de Custos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="cost-curve-kpis"></div>
+
+        <!-- 2 Gráficos lado a lado -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/70">
+            <h3 class="text-sm font-bold text-stone-900">Custo Total vs. Volume Atendido (R$)</h3>
+            <p class="text-[11px] text-stone-500 mb-3">Pontos reais das edições + reta estimada (<strong>CT = CF + CVu · Q</strong>) + piso fixo.</p>
+            <div class="relative h-64 w-full">
+              <canvas id="chart-cost-total"></canvas>
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/70">
+            <h3 class="text-sm font-bold text-stone-900">Curva de Diluição: Custo por Pessoa (R$/prato)</h3>
+            <p class="text-[11px] text-stone-500 mb-3">Quanto maior a demanda, mais o custo fixo de abrir a cozinha se divide por pessoa.</p>
+            <div class="relative h-64 w-full">
+              <canvas id="chart-cost-dilution"></canvas>
+            </div>
           </div>
         </div>
-        <div class="relative h-68 w-full" style="height: 270px;">
-          <canvas id="chart-custos"></canvas>
+
+        <!-- Simulador Rápido de Escala -->
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-orange-50/80 via-amber-50/50 to-emerald-50/50 border border-orange-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex-1 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-stone-800 uppercase tracking-wide">Simulador de Escala da Próxima Cozinha</span>
+              <span class="text-sm font-extrabold text-[#C85A32]" id="sim-scale-q-label">40 pessoas</span>
+            </div>
+            <input type="range" id="sim-scale-slider" min="10" max="70" step="1" value="40" oninput="state.costSimQ = parseInt(this.value,10); updateScaleSimulator();" class="w-full accent-[#C85A32]" />
+            <div class="flex justify-between text-[10px] text-stone-500 font-medium">
+              <span>10 pessoas (baixa escala)</span>
+              <span>35 pessoas (média)</span>
+              <span>70 pessoas (alta escala)</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 shrink-0" id="sim-scale-output"></div>
         </div>
       </div>
 
-      <!-- Tabela Gerencial de Variações -->
-      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
-        <div class="px-5 py-4 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-stone-900">Análise Gerencial de Variações (Orçado vs. Realidade)</h3>
-            <p class="text-xs text-stone-500"><strong>F</strong> = Favorável (economia) · <strong>D</strong> = Desfavorável (acima do padrão). No Modo Gestão, edite Demanda Orçada e Custo Padrão inline.</p>
+      <!-- BLOCO B: CUSTO ECONÔMICO & SROI (MOD VOLUNTÁRIA) -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#2F6F4E] flex items-center justify-center shrink-0">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-stone-900">Custo Econômico & Retorno Social (SROI — MOD Voluntária)</h2>
+              <p class="text-xs text-stone-500">Valoriza o tempo doado pela equipe voluntária e mede quanto de impacto social cada R$ 1,00 em caixa gera para o CRUSP.</p>
+            </div>
+          </div>
+
+          <!-- Premissas editáveis -->
+          <div class="flex flex-wrap items-end gap-3 bg-stone-50 p-3 rounded-xl border border-stone-200/80">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">MOD Voluntária (R$/h)</label>
+              <input type="number" id="inp-sroi-mod" min="0" step="0.50" value="15.00" oninput="state.sroiParams.taxa_hora_mod = Math.max(0, parseFloat(this.value)||0); renderSroiSection();" class="w-24 px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Refeição Mercado (R$)</label>
+              <input type="number" id="inp-sroi-meal" min="1" step="0.50" value="20.00" oninput="state.sroiParams.valor_refeicao_mercado = Math.max(1, parseFloat(this.value)||1); renderSroiSection();" class="w-24 px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <button id="btn-save-sroi" onclick="saveSroiParams()" class="hidden px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-lg transition-colors">
+              Salvar Padrão
+            </button>
           </div>
         </div>
-        <div class="overflow-x-auto">
+
+        <!-- 4 Cards SROI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="sroi-kpis"></div>
+
+        <!-- Banner didático SROI -->
+        <div id="sroi-narrative" class="p-4 rounded-2xl bg-gradient-to-r from-[#2F6F4E] to-[#1E4D35] text-white text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+
+        <!-- Gráfico Empilhado por Edição -->
+        <div>
+          <h3 class="text-sm font-bold text-stone-900">Composição por Prato: Caixa Real vs. Trabalho Voluntário (MOD)</h3>
+          <p class="text-[11px] text-stone-500 mb-3">Comparação do desembolso financeiro + custo de oportunidade da equipe voluntária frente ao valor de referência de mercado.</p>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-sroi"></canvas>
+          </div>
+        </div>
+
+        <!-- Tabela Detalhada SROI por Edição -->
+        <div class="overflow-x-auto border border-stone-200/80 rounded-xl">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500">
                 <th class="py-3 px-4">Data & Cardápio</th>
-                <th class="py-3 px-2.5 text-center">Dem. Orçada</th>
-                <th class="py-3 px-2.5 text-center">Dem. Real</th>
-                <th class="py-3 px-2.5 text-center">Custo Padrão</th>
-                <th class="py-3 px-2.5 text-right">Custo Real Unit.</th>
-                <th class="py-3 px-3 text-right">Orç. Flexível</th>
-                <th class="py-3 px-3 text-right">Var. Volume</th>
-                <th class="py-3 px-3 text-right">Var. Custo/Efic.</th>
-                <th class="py-3 px-4 text-right">Var. Total</th>
+                <th class="py-3 px-3 text-center">Equipe</th>
+                <th class="py-3 px-3 text-center">Duração (min)</th>
+                <th class="py-3 px-3 text-center">Horas Doadas</th>
+                <th class="py-3 px-3 text-right">Caixa / Prato</th>
+                <th class="py-3 px-3 text-right">MOD / Prato</th>
+                <th class="py-3 px-3 text-right">Econômico / Prato</th>
+                <th class="py-3 px-4 text-right">Alavancagem</th>
               </tr>
             </thead>
-            <tbody id="custos-table-body" class="divide-y divide-stone-100"></tbody>
+            <tbody id="sroi-table-body" class="divide-y divide-stone-100"></tbody>
           </table>
         </div>
       </div>
@@ -356,12 +445,9 @@
     <!-- ABA 3: MODELOS PREDITIVOS                                             -->
     <!-- ===================================================================== -->
     <section id="tab-preditivo" class="tab-section hidden space-y-6 animate-tab">
-      <!-- 3 Cards Seletores de Modelo -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="model-selector-cards"></div>
 
-      <!-- Dashboard do Modelo Escolhido -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Destaque Previsão Próxima Edição -->
         <div class="lg:col-span-5 bg-gradient-to-br from-[#2F6F4E] to-[#1E4D35] rounded-2xl p-6 text-white shadow-lg shadow-[#2F6F4E]/20 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -392,7 +478,6 @@
           </div>
         </div>
 
-        <!-- Métricas Estatísticas & Controles -->
         <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -406,7 +491,6 @@
         </div>
       </div>
 
-      <!-- Gráfico Preditivo -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
         <h3 class="text-base font-bold text-stone-900">Demanda Real vs. Previsão do Modelo (Banda IC 95%)</h3>
         <p class="text-xs text-stone-500 mb-4">Linha sólida = Demanda Real · Linha tracejada = Previsão · Área sombreada = Intervalo de Confiança 95%.</p>
@@ -415,7 +499,6 @@
         </div>
       </div>
 
-      <!-- Simulador MQO + Tabela Planilha / Tabela SES-Holt -->
       <div id="pred-detail-container" class="space-y-6"></div>
     </section>
 
@@ -423,10 +506,8 @@
     <!-- ABA 4: FICHA DE ESTOQUE                                               -->
     <!-- ===================================================================== -->
     <section id="tab-estoque" class="tab-section hidden space-y-6 animate-tab">
-      <!-- Mini KPIs -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="estoque-kpis"></div>
 
-      <!-- Barra Compacta "+ Adicionar Item" (Modo Gestão) -->
       <div id="stock-add-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
         <div class="flex items-center gap-2 mb-3">
           <div class="w-8 h-8 rounded-xl bg-[#2F6F4E]/15 text-[#2F6F4E] flex items-center justify-center">
@@ -484,7 +565,6 @@
         </form>
       </div>
 
-      <!-- Filtros & Tabela de Estoque -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
         <div class="p-4 border-b border-stone-200/80 space-y-3 bg-stone-50/50">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -530,11 +610,227 @@
       </div>
     </section>
 
+    <!-- ===================================================================== -->
+    <!-- ABA 5: EQUIPAMENTOS & MATRIZ DE CAPEX                                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-capex" class="tab-section hidden space-y-6 animate-tab">
+      <!-- Aviso de migração pendente (só aparece se rodar em nuvem antes do SQL) -->
+      <div id="capex-migration-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <strong>Tabela <code>equipamentos_capex</code> ainda não encontrada no Supabase.</strong> Exibindo a prévia dos 10 itens históricos de 2026. Execute o arquivo <code>migracao-fase2.sql</code> no SQL Editor do Supabase para ativar o salvamento em nuvem desta aba.
+        </div>
+      </div>
+
+      <!-- 4 Cards KPI CAPEX -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="capex-kpis"></div>
+
+      <!-- Formulário "+ Nova Necessidade / Equipamento" (Apenas Modo Gestão) -->
+      <div id="capex-add-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-8 h-8 rounded-xl bg-[#C85A32]/15 text-[#C85A32] flex items-center justify-center">
+            <i data-lucide="wrench" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-stone-900">Registrar Equipamento ou Gargalo Operacional (CAPEX)</h2>
+            <p class="text-xs text-stone-500">Mapeie utensílios e máquinas necessários para criar redundância e eliminar gargalos na cozinha.</p>
+          </div>
+        </div>
+
+        <form id="capex-form" onsubmit="handleAddCapexItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Equipamento *</label>
+            <input type="text" id="cpx-item" required placeholder="Ex: Esmeril, Balança 10kg..." class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Categoria</label>
+            <select id="cpx-cat" class="w-full px-2.5 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl">
+              <option value="Cocção">Cocção</option>
+              <option value="Ferramentas">Ferramentas</option>
+              <option value="Utensílios">Utensílios</option>
+              <option value="Eletroportáteis">Eletroportáteis</option>
+              <option value="Armazenamento">Armazenamento</option>
+              <option value="Limpeza">Limpeza</option>
+            </select>
+          </div>
+          <div class="lg:col-span-1">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Freq.</label>
+            <input type="number" id="cpx-freq" min="1" value="1" required class="w-full px-2.5 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Impacto (1–5)</label>
+            <select id="cpx-imp" class="w-full px-2.5 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl">
+              <option value="5">5 — Crítico</option>
+              <option value="4" selected>4 — Alto</option>
+              <option value="3">3 — Médio</option>
+              <option value="2">2 — Baixo</option>
+              <option value="1">1 — Opcional</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Custo Est. (R$)</label>
+            <input type="number" id="cpx-custo" min="0" step="1" value="100" required class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Status</label>
+            <select id="cpx-status" class="w-full px-2.5 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl">
+              <option value="Pendente">Pendente</option>
+              <option value="Em Orçamento">Em Orçamento</option>
+              <option value="Adquirido">Adquirido</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-9">
+            <label class="block text-[11px] font-bold text-stone-500 uppercase mb-1">Justificativa Operacional (onde trava a cozinha?)</label>
+            <input type="text" id="cpx-just" placeholder="Ex: Reduz tempo de corte no mise en place quando há voluntários extras" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-5 py-2 bg-[#C85A32] hover:bg-[#B04B26] text-white text-sm font-bold rounded-xl shadow-xs transition-all active:scale-95">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Adicionar Equipamento
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Gráfico Matriz de Prioridade CAPEX -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-stone-900">Matriz de Prioridade de CAPEX (Frequência × Impacto × Custo)</h3>
+              <p class="text-xs text-stone-500">Canto superior direito = maior urgência de compra · Tamanho da bolha = custo estimado.</p>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="chart-capex"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-stone-900">Top 3 Próximas Compras</h3>
+            <p class="text-xs text-stone-500 mb-3">Ranking objetivo por Score (<strong>Frequência × Impacto</strong>) entre itens ainda não adquiridos.</p>
+            <div id="capex-top3" class="space-y-2.5"></div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-600">
+            <strong class="text-stone-900">Dica operacional:</strong> ao final de cada domingo, clique em <span class="px-1.5 py-0.5 rounded bg-orange-100 text-[#C85A32] font-bold">+1 Gargalo</span> nos equipamentos que fizeram falta — o ranking se recalcula sozinho para justificar pedidos de verba.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabela Ranqueada CAPEX -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-50/50">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs" id="capex-status-chips"></div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="capex-search" oninput="renderCapexTab()" placeholder="Buscar equipamento..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-stone-300 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-600">
+                <th class="py-3 px-3 text-center">Prioridade</th>
+                <th class="py-3 px-4">Equipamento & Justificativa</th>
+                <th class="py-3 px-3">Categoria</th>
+                <th class="py-3 px-3 text-center">Requisições</th>
+                <th class="py-3 px-3 text-center">Impacto (1–5)</th>
+                <th class="py-3 px-3 text-right">Custo Est.</th>
+                <th class="py-3 px-3 text-center">Score</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-center col-gestao">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="capex-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 6: TRILHA DE AUDITORIA (AUDIT TRAIL)                              -->
+    <!-- ===================================================================== -->
+    <section id="tab-auditoria" class="tab-section hidden space-y-6 animate-tab">
+      <div id="audit-migration-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <strong>Tabela <code>audit_log</code> ainda não encontrada no Supabase.</strong> Execute o arquivo <code>migracao-fase2.sql</code> no SQL Editor do Supabase para ativar a trilha automática e imutável de edições e exclusões.
+        </div>
+      </div>
+
+      <!-- 4 KPIs Auditoria -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="audit-kpis"></div>
+
+      <!-- Painel Principal Audit Trail -->
+      <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-stone-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-stone-50 to-white">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#2F6F4E] flex items-center justify-center shrink-0">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-base font-extrabold text-stone-900">Trilha de Auditoria Imutável (Audit Trail)</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Somente Leitura · Protegida por Trigger</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Registra automaticamente quem criou, editou ou excluiu registros em Edições, Estoque, Equipamentos e Configurações — sem possibilidade de apagamento pela interface.</p>
+            </div>
+          </div>
+
+          <button onclick="refreshAuditLogs()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors shrink-0">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Atualizar Logs
+          </button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="p-4 border-b border-stone-200/80 bg-stone-50/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="audit-filter-table" onchange="renderAuditoriaTab()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-stone-300 rounded-xl">
+              <option value="Todas">Todos os Módulos</option>
+              <option value="edicoes">Controle Global (Edições)</option>
+              <option value="estoque_itens">Ficha de Estoque</option>
+              <option value="equipamentos_capex">Equipamentos & CAPEX</option>
+              <option value="configuracoes">Configurações</option>
+            </select>
+
+            <select id="audit-filter-action" onchange="renderAuditoriaTab()" class="px-3 py-1.5 text-xs font-semibold bg-white border border-stone-300 rounded-xl">
+              <option value="Todas">Todas as Ações</option>
+              <option value="UPDATE">Apenas Edições (UPDATE)</option>
+              <option value="DELETE">Apenas Exclusões (DELETE)</option>
+              <option value="INSERT">Apenas Inclusões (INSERT)</option>
+            </select>
+          </div>
+
+          <div class="relative w-full md:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="audit-search" oninput="renderAuditoriaTab()" placeholder="Buscar por item, cardápio ou usuário..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-stone-300 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-stone-50 border-b border-stone-200 text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                <th class="py-3 px-4">Data / Hora</th>
+                <th class="py-3 px-3">Ação</th>
+                <th class="py-3 px-3">Módulo</th>
+                <th class="py-3 px-4">Registro Afetado</th>
+                <th class="py-3 px-3">Responsável</th>
+                <th class="py-3 px-4 text-center">Alterações</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- RODAPÉ -->
   <footer class="mt-auto py-5 border-t border-stone-200/80 bg-white/70 text-center text-xs text-stone-500">
-    Cozinha Solidária — AMORCRUSP • Gestão & Inteligência (Fase 1 · Pronto para Supabase)
+    Cozinha Solidária — AMORCRUSP • Gestão & Inteligência (Fase 2 · Custos & SROI, CAPEX e Trilha de Auditoria)
   </footer>
 
   <!-- TOASTS -->
@@ -542,7 +838,7 @@
 
   <!-- MODAL GENÉRICO -->
   <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-lg w-full p-6 space-y-4 animate-toast max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-2xl w-full p-6 space-y-4 animate-toast max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="modal-title" class="text-base font-bold text-stone-900">Modal</h3>
         <button onclick="closeModal()" class="p-1 text-stone-400 hover:text-stone-700 rounded-lg">
@@ -557,32 +853,50 @@
   <!-- INPUT OCULTO PARA UPLOAD DE CUPOM NA LINHA DA TABELA -->
   <input type="file" id="row-receipt-input" accept="image/*,application/pdf" class="hidden" onchange="handleRowReceiptSelected(event)" />
 
+  <!-- Credenciais opcionais externas (se config.js existir no repositório) -->
+  <script src="config.js" onerror="window.__NO_CONFIG_JS = true;"></script>
+
   <!-- ======================================================================= -->
-  <!-- JAVASCRIPT COMPLETO (SUPABASE + DEMO LOCAL + 4 ABAS)                    -->
+  <!-- JAVASCRIPT COMPLETO — FASE 2 (SUPABASE + DEMO LOCAL + 6 ABAS)           -->
   <!-- ======================================================================= -->
   <script>
     // =========================================================================
-    // 0. CREDENCIAIS SUPABASE (COLE SUAS CREDENCIAIS AQUI PARA PRODUÇÃO)
+    // 0. CREDENCIAIS SUPABASE (SUPORTA config.js E FALLBACK DIRETO DE PRODUÇÃO)
     // =========================================================================
-    const SUPABASE_URL = 'https://eyxdlqepqiaagvrkahcj.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5eGRscWVwcWlhYWd2cmthaGNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NjE2NDIsImV4cCI6MjExNDAzNzY0Mn0.VS2jyYovNi3jkxFiRxtyRJLtxHjw3N96M96hBcqLQD8';
+    const PROD_SUPABASE_URL = 'https://eyxdlqepqiaagvrkahcj.supabase.co';
+    const PROD_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5eGRscWVwcWlhYWd2cmthaGNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NjE2NDIsImV4cCI6MjExNDAzNzY0Mn0.VS2jyYovNi3jkxFiRxtyRJLtxHjw3N96M96hBcqLQD8';
+
+    function isValidCred(str) {
+      return typeof str === 'string' && str.trim().length > 10 && !str.includes('COLE_');
+    }
+
+    function getConfiguredCredentials() {
+      const extCfg = window.COZINHA_CONFIG || window.APP_CONFIG || null;
+      if (extCfg && isValidCred(extCfg.SUPABASE_URL) && isValidCred(extCfg.SUPABASE_ANON_KEY)) {
+        return { url: extCfg.SUPABASE_URL.trim(), key: extCfg.SUPABASE_ANON_KEY.trim() };
+      }
+      if (isValidCred(PROD_SUPABASE_URL) && isValidCred(PROD_SUPABASE_ANON_KEY)) {
+        return { url: PROD_SUPABASE_URL, key: PROD_SUPABASE_ANON_KEY };
+      }
+      return null;
+    }
 
     // =========================================================================
     // 1. DADOS REAIS PRÉ-CARREGADOS (FALLBACK / DEMO LOCAL)
     // =========================================================================
     const INITIAL_EDITIONS = [
-      { id: 1, data: "2026-08-23", local: "3° Andar do Bloco G", cardapio: "Arroz, estrogonofe de frango, salada de alface e estrogonofe de grão de bico", equipe: 7, externos: 33, custo_total: 152.65, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 2, data: "2026-08-30", local: "3° andar do Bloco G", cardapio: "Macarrão a bolonhesa e bolonhesa de soja", equipe: 7, externos: 24, custo_total: 399.00, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
-      { id: 3, data: "2026-09-07", local: "3° andar do Bloco G", cardapio: "Yakisoba", equipe: 7, externos: 25, custo_total: 315.00, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
-      { id: 4, data: "2026-09-13", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 4, externos: 36, custo_total: 332.95, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 5, data: "2026-09-20", local: "3° andar do Bloco G", cardapio: "Feijoada", equipe: 7, externos: 33, custo_total: 335.49, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 6, data: "2026-09-27", local: "3° andar do Bloco G", cardapio: "Pernil desfiado com farofa", equipe: 8, externos: 35, custo_total: 345.85, custo_padrao_unit: 9.35, demanda_orcada: 37, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 7, data: "2026-10-04", local: "3° andar do Bloco G", cardapio: "Cachorro Quente", equipe: 6, externos: 35, custo_total: 313.49, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 8, data: "2026-10-12", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 7, externos: 42, custo_total: 247.39, custo_padrao_unit: 6.03, demanda_orcada: 41, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
-      { id: 9, data: "2026-11-02", local: "4° andar do Bloco F", cardapio: "Arroz, feijão com calabresa e salada", equipe: 7, externos: 21, custo_total: 121.11, custo_padrao_unit: 3.78, demanda_orcada: 34, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
-      { id: 10, data: "2026-11-15", local: "3° andar do Bloco G", cardapio: "Macarrão com linguiça e salada", equipe: 4, externos: 21, custo_total: 124.00, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
-      { id: 11, data: "2026-12-22", local: "3° andar do Bloco G", cardapio: "Strogonoff de frango", equipe: 5, externos: 8, custo_total: 262.69, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
-      { id: 12, data: "2026-12-27", local: "3° andar do Bloco G", cardapio: "Strogonoff de linguiça", equipe: 4, externos: 14, custo_total: null, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null }
+      { id: 1, data: "2026-08-23", local: "3° Andar do Bloco G", cardapio: "Arroz, estrogonofe de frango, salada de alface e estrogonofe de grão de bico", equipe: 7, externos: 33, custo_total: 152.65, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 2, data: "2026-08-30", local: "3° andar do Bloco G", cardapio: "Macarrão a bolonhesa e bolonhesa de soja", equipe: 7, externos: 24, custo_total: 399.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
+      { id: 3, data: "2026-09-07", local: "3° andar do Bloco G", cardapio: "Yakisoba", equipe: 7, externos: 25, custo_total: 315.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
+      { id: 4, data: "2026-09-13", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 4, externos: 36, custo_total: 332.95, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 5, data: "2026-09-20", local: "3° andar do Bloco G", cardapio: "Feijoada", equipe: 7, externos: 33, custo_total: 335.49, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 6, data: "2026-09-27", local: "3° andar do Bloco G", cardapio: "Pernil desfiado com farofa", equipe: 8, externos: 35, custo_total: 345.85, tempo_operacao_min: 165, custo_padrao_unit: 9.35, demanda_orcada: 37, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 7, data: "2026-10-04", local: "3° andar do Bloco G", cardapio: "Cachorro Quente", equipe: 6, externos: 35, custo_total: 313.49, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 8, data: "2026-10-12", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 7, externos: 42, custo_total: 247.39, tempo_operacao_min: 159, custo_padrao_unit: 6.03, demanda_orcada: 41, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
+      { id: 9, data: "2026-11-02", local: "4° andar do Bloco F", cardapio: "Arroz, feijão com calabresa e salada", equipe: 7, externos: 21, custo_total: 121.11, tempo_operacao_min: 180, custo_padrao_unit: 3.78, demanda_orcada: 34, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
+      { id: 10, data: "2026-11-15", local: "3° andar do Bloco G", cardapio: "Macarrão com linguiça e salada", equipe: 4, externos: 21, custo_total: 124.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
+      { id: 11, data: "2026-12-22", local: "3° andar do Bloco G", cardapio: "Strogonoff de frango", equipe: 5, externos: 8, custo_total: 262.69, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
+      { id: 12, data: "2026-12-27", local: "3° andar do Bloco G", cardapio: "Strogonoff de linguiça", equipe: 4, externos: 14, custo_total: null, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null }
     ];
 
     const INITIAL_MQO_VARS = [
@@ -590,25 +904,37 @@
       { key: "dia_atipico", label: "Dia Atípico" }
     ];
 
-    const INITIAL_STOCK = [{"id":1,"local":"Dispensa","categoria":"Descartável","item":"Filtro de cafe 102","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":2,"local":"Dispensa","categoria":"Descartável","item":"Filtro de cafe 103","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":3,"local":"Dispensa","categoria":"Descartável","item":"Fosfóro","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":4,"local":"Dispensa","categoria":"Descartável","item":"Pct copo descart.","unidades":3,"quantidade":"","status_uso":"Fechado","validade":""},{"id":5,"local":"Dispensa","categoria":"Descartável","item":"Pct espetinho","unidades":2,"quantidade":"","status_uso":"Fechado","validade":""},{"id":6,"local":"Dispensa","categoria":"Descartável","item":"Pct espetinho","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":7,"local":"Dispensa","categoria":"Descartável","item":"Pct guardanapo","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":8,"local":"Dispensa","categoria":"Descartável","item":"Pct guardanapo","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":9,"local":"Dispensa","categoria":"Descartável","item":"Pct luva","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":10,"local":"Dispensa","categoria":"Essencial","item":"Arroz","unidades":1,"quantidade":"3kg","status_uso":"Aberto","validade":""},{"id":11,"local":"Dispensa","categoria":"Essencial","item":"Café","unidades":7,"quantidade":"","status_uso":"Fechado","validade":""},{"id":12,"local":"Dispensa","categoria":"Essencial","item":"Café","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":13,"local":"Dispensa","categoria":"Essencial","item":"Extrato de tomate","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":14,"local":"Dispensa","categoria":"Essencial","item":"Farinha","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":15,"local":"Dispensa","categoria":"Essencial","item":"Leite","unidades":10,"quantidade":"","status_uso":"Fechado","validade":""},{"id":16,"local":"Dispensa","categoria":"Essencial","item":"Maizena","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":17,"local":"Dispensa","categoria":"Essencial","item":"Massa lasanha","unidades":7,"quantidade":"","status_uso":"Fechado","validade":""},{"id":18,"local":"Dispensa","categoria":"Essencial","item":"Miojo","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":19,"local":"Dispensa","categoria":"Essencial","item":"Molho de tomate","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":20,"local":"Dispensa","categoria":"Essencial","item":"Óleo","unidades":8,"quantidade":"","status_uso":"Fechado","validade":""},{"id":21,"local":"Dispensa","categoria":"Essencial","item":"Yakissoba","unidades":3,"quantidade":"","status_uso":"Fechado","validade":""},{"id":22,"local":"Dispensa","categoria":"Outros","item":"Amendoim","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":23,"local":"Dispensa","categoria":"Outros","item":"Chá camomila sache","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":24,"local":"Dispensa","categoria":"Outros","item":"Cuzcuz","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":25,"local":"Dispensa","categoria":"Outros","item":"Farofa","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":26,"local":"Dispensa","categoria":"Outros","item":"Gelatina cereja","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":27,"local":"Dispensa","categoria":"Outros","item":"Gelatina morango","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":28,"local":"Dispensa","categoria":"Outros","item":"Pct copo descart.","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":29,"local":"Dispensa","categoria":"Outros","item":"Pct de soja","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":30,"local":"Dispensa","categoria":"Outros","item":"Pct saco de pipoca","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":31,"local":"Dispensa","categoria":"Perecível","item":"Cebola","unidades":4,"quantidade":"","status_uso":"Fechado","validade":""},{"id":32,"local":"Dispensa","categoria":"Perecível","item":"Gelatina morango","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":33,"local":"Dispensa","categoria":"Temperos","item":"Açafrão","unidades":2,"quantidade":"","status_uso":"Aberto","validade":""},{"id":34,"local":"Dispensa","categoria":"Temperos","item":"Café soluvel","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":35,"local":"Dispensa","categoria":"Temperos","item":"Canela","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":36,"local":"Dispensa","categoria":"Temperos","item":"Coco ralado","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":37,"local":"Dispensa","categoria":"Temperos","item":"Cominho","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":38,"local":"Dispensa","categoria":"Temperos","item":"Corante verm","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":39,"local":"Dispensa","categoria":"Temperos","item":"Hondashi","unidades":4,"quantidade":"","status_uso":"Fechado","validade":""},{"id":40,"local":"Dispensa","categoria":"Temperos","item":"Ketchup saches","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":41,"local":"Dispensa","categoria":"Temperos","item":"Manjericão","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":42,"local":"Dispensa","categoria":"Temperos","item":"Mostarda","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":43,"local":"Dispensa","categoria":"Temperos","item":"Mostarda Saches","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":44,"local":"Dispensa","categoria":"Temperos","item":"Orégano","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":45,"local":"Dispensa","categoria":"Temperos","item":"Orégano","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":46,"local":"Dispensa","categoria":"Temperos","item":"Pimenta calabresa","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":47,"local":"Dispensa","categoria":"Temperos","item":"Pimenta do reino","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":48,"local":"Dispensa","categoria":"Temperos","item":"Pimenta do reino","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":49,"local":"Dispensa","categoria":"Temperos","item":"Sal","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":50,"local":"Dispensa","categoria":"Temperos","item":"Sal grosso","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":51,"local":"Dispensa","categoria":"Temperos","item":"Sal grosso","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":52,"local":"Dispensa","categoria":"Temperos","item":"Vinagre","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":53,"local":"Dispensa","categoria":"Perecível","item":"Alho","unidades":6,"quantidade":"","status_uso":"Fechado","validade":""},{"id":54,"local":"Dispensa","categoria":"Perecível","item":"Alho Picado","unidades":1,"quantidade":"400g","status_uso":"Aberto","validade":""},{"id":55,"local":"Dispensa","categoria":"Perecível","item":"Linguiça","unidades":1,"quantidade":"400g","status_uso":"Aberto","validade":""},{"id":56,"local":"Dispensa","categoria":"Essencial","item":"Farinha de Mandioca","unidades":1,"quantidade":"3kg","status_uso":"Aberto","validade":""},{"id":57,"local":"Dispensa","categoria":"Perecível","item":"Limão","unidades":5,"quantidade":"","status_uso":"Fechado","validade":""},{"id":58,"local":"Dispensa","categoria":"Essencial","item":"Detergente","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":59,"local":"Dispensa","categoria":"Temperos","item":"Pimenta e cominho","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":60,"local":"Dispensa","categoria":"Temperos","item":"Tempero Baiano","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":61,"local":"Dispensa","categoria":"Temperos","item":"Páprica Doce","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":62,"local":"Dispensa","categoria":"Temperos","item":"Sal Lebre","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":63,"local":"Dispensa","categoria":"Essencial","item":"Bacon","unidades":1,"quantidade":"912g","status_uso":"Fechado","validade":""},{"id":64,"local":"Dispensa","categoria":"Perecível","item":"Linguiça Calabresa","unidades":1,"quantidade":"2,5Kg","status_uso":"Fechado","validade":""},{"id":65,"local":"Dispensa","categoria":"Perecível","item":"Margarina","unidades":1,"quantidade":"500g","status_uso":"Fechado","validade":""},{"id":66,"local":"Geladeira","categoria":"Perecível","item":"Cabeça de brocolis","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":67,"local":"Geladeira","categoria":"Perecível","item":"Cabeça de repolho","unidades":1,"quantidade":"","status_uso":"Aberto","validade":""},{"id":68,"local":"Geladeira","categoria":"Perecível","item":"Fardo ketchup","unidades":1,"quantidade":"","status_uso":"Aberto","validade":"2027-02-01"},{"id":69,"local":"Geladeira","categoria":"Perecível","item":"Fardo mostarda","unidades":1,"quantidade":"","status_uso":"Aberto","validade":"2027-05-01"},{"id":70,"local":"Geladeira","categoria":"Perecível","item":"Leite triângulo","unidades":1,"quantidade":"","status_uso":"Aberto","validade":"2027-02-12"},{"id":71,"local":"Geladeira","categoria":"Perecível","item":"Margarina","unidades":1,"quantidade":"","status_uso":"Aberto","validade":"2027-01-17"},{"id":72,"local":"Geladeira","categoria":"Temperos","item":"Alho triturado","unidades":2,"quantidade":"","status_uso":"Aberto","validade":"2027-02-11"},{"id":73,"local":"Geladeira","categoria":"Temperos","item":"Molho de pimenta","unidades":1,"quantidade":"","status_uso":"Aberto","validade":"2029-05-01"},{"id":74,"local":"Geladeira","categoria":"Perecível","item":"Couve Manteiga","unidades":3,"quantidade":"","status_uso":"Fechado","validade":""},{"id":75,"local":"Geladeira","categoria":"Perecível","item":"Pimentão","unidades":8,"quantidade":"","status_uso":"Fechado","validade":""},{"id":76,"local":"Geladeira","categoria":"Perecível","item":"Tomate Italiano","unidades":19,"quantidade":"","status_uso":"Fechado","validade":""},{"id":77,"local":"Geladeira","categoria":"Perecível","item":"Louro","unidades":1,"quantidade":"","status_uso":"Fechado","validade":""},{"id":78,"local":"Geladeira","categoria":"Perecível","item":"Coentro","unidades":2,"quantidade":"","status_uso":"Fechado","validade":""}];
+    const INITIAL_STOCK = [{"id": 1, "local": "Dispensa", "categoria": "Descartável", "item": "Filtro de cafe 102", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 2, "local": "Dispensa", "categoria": "Descartável", "item": "Filtro de cafe 103", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 3, "local": "Dispensa", "categoria": "Descartável", "item": "Fosfóro", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 4, "local": "Dispensa", "categoria": "Descartável", "item": "Pct copo descart.", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 5, "local": "Dispensa", "categoria": "Descartável", "item": "Pct espetinho", "unidades": 2, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 6, "local": "Dispensa", "categoria": "Descartável", "item": "Pct espetinho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 7, "local": "Dispensa", "categoria": "Descartável", "item": "Pct guardanapo", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 8, "local": "Dispensa", "categoria": "Descartável", "item": "Pct guardanapo", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 9, "local": "Dispensa", "categoria": "Descartável", "item": "Pct luva", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 10, "local": "Dispensa", "categoria": "Essencial", "item": "Arroz", "unidades": 1, "quantidade": "3kg", "status_uso": "Aberto", "validade": ""}, {"id": 11, "local": "Dispensa", "categoria": "Essencial", "item": "Café", "unidades": 7, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 12, "local": "Dispensa", "categoria": "Essencial", "item": "Café", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 13, "local": "Dispensa", "categoria": "Essencial", "item": "Extrato de tomate", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 14, "local": "Dispensa", "categoria": "Essencial", "item": "Farinha", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 15, "local": "Dispensa", "categoria": "Essencial", "item": "Leite", "unidades": 10, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 16, "local": "Dispensa", "categoria": "Essencial", "item": "Maizena", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 17, "local": "Dispensa", "categoria": "Essencial", "item": "Massa lasanha", "unidades": 7, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 18, "local": "Dispensa", "categoria": "Essencial", "item": "Miojo", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 19, "local": "Dispensa", "categoria": "Essencial", "item": "Molho de tomate", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 20, "local": "Dispensa", "categoria": "Essencial", "item": "Óleo", "unidades": 8, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 21, "local": "Dispensa", "categoria": "Essencial", "item": "Yakissoba", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 22, "local": "Dispensa", "categoria": "Outros", "item": "Amendoim", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 23, "local": "Dispensa", "categoria": "Outros", "item": "Chá camomila sache", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 24, "local": "Dispensa", "categoria": "Outros", "item": "Cuzcuz", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 25, "local": "Dispensa", "categoria": "Outros", "item": "Farofa", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 26, "local": "Dispensa", "categoria": "Outros", "item": "Gelatina cereja", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 27, "local": "Dispensa", "categoria": "Outros", "item": "Gelatina morango", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 28, "local": "Dispensa", "categoria": "Outros", "item": "Pct copo descart.", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 29, "local": "Dispensa", "categoria": "Outros", "item": "Pct de soja", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 30, "local": "Dispensa", "categoria": "Outros", "item": "Pct saco de pipoca", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 31, "local": "Dispensa", "categoria": "Perecível", "item": "Cebola", "unidades": 4, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 32, "local": "Dispensa", "categoria": "Perecível", "item": "Gelatina morango", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 33, "local": "Dispensa", "categoria": "Temperos", "item": "Açafrão", "unidades": 2, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 34, "local": "Dispensa", "categoria": "Temperos", "item": "Café soluvel", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 35, "local": "Dispensa", "categoria": "Temperos", "item": "Canela", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 36, "local": "Dispensa", "categoria": "Temperos", "item": "Coco ralado", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 37, "local": "Dispensa", "categoria": "Temperos", "item": "Cominho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 38, "local": "Dispensa", "categoria": "Temperos", "item": "Corante verm", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 39, "local": "Dispensa", "categoria": "Temperos", "item": "Hondashi", "unidades": 4, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 40, "local": "Dispensa", "categoria": "Temperos", "item": "Ketchup saches", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 41, "local": "Dispensa", "categoria": "Temperos", "item": "Manjericão", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 42, "local": "Dispensa", "categoria": "Temperos", "item": "Mostarda", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 43, "local": "Dispensa", "categoria": "Temperos", "item": "Mostarda Saches", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 44, "local": "Dispensa", "categoria": "Temperos", "item": "Orégano", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 45, "local": "Dispensa", "categoria": "Temperos", "item": "Orégano", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 46, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta calabresa", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 47, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta do reino", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 48, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta do reino", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 49, "local": "Dispensa", "categoria": "Temperos", "item": "Sal", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 50, "local": "Dispensa", "categoria": "Temperos", "item": "Sal grosso", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 51, "local": "Dispensa", "categoria": "Temperos", "item": "Sal grosso", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 52, "local": "Dispensa", "categoria": "Temperos", "item": "Vinagre", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 53, "local": "Dispensa", "categoria": "Perecível", "item": "Alho", "unidades": 6, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 54, "local": "Dispensa", "categoria": "Perecível", "item": "Alho Picado", "unidades": 1, "quantidade": "400g", "status_uso": "Aberto", "validade": ""}, {"id": 55, "local": "Dispensa", "categoria": "Perecível", "item": "Linguiça", "unidades": 1, "quantidade": "400g", "status_uso": "Aberto", "validade": ""}, {"id": 56, "local": "Dispensa", "categoria": "Essencial", "item": "Farinha de Mandioca", "unidades": 1, "quantidade": "3kg", "status_uso": "Aberto", "validade": ""}, {"id": 57, "local": "Dispensa", "categoria": "Perecível", "item": "Limão", "unidades": 5, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 58, "local": "Dispensa", "categoria": "Essencial", "item": "Detergente", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 59, "local": "Dispensa", "categoria": "Temperos", "item": "Pimenta e cominho", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 60, "local": "Dispensa", "categoria": "Temperos", "item": "Tempero Baiano", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 61, "local": "Dispensa", "categoria": "Temperos", "item": "Páprica Doce", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 62, "local": "Dispensa", "categoria": "Temperos", "item": "Sal Lebre", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 63, "local": "Dispensa", "categoria": "Essencial", "item": "Bacon", "unidades": 1, "quantidade": "912g", "status_uso": "Fechado", "validade": ""}, {"id": 64, "local": "Dispensa", "categoria": "Perecível", "item": "Linguiça Calabresa", "unidades": 1, "quantidade": "2,5Kg", "status_uso": "Fechado", "validade": ""}, {"id": 65, "local": "Dispensa", "categoria": "Perecível", "item": "Margarina", "unidades": 1, "quantidade": "500g", "status_uso": "Fechado", "validade": ""}, {"id": 66, "local": "Geladeira", "categoria": "Perecível", "item": "Cabeça de brocolis", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 67, "local": "Geladeira", "categoria": "Perecível", "item": "Cabeça de repolho", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": ""}, {"id": 68, "local": "Geladeira", "categoria": "Perecível", "item": "Fardo ketchup", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-01"}, {"id": 69, "local": "Geladeira", "categoria": "Perecível", "item": "Fardo mostarda", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-05-01"}, {"id": 70, "local": "Geladeira", "categoria": "Perecível", "item": "Leite triângulo", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-12"}, {"id": 71, "local": "Geladeira", "categoria": "Perecível", "item": "Margarina", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2027-01-17"}, {"id": 72, "local": "Geladeira", "categoria": "Temperos", "item": "Alho triturado", "unidades": 2, "quantidade": "", "status_uso": "Aberto", "validade": "2027-02-11"}, {"id": 73, "local": "Geladeira", "categoria": "Temperos", "item": "Molho de pimenta", "unidades": 1, "quantidade": "", "status_uso": "Aberto", "validade": "2029-05-01"}, {"id": 74, "local": "Geladeira", "categoria": "Perecível", "item": "Couve Manteiga", "unidades": 3, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 75, "local": "Geladeira", "categoria": "Perecível", "item": "Pimentão", "unidades": 8, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 76, "local": "Geladeira", "categoria": "Perecível", "item": "Tomate Italiano", "unidades": 19, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 77, "local": "Geladeira", "categoria": "Perecível", "item": "Louro", "unidades": 1, "quantidade": "", "status_uso": "Fechado", "validade": ""}, {"id": 78, "local": "Geladeira", "categoria": "Perecível", "item": "Coentro", "unidades": 2, "quantidade": "", "status_uso": "Fechado", "validade": ""}];
+    const INITIAL_CAPEX = [{"id": 1, "item": "Panela de pressão grande", "categoria": "Cocção", "frequencia_requisicao": 2, "impacto": 5, "custo_estimado": 260.0, "status": "Pendente", "justificativa": "Acelera cocção do feijão e proteínas; reduz gargalo de 1ª e 2ª leva"}, {"id": 2, "item": "Esmeril", "categoria": "Ferramentas", "frequencia_requisicao": 3, "impacto": 5, "custo_estimado": 180.0, "status": "Pendente", "justificativa": "Citado nas edições #6 e #8: facas sem corte travam o preparo de carnes e cebolas"}, {"id": 3, "item": "Processador", "categoria": "Eletroportáteis", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 210.0, "status": "Pendente", "justificativa": "Reduz gargalo e tempo perdido no corte de cebolas e temperos"}, {"id": 4, "item": "Panelas Menores", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 150.0, "status": "Pendente", "justificativa": "Apoio para preparo paralelo da opção vegetariana (PTS) e molhos"}, {"id": 5, "item": "Facas de serra pequenas", "categoria": "Utensílios", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 65.0, "status": "Pendente", "justificativa": "Redundância de equipamentos para voluntários extras cortarem vegetais"}, {"id": 6, "item": "Pano de chão", "categoria": "Limpeza", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 35.0, "status": "Pendente", "justificativa": "Higienização e segurança do piso durante a expedição e limpeza final"}, {"id": 7, "item": "Potes grandes", "categoria": "Armazenamento", "frequencia_requisicao": 1, "impacto": 3, "custo_estimado": 85.0, "status": "Pendente", "justificativa": "Organização do mise en place e guarda segura de insumos e sobras"}, {"id": 8, "item": "Táboas grandes", "categoria": "Utensílios", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 95.0, "status": "Pendente", "justificativa": "Amplia capacidade simultânea de corte no mise en place"}, {"id": 9, "item": "Caldeirão de 50cm", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 4, "custo_estimado": 320.0, "status": "Pendente", "justificativa": "Permite cozinhar arroz para 45+ pessoas sem transbordar ou ficar cru no topo"}, {"id": 10, "item": "Frigideira wolk", "categoria": "Cocção", "frequencia_requisicao": 1, "impacto": 2, "custo_estimado": 140.0, "status": "Pendente", "justificativa": "Útil para pratos salteados como yakisoba e refogados rápidos"}];
 
     // =========================================================================
     // 2. ESTADO GLOBAL & MOTOR HÍBRIDO (SUPABASE + LOCALSTORAGE)
     // =========================================================================
-    const LOCAL_DATA_KEY = 'cozinha_solidaria_fase1_data';
+    const LOCAL_DATA_KEY = 'cozinha_solidaria_fase2_data';
     const CLOUD_CREDS_KEY = 'cozinha_solidaria_cloud_creds';
 
     let sb = null;
     let isCloudMode = false;
     let cloudUser = null;
-    let demoIsGestao = true; // Em Demo Local, começa em Gestão para facilitar testes
+    let demoIsGestao = true;
     let pendingReceiptEditionId = null;
+
+    // Flags de migração incremental (mantém o site 100% vivo mesmo antes de rodar o SQL da Fase 2)
+    let dbFlags = {
+      hasTempoColumn: false,
+      hasCapexTable: true,
+      hasAuditTable: true
+    };
 
     let state = {
       activeTab: 'global',
       editions: [],
       mqoVars: [],
       custoPadraoDefault: 7.50,
+      sroiParams: { taxa_hora_mod: 15.00, valor_refeicao_mercado: 20.00 },
+      costExcludeLowScale: false,
+      costSimQ: 40,
+      costModelCache: { cf: 0, cvu: 0 },
       simVars: { prato_especial: 1, dia_atipico: 0 },
       activeModel: 'mqo',
       sesAlpha: 0.75,
@@ -616,22 +942,31 @@
       holtBeta: 0.3025,
       inventory: [],
       stockFilters: { local: 'Todos', categoria: 'Todos', status: 'Todos', expiryOnly: false },
-      stockSort: { col: 'local', asc: true }
+      stockSort: { col: 'local', asc: true },
+      capex: [],
+      capexFilterStatus: 'Todos',
+      auditLogs: []
     };
 
-    let charts = { global: null, custos: null, preditivo: null };
+    let charts = {
+      global: null,
+      costTotal: null,
+      costDilution: null,
+      sroi: null,
+      preditivo: null,
+      capex: null
+    };
 
     function isGestao() {
       return isCloudMode ? !!cloudUser : demoIsGestao;
     }
 
     function getCloudCredentials() {
-      if (SUPABASE_URL && !SUPABASE_URL.includes('COLE_SUA_') && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('COLE_SUA_')) {
-        return { url: SUPABASE_URL, key: SUPABASE_ANON_KEY };
-      }
+      const cfg = getConfiguredCredentials();
+      if (cfg) return cfg;
       try {
         const saved = JSON.parse(localStorage.getItem(CLOUD_CREDS_KEY) || 'null');
-        if (saved && saved.url && saved.key) return saved;
+        if (saved && isValidCred(saved.url) && isValidCred(saved.key)) return saved;
       } catch (e) {}
       return null;
     }
@@ -669,6 +1004,7 @@
     }
 
     async function loadCloudData() {
+      // Tabelas centrais da Fase 1 (obrigatórias)
       const [{ data: eds, error: e1 }, { data: stk, error: e2 }, { data: cfgs, error: e3 }] = await Promise.all([
         sb.from('edicoes').select('*').order('data', { ascending: true }),
         sb.from('estoque_itens').select('*').order('local').order('categoria').order('item'),
@@ -677,22 +1013,98 @@
 
       if (e1 || e2) throw (e1 || e2);
 
+      dbFlags.hasTempoColumn = Array.isArray(eds) && eds.length > 0 && ('tempo_operacao_min' in eds[0]);
+
       state.editions = (eds || []).map(e => ({
         ...e,
         custo_total: e.custo_total !== null && e.custo_total !== undefined ? Number(e.custo_total) : null,
         custo_padrao_unit: e.custo_padrao_unit !== null && e.custo_padrao_unit !== undefined ? Number(e.custo_padrao_unit) : 7.50,
+        tempo_operacao_min: e.tempo_operacao_min ? Number(e.tempo_operacao_min) : (e.data === '2026-09-27' ? 165 : (e.data === '2026-10-12' ? 159 : 180)),
         variaveis_mqo: e.variaveis_mqo || {}
       }));
       state.inventory = stk || [];
 
       const mqoCfg = (cfgs || []).find(c => c.chave === 'mqo_variaveis');
       state.mqoVars = mqoCfg && Array.isArray(mqoCfg.valor) ? mqoCfg.valor : structuredClone(INITIAL_MQO_VARS);
+
       const padraoCfg = (cfgs || []).find(c => c.chave === 'custo_padrao_default');
       if (padraoCfg && !isNaN(Number(padraoCfg.valor))) state.custoPadraoDefault = Number(padraoCfg.valor);
+
+      const sroiCfg = (cfgs || []).find(c => c.chave === 'sroi_params');
+      if (sroiCfg && sroiCfg.valor && typeof sroiCfg.valor === 'object') {
+        state.sroiParams = {
+          taxa_hora_mod: Number(sroiCfg.valor.taxa_hora_mod) || 15.00,
+          valor_refeicao_mercado: Number(sroiCfg.valor.valor_refeicao_mercado) || 20.00
+        };
+      }
 
       state.mqoVars.forEach(v => {
         if (state.simVars[v.key] === undefined) state.simVars[v.key] = 0;
       });
+
+      // Tabelas da Fase 2 (carregamento tolerante para não quebrar antes da migração SQL)
+      try {
+        const { data: cpx, error: eCpx } = await sb.from('equipamentos_capex').select('*').order('id', { ascending: true });
+        if (eCpx) throw eCpx;
+        dbFlags.hasCapexTable = true;
+        state.capex = (cpx || []).map(x => ({
+          ...x,
+          frequencia_requisicao: Number(x.frequencia_requisicao) || 0,
+          impacto: Number(x.impacto) || 3,
+          custo_estimado: Number(x.custo_estimado) || 0
+        }));
+      } catch (errCpx) {
+        console.warn('Tabela equipamentos_capex ainda não criada no Supabase:', errCpx?.message || errCpx);
+        dbFlags.hasCapexTable = false;
+        state.capex = structuredClone(INITIAL_CAPEX);
+      }
+
+      await refreshAuditLogs(true);
+    }
+
+    async function refreshAuditLogs(silent = false) {
+      if (!isCloudMode) {
+        if (!silent) showToast('Logs locais atualizados.', 'info');
+        renderAuditoriaTab();
+        return;
+      }
+      try {
+        const { data: logs, error } = await sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(200);
+        if (error) throw error;
+        dbFlags.hasAuditTable = true;
+        state.auditLogs = logs || [];
+        document.getElementById('badge-auditoria').textContent = state.auditLogs.length;
+        if (state.activeTab === 'auditoria') renderAuditoriaTab();
+        if (!silent) showToast('Trilha de auditoria sincronizada!', 'success');
+      } catch (err) {
+        console.warn('Tabela audit_log ainda não criada no Supabase:', err?.message || err);
+        dbFlags.hasAuditTable = false;
+        state.auditLogs = [];
+        document.getElementById('badge-auditoria').textContent = '0';
+        if (state.activeTab === 'auditoria') renderAuditoriaTab();
+      }
+    }
+
+    function recordLocalAudit(tabela, acao, registro_id, resumo, dados_anteriores, dados_novos) {
+      if (isCloudMode) {
+        // No modo Nuvem o PostgreSQL registra via Trigger automaticamente — só sincronizamos em segundo plano
+        setTimeout(() => refreshAuditLogs(true), 450);
+        return;
+      }
+      const nextId = state.auditLogs.length ? Math.max(...state.auditLogs.map(l => l.id)) + 1 : 1;
+      state.auditLogs.unshift({
+        id: nextId,
+        tabela,
+        registro_id: String(registro_id ?? ''),
+        acao,
+        usuario_email: 'gestao@demo.local',
+        resumo: resumo || `Registro #${registro_id}`,
+        dados_anteriores: dados_anteriores ? structuredClone(dados_anteriores) : null,
+        dados_novos: dados_novos ? structuredClone(dados_novos) : null,
+        created_at: new Date().toISOString()
+      });
+      if (state.auditLogs.length > 200) state.auditLogs.length = 200;
+      saveLocalData();
     }
 
     function loadLocalData() {
@@ -702,12 +1114,17 @@
           state.editions = saved.editions;
           state.mqoVars = saved.mqoVars || structuredClone(INITIAL_MQO_VARS);
           state.inventory = saved.inventory || structuredClone(INITIAL_STOCK);
+          state.capex = saved.capex || structuredClone(INITIAL_CAPEX);
+          state.auditLogs = saved.auditLogs || [];
+          if (saved.sroiParams) state.sroiParams = saved.sroiParams;
           return;
         }
       } catch (e) {}
       state.editions = structuredClone(INITIAL_EDITIONS);
       state.mqoVars = structuredClone(INITIAL_MQO_VARS);
       state.inventory = structuredClone(INITIAL_STOCK);
+      state.capex = structuredClone(INITIAL_CAPEX);
+      state.auditLogs = [];
       saveLocalData();
     }
 
@@ -717,7 +1134,10 @@
         localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify({
           editions: state.editions,
           mqoVars: state.mqoVars,
-          inventory: state.inventory
+          inventory: state.inventory,
+          capex: state.capex,
+          auditLogs: state.auditLogs,
+          sroiParams: state.sroiParams
         }));
       } catch (e) {}
     }
@@ -785,7 +1205,7 @@
       openModal(
         'Área da Gestão — Login',
         `<form id="login-form" onsubmit="submitCloudLogin(event)" class="space-y-3">
-          <p class="text-xs text-stone-500">Entre com a conta autorizada da coordenação para editar edições, custos e estoque.</p>
+          <p class="text-xs text-stone-500">Entre com a conta autorizada da coordenação para editar edições, estoque e equipamentos.</p>
           <div>
             <label class="block text-xs font-semibold text-stone-700 mb-1">E-mail</label>
             <input type="email" id="login-email" required class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" placeholder="gestao@amorcrusp.org" />
@@ -821,7 +1241,7 @@
       openModal(
         'Configurar Nuvem (Supabase)',
         `<form onsubmit="saveCloudCreds(event)" class="space-y-3">
-          <p class="text-xs text-stone-500">Cole sua <strong>Project URL</strong> e <strong>anon public key</strong> do Supabase para conectar este navegador ao banco em nuvem (ou cole direto nas constantes no topo do HTML para deploy definitivo).</p>
+          <p class="text-xs text-stone-500">Cole sua <strong>Project URL</strong> e <strong>anon public key</strong> do Supabase (nunca use <code>service_role</code>).</p>
           <div>
             <label class="block text-xs font-semibold text-stone-700 mb-1">Project URL</label>
             <input type="url" id="cfg-sb-url" required value="${creds?.url || ''}" placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 text-xs font-mono bg-stone-50 border border-stone-300 rounded-xl" />
@@ -865,33 +1285,47 @@
     }
 
     // =========================================================================
-    // 3. BACKUP COMPLETO (JSON + CSV COM UTF-8 BOM)
+    // 3. BACKUP COMPLETO (JSON + CSVs COM UTF-8 BOM)
     // =========================================================================
     function openBackupModal() {
       openModal(
         'Backup Completo dos Dados',
-        `<p class="text-xs text-stone-500 mb-4">Baixe os dados atuais em formatos abertos para auditoria, prestação de contas ou abertura direta no Excel.</p>
+        `<p class="text-xs text-stone-500 mb-4">Baixe toda a base da Cozinha Solidária em formatos abertos para prestação de contas, auditoria ou abertura no Excel.</p>
          <div class="space-y-2.5">
            <button onclick="downloadBackupJSON()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#C85A32] hover:bg-orange-50/40 transition-all text-left">
              <div>
                <div class="text-sm font-bold text-stone-900">1. Backup Integral (.JSON)</div>
-               <div class="text-xs text-stone-500">Contém edições, estoque, variáveis MQO e data de exportação.</div>
+               <div class="text-xs text-stone-500">Edições, estoque, equipamentos CAPEX, auditoria e parâmetros.</div>
              </div>
              <i data-lucide="file-json" class="w-5 h-5 text-[#C85A32]"></i>
            </button>
            <button onclick="downloadEditionsCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#2F6F4E] hover:bg-emerald-50/40 transition-all text-left">
              <div>
-               <div class="text-sm font-bold text-stone-900">2. Exportar Edições (.CSV para Excel)</div>
-               <div class="text-xs text-stone-500">UTF-8 BOM com demanda total, custos e comprovantes.</div>
+               <div class="text-sm font-bold text-stone-900">2. Exportar Edições (.CSV)</div>
+               <div class="text-xs text-stone-500">Demanda total, duração, custos e links de comprovantes.</div>
              </div>
              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-[#2F6F4E]"></i>
            </button>
            <button onclick="downloadStockCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#2F6F4E] hover:bg-emerald-50/40 transition-all text-left">
              <div>
-               <div class="text-sm font-bold text-stone-900">3. Exportar Ficha de Estoque (.CSV para Excel)</div>
-               <div class="text-xs text-stone-500">Todos os ${state.inventory.length} itens com local, categoria, unidades e validade.</div>
+               <div class="text-sm font-bold text-stone-900">3. Exportar Ficha de Estoque (.CSV)</div>
+               <div class="text-xs text-stone-500">Todos os ${state.inventory.length} itens com validade e status.</div>
              </div>
              <i data-lucide="package" class="w-5 h-5 text-[#2F6F4E]"></i>
+           </button>
+           <button onclick="downloadCapexCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#2F6F4E] hover:bg-emerald-50/40 transition-all text-left">
+             <div>
+               <div class="text-sm font-bold text-stone-900">4. Exportar Matriz de CAPEX (.CSV)</div>
+               <div class="text-xs text-stone-500">Todos os ${state.capex.length} equipamentos ranqueados por prioridade.</div>
+             </div>
+             <i data-lucide="wrench" class="w-5 h-5 text-[#2F6F4E]"></i>
+           </button>
+           <button onclick="downloadAuditCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#2F6F4E] hover:bg-emerald-50/40 transition-all text-left">
+             <div>
+               <div class="text-sm font-bold text-stone-900">5. Exportar Trilha de Auditoria (.CSV)</div>
+               <div class="text-xs text-stone-500">${state.auditLogs.length} evento(s) registrados de criação, edição e exclusão.</div>
+             </div>
+             <i data-lucide="shield-check" class="w-5 h-5 text-[#2F6F4E]"></i>
            </button>
          </div>`,
         `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
@@ -913,7 +1347,13 @@
         exportado_em: new Date().toISOString(),
         edicoes: state.editions,
         estoque_itens: state.inventory,
-        configuracoes: { mqo_variaveis: state.mqoVars, custo_padrao_default: state.custoPadraoDefault }
+        equipamentos_capex: state.capex,
+        audit_log: state.auditLogs,
+        configuracoes: {
+          mqo_variaveis: state.mqoVars,
+          custo_padrao_default: state.custoPadraoDefault,
+          sroi_params: state.sroiParams
+        }
       };
       triggerDownload(JSON.stringify(payload, null, 2), `cozinha-solidaria-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
       showToast('Backup JSON baixado!', 'success');
@@ -925,11 +1365,10 @@
     }
 
     function downloadEditionsCSV() {
-      const header = ['Data', 'Local', 'Cardápio', 'Equipe', 'Externos', 'Demanda Total', 'Custo Total', 'Custo/Pessoa', 'Custo Padrão Unit.', 'Demanda Orçada', 'Comprovante'];
+      const header = ['Data', 'Local', 'Cardápio', 'Equipe', 'Externos', 'Demanda Total', 'Duração (min)', 'Custo Total', 'Custo/Pessoa', 'Comprovante'];
       const rows = state.editions.map(e => [
-        e.data, e.local, e.cardapio, e.equipe, e.externos, getDemanda(e),
-        e.custo_total ?? '', e.custo_total !== null ? getCustoUnit(e).toFixed(2) : '',
-        e.custo_padrao_unit ?? '', e.demanda_orcada ?? '', e.comprovante_url || ''
+        e.data, e.local, e.cardapio, e.equipe, e.externos, getDemanda(e), e.tempo_operacao_min || 180,
+        e.custo_total ?? '', e.custo_total !== null ? getCustoUnit(e).toFixed(2) : '', e.comprovante_url || ''
       ].map(csvEscape).join(';'));
       triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\n'), `cozinha-edicoes-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
       showToast('CSV de Edições baixado!', 'success');
@@ -944,6 +1383,27 @@
       showToast('CSV de Estoque baixado!', 'success');
     }
 
+    function downloadCapexCSV() {
+      const header = ['Item', 'Categoria', 'Frequência Requisição', 'Impacto (1-5)', 'Score', 'Custo Estimado', 'Status', 'Justificativa'];
+      const rows = [...state.capex]
+        .sort((a, b) => (b.frequencia_requisicao * b.impacto) - (a.frequencia_requisicao * a.impacto))
+        .map(c => [
+          c.item, c.categoria, c.frequencia_requisicao, c.impacto, c.frequencia_requisicao * c.impacto,
+          Number(c.custo_estimado || 0).toFixed(2), c.status, c.justificativa || ''
+        ].map(csvEscape).join(';'));
+      triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\n'), `cozinha-capex-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV de Equipamentos/CAPEX baixado!', 'success');
+    }
+
+    function downloadAuditCSV() {
+      const header = ['Data/Hora', 'Ação', 'Tabela', 'Registro ID', 'Resumo', 'Responsável'];
+      const rows = state.auditLogs.map(l => [
+        fmtDateTimeBR(l.created_at), l.acao, l.tabela, l.registro_id || '', l.resumo || '', l.usuario_email || ''
+      ].map(csvEscape).join(';'));
+      triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\n'), `cozinha-auditoria-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV de Auditoria baixado!', 'success');
+    }
+
     // =========================================================================
     // 4. UTILITÁRIOS GERAIS
     // =========================================================================
@@ -956,6 +1416,15 @@
     function fmtNum(v, dec = 2) { return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v || 0); }
     function fmtDateBR(iso) { if (!iso) return '—'; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
     function fmtDateShort(iso) { if (!iso) return '—'; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; }
+    function fmtDateTimeBR(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function escHTML(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
 
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
@@ -966,7 +1435,7 @@
       el.innerHTML = `<i data-lucide="${icons[type] || 'check'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
       container.appendChild(el);
       lucide.createIcons();
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3400);
     }
 
     function openModal(title, bodyHTML, footerHTML) {
@@ -988,8 +1457,8 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const cur = btn.dataset.tab === tabId;
         btn.className = cur
-          ? 'nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-[#C85A32] text-white shadow-md shadow-[#C85A32]/20'
-          : 'nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-stone-600 hover:bg-stone-100 hover:text-stone-900';
+          ? 'nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all bg-[#C85A32] text-white shadow-md shadow-[#C85A32]/20'
+          : 'nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all text-stone-600 hover:bg-stone-100 hover:text-stone-900';
         const b = btn.querySelector('span[id^="badge-"]');
         if (b) b.className = cur ? 'px-2 py-0.5 text-xs rounded-full font-bold bg-white/20 text-white' : 'px-2 py-0.5 text-xs rounded-full font-bold bg-stone-200/80 text-stone-700';
       });
@@ -999,10 +1468,15 @@
     function renderActiveTab() {
       document.getElementById('badge-global').textContent = state.editions.length;
       document.getElementById('badge-estoque').textContent = state.inventory.length;
+      document.getElementById('badge-capex').textContent = state.capex.filter(c => c.status !== 'Adquirido').length;
+      document.getElementById('badge-auditoria').textContent = state.auditLogs.length;
+
       if (state.activeTab === 'global') renderGlobalTab();
       if (state.activeTab === 'custos') renderCustosTab();
       if (state.activeTab === 'preditivo') renderPreditivoTab();
       if (state.activeTab === 'estoque') renderEstoqueTab();
+      if (state.activeTab === 'capex') renderCapexTab();
+      if (state.activeTab === 'auditoria') renderAuditoriaTab();
       lucide.createIcons();
     }
 
@@ -1042,12 +1516,14 @@
       if (!ed) return;
       try {
         showToast('Enviando comprovante...', 'info');
+        const oldCopy = structuredClone(ed);
         const url = await uploadReceiptFile(file, ed.data);
         if (isCloudMode) {
           const { error } = await sb.from('edicoes').update({ comprovante_url: url }).eq('id', ed.id);
           if (error) throw error;
         }
         ed.comprovante_url = url;
+        recordLocalAudit('edicoes', 'UPDATE', ed.id, ed.cardapio, oldCopy, ed);
         saveLocalData();
         renderGlobalTab();
         showToast('Comprovante fiscal anexado!', 'success');
@@ -1089,6 +1565,22 @@
       document.getElementById('live-custo-unit').textContent = fmtBRL(total > 0 ? custo / total : 0);
     }
 
+    async function safeEditionWrite(method, payload, id = null) {
+      const tryWrite = async (body) => {
+        if (method === 'insert') return await sb.from('edicoes').insert(body).select().single();
+        return await sb.from('edicoes').update(body).eq('id', id);
+      };
+      let res = await tryWrite(payload);
+      // Fallback automático caso o usuário ainda não tenha rodado migracao-fase2.sql (coluna tempo_operacao_min ausente)
+      if (res.error && String(res.error.message || '').includes('tempo_operacao_min')) {
+        dbFlags.hasTempoColumn = false;
+        const { tempo_operacao_min, ...cleanBody } = payload;
+        res = await tryWrite(cleanBody);
+      }
+      if (res.error) throw res.error;
+      return res.data;
+    }
+
     async function handleEditionSubmit(e) {
       e.preventDefault();
       if (!isGestao()) return;
@@ -1099,6 +1591,7 @@
       const cardapio = document.getElementById('inp-cardapio').value.trim();
       const equipe = Math.max(0, parseInt(document.getElementById('inp-equipe').value, 10) || 0);
       const externos = Math.max(0, parseInt(document.getElementById('inp-externos').value, 10) || 0);
+      const tempo_operacao_min = Math.max(15, parseInt(document.getElementById('inp-tempo').value, 10) || 180);
       const custoRaw = document.getElementById('inp-custo').value;
       const custo_total = custoRaw !== '' ? Math.max(0, parseFloat(custoRaw)) : null;
       const file = document.getElementById('inp-comprovante').files?.[0];
@@ -1111,13 +1604,14 @@
         }
 
         if (editId) {
-          const payload = { data, local, cardapio, equipe, externos, custo_total, comprovante_url };
-          if (isCloudMode) {
-            const { error } = await sb.from('edicoes').update(payload).eq('id', Number(editId));
-            if (error) throw error;
-          }
           const idx = state.editions.findIndex(x => x.id === Number(editId));
-          if (idx !== -1) state.editions[idx] = { ...state.editions[idx], ...payload };
+          const oldCopy = idx !== -1 ? structuredClone(state.editions[idx]) : null;
+          const payload = { data, local, cardapio, equipe, externos, custo_total, comprovante_url };
+          if (dbFlags.hasTempoColumn || !isCloudMode) payload.tempo_operacao_min = tempo_operacao_min;
+
+          if (isCloudMode) await safeEditionWrite('update', payload, Number(editId));
+          if (idx !== -1) state.editions[idx] = { ...state.editions[idx], ...payload, tempo_operacao_min };
+          recordLocalAudit('edicoes', 'UPDATE', editId, cardapio, oldCopy, state.editions[idx]);
           showToast('Edição atualizada!', 'success');
         } else {
           const defaultVars = {};
@@ -1129,13 +1623,17 @@
             variaveis_mqo: defaultVars,
             comprovante_url
           };
+          if (dbFlags.hasTempoColumn || !isCloudMode) payload.tempo_operacao_min = tempo_operacao_min;
+
           if (isCloudMode) {
-            const { data: inserted, error } = await sb.from('edicoes').insert(payload).select().single();
-            if (error) throw error;
-            state.editions.push(inserted);
+            const inserted = await safeEditionWrite('insert', payload);
+            state.editions.push({ ...inserted, tempo_operacao_min: inserted.tempo_operacao_min || tempo_operacao_min });
+            recordLocalAudit('edicoes', 'INSERT', inserted.id, cardapio, null, inserted);
           } else {
             const newId = state.editions.length ? Math.max(...state.editions.map(x => x.id)) + 1 : 1;
-            state.editions.push({ id: newId, ...payload });
+            const rec = { id: newId, ...payload, tempo_operacao_min };
+            state.editions.push(rec);
+            recordLocalAudit('edicoes', 'INSERT', newId, cardapio, null, rec);
           }
           showToast('Nova edição salva!', 'success');
         }
@@ -1160,6 +1658,7 @@
       document.getElementById('inp-cardapio').value = ed.cardapio;
       document.getElementById('inp-equipe').value = ed.equipe;
       document.getElementById('inp-externos').value = ed.externos;
+      document.getElementById('inp-tempo').value = ed.tempo_operacao_min || 180;
       document.getElementById('inp-custo').value = ed.custo_total !== null ? ed.custo_total : '';
       document.getElementById('form-edition-title').textContent = `Editando ${fmtDateBR(ed.data)}`;
       document.getElementById('btn-cancel-edit').classList.remove('hidden');
@@ -1171,6 +1670,7 @@
       document.getElementById('edition-form').reset();
       document.getElementById('edit-id').value = '';
       document.getElementById('inp-local').value = '3° andar do Bloco G';
+      document.getElementById('inp-tempo').value = 180;
       document.getElementById('form-edition-title').textContent = 'Registrar Nova Edição';
       document.getElementById('btn-cancel-edit').classList.add('hidden');
       updateLiveFormPreview();
@@ -1181,23 +1681,25 @@
       if (!ed) return;
       openModal(
         'Excluir Edição',
-        `<p>Deseja excluir a edição de <strong>${fmtDateBR(ed.data)}</strong> (${ed.cardapio})?</p>`,
+        `<p>Deseja excluir a edição de <strong>${fmtDateBR(ed.data)}</strong> (${escHTML(ed.cardapio)})? A exclusão ficará registrada na Trilha de Auditoria.</p>`,
         `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
          <button onclick="deleteEdition(${id})" class="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl">Excluir</button>`
       );
     }
 
     async function deleteEdition(id) {
+      const oldEd = state.editions.find(x => x.id === id);
       try {
         if (isCloudMode) {
           const { error } = await sb.from('edicoes').delete().eq('id', id);
           if (error) throw error;
         }
         state.editions = state.editions.filter(x => x.id !== id);
+        if (oldEd) recordLocalAudit('edicoes', 'DELETE', id, oldEd.cardapio, oldEd, null);
         saveLocalData();
         closeModal();
         renderActiveTab();
-        showToast('Edição removida.', 'warning');
+        showToast('Edição removida (registrada na auditoria).', 'warning');
       } catch (err) {
         showToast('Erro ao excluir edição.', 'error');
       }
@@ -1222,11 +1724,13 @@
         if (p.length >= 6 && /^\d{4}-\d{2}-\d{2}$/.test(p[0])) {
           const eq = parseInt(p[3], 10) || 0, ext = parseInt(p[4], 10) || 0;
           const defaultVars = {}; state.mqoVars.forEach(v => { defaultVars[v.key] = 0; });
-          toInsert.push({
+          const row = {
             data: p[0], local: p[1] || '3° andar do Bloco G', cardapio: p[2],
             equipe: eq, externos: ext, custo_total: p[5] !== '' ? parseFloat(p[5]) : null,
             custo_padrao_unit: state.custoPadraoDefault, demanda_orcada: eq + ext, variaveis_mqo: defaultVars, comprovante_url: null
-          });
+          };
+          if (dbFlags.hasTempoColumn || !isCloudMode) row.tempo_operacao_min = 180;
+          toInsert.push(row);
         }
       });
       if (!toInsert.length) { showToast('Nenhuma linha válida encontrada.', 'error'); return; }
@@ -1234,10 +1738,15 @@
         if (isCloudMode) {
           const { data: inserted, error } = await sb.from('edicoes').insert(toInsert).select();
           if (error) throw error;
-          state.editions.push(...inserted);
+          state.editions.push(...inserted.map(x => ({ ...x, tempo_operacao_min: x.tempo_operacao_min || 180 })));
+          setTimeout(() => refreshAuditLogs(true), 450);
         } else {
           let nextId = state.editions.length ? Math.max(...state.editions.map(x => x.id)) + 1 : 1;
-          toInsert.forEach(item => state.editions.push({ id: nextId++, ...item }));
+          toInsert.forEach(item => {
+            const rec = { id: nextId++, ...item };
+            state.editions.push(rec);
+            recordLocalAudit('edicoes', 'INSERT', rec.id, rec.cardapio, null, rec);
+          });
         }
         state.editions.sort((a, b) => a.data.localeCompare(b.data));
         saveLocalData();
@@ -1302,8 +1811,8 @@
           <tr class="hover:bg-orange-50/30 transition-colors">
             <td class="py-3 px-4 font-semibold text-stone-800 whitespace-nowrap">${fmtDateBR(ed.data)}</td>
             <td class="py-3 px-4">
-              <div class="font-semibold text-stone-900">${ed.cardapio}</div>
-              <div class="text-xs text-stone-400">${ed.local || '—'}</div>
+              <div class="font-semibold text-stone-900">${escHTML(ed.cardapio)}</div>
+              <div class="text-xs text-stone-400">${escHTML(ed.local || '—')} · ${ed.tempo_operacao_min || 180} min</div>
             </td>
             <td class="py-3 px-3 text-center text-stone-700">${ed.equipe}</td>
             <td class="py-3 px-3 text-center text-stone-700">${ed.externos}</td>
@@ -1342,131 +1851,340 @@
     }
 
     // =========================================================================
-    // 7. ABA 2: CUSTO PADRÃO & VARIAÇÕES
+    // 7. ABA 2: CUSTOS, ESCALA & SROI (MOD VOLUNTÁRIA)
     // =========================================================================
-    async function updateBudgetInline(id, field, val) {
+    function computeCostRegression(editions) {
+      const pts = editions.map(e => ({
+        x: getDemanda(e),
+        y: Number(e.custo_total),
+        unit: getCustoUnit(e),
+        label: `${fmtDateShort(e.data)} — ${e.cardapio}`
+      }));
+      const n = pts.length;
+      if (n < 2) return { cf: 0, cvu: 0, r2: 0, pts };
+
+      const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+      const my = pts.reduce((s, p) => s + p.y, 0) / n;
+      let sxy = 0, sxx = 0;
+      pts.forEach(p => { sxy += (p.x - mx) * (p.y - my); sxx += (p.x - mx) ** 2; });
+
+      let cvu = sxx > 0 ? sxy / sxx : 0;
+      let cf = my - cvu * mx;
+      // Garante coerência econômica na exibição caso a amostra seja muito pequena
+      if (cf < 0) { cf = 0; cvu = my / (mx || 1); }
+      if (cvu < 0) { cvu = 0; cf = my; }
+
+      const sse = pts.reduce((s, p) => s + (p.y - (cf + cvu * p.x)) ** 2, 0);
+      const sst = pts.reduce((s, p) => s + (p.y - my) ** 2, 0);
+      const r2 = sst > 0 ? Math.max(0, 1 - sse / sst) : 0;
+      return { cf, cvu, r2, pts };
+    }
+
+    function updateScaleSimulator() {
+      const q = state.costSimQ;
+      const { cf, cvu } = state.costModelCache;
+      const ct = cf + cvu * q;
+      const cu = q > 0 ? ct / q : 0;
+      document.getElementById('sim-scale-q-label').textContent = `${q} pessoas`;
+      document.getElementById('sim-scale-output').innerHTML = `
+        <div class="px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-center">
+          <div class="text-[10px] font-bold uppercase text-stone-400">Fixo + Variável</div>
+          <div class="text-sm font-extrabold text-stone-900 mt-0.5">${fmtBRL(ct)}</div>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-center">
+          <div class="text-[10px] font-bold uppercase text-[#2F6F4E]">Custo / Pessoa</div>
+          <div class="text-sm font-extrabold text-[#2F6F4E] mt-0.5">${fmtBRL(cu)}</div>
+        </div>
+        <div class="px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-center">
+          <div class="text-[10px] font-bold uppercase text-stone-400">Fixo / Pessoa</div>
+          <div class="text-sm font-extrabold text-[#C85A32] mt-0.5">${fmtBRL(q > 0 ? cf / q : 0)}</div>
+        </div>
+      `;
+    }
+
+    async function saveSroiParams() {
       if (!isGestao()) return;
-      const num = Math.max(0, parseFloat(val) || 0);
-      const ed = state.editions.find(x => x.id === id);
-      if (!ed) return;
       try {
         if (isCloudMode) {
-          const { error } = await sb.from('edicoes').update({ [field]: num }).eq('id', id);
+          const { error } = await sb.from('configuracoes').upsert({ chave: 'sroi_params', valor: state.sroiParams });
           if (error) throw error;
+          setTimeout(() => refreshAuditLogs(true), 450);
+        } else {
+          recordLocalAudit('configuracoes', 'UPDATE', 'sroi_params', 'Premissas SROI', null, state.sroiParams);
+          saveLocalData();
         }
-        ed[field] = num;
-        saveLocalData();
-        renderCustosTab();
+        showToast('Premissas de MOD e Refeição salvas como padrão!', 'success');
       } catch (err) {
-        showToast('Erro ao atualizar orçamento.', 'error');
+        showToast('Erro ao salvar premissas SROI.', 'error');
+      }
+    }
+
+    async function updateEditionTempoInline(id, val) {
+      if (!isGestao()) return;
+      const mins = Math.max(15, parseInt(val, 10) || 180);
+      const ed = state.editions.find(x => x.id === id);
+      if (!ed) return;
+      const oldCopy = structuredClone(ed);
+      try {
+        if (isCloudMode && dbFlags.hasTempoColumn) {
+          await safeEditionWrite('update', { tempo_operacao_min: mins }, id);
+        }
+        ed.tempo_operacao_min = mins;
+        recordLocalAudit('edicoes', 'UPDATE', id, ed.cardapio, oldCopy, ed);
+        saveLocalData();
+        renderSroiSection();
+        showToast(`Duração de ${fmtDateShort(ed.data)} atualizada para ${mins} min.`, 'info');
+      } catch (err) {
+        showToast('Erro ao atualizar duração.', 'error');
       }
     }
 
     function renderCustosTab() {
-      const gestao = isGestao();
-      const valid = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0);
-      let totOrcEst = 0, totOrcFlex = 0, totReal = 0;
+      document.getElementById('chk-exclude-low').checked = state.costExcludeLowScale;
+      const validAll = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+      const sample = state.costExcludeLowScale ? validAll.filter(e => getDemanda(e) >= 20) : validAll;
 
-      valid.forEach(e => {
-        const qReal = getDemanda(e);
-        const qOrc = Number(e.demanda_orcada) || qReal;
-        const cPad = Number(e.custo_padrao_unit) || 0;
-        totOrcEst += qOrc * cPad;
-        totOrcFlex += qReal * cPad;
-        totReal += Number(e.custo_total);
-      });
-      const totVar = totOrcEst - totReal;
+      const reg = computeCostRegression(sample);
+      state.costModelCache = { cf: reg.cf, cvu: reg.cvu };
 
-      document.getElementById('custos-kpis').innerHTML = `
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
-          <span class="text-xs font-semibold text-stone-500">Custo Orçado Estático</span>
-          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(totOrcEst)}</div>
-          <p class="text-[11px] text-stone-400 mt-0.5">Demanda Orçada × Custo Padrão</p>
+      const totCost = sample.reduce((s, e) => s + Number(e.custo_total), 0);
+      const totQ = sample.reduce((s, e) => s + getDemanda(e), 0);
+      const weightedUnit = totQ > 0 ? totCost / totQ : 0;
+      const est40 = (reg.cf + reg.cvu * 40) / 40;
+
+      document.getElementById('cost-curve-kpis').innerHTML = `
+        <div class="p-4 rounded-2xl bg-orange-50/50 border border-orange-200/70">
+          <div class="text-xs font-semibold text-stone-600">Custo Fixo Base (<em>a</em>)</div>
+          <div class="text-2xl font-extrabold text-[#C85A32] mt-1">${fmtBRL(reg.cf)}</div>
+          <p class="text-[11px] text-stone-500 mt-0.5">Base por abertura da cozinha (${sample.length} edições)</p>
         </div>
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
-          <span class="text-xs font-semibold text-stone-500">Orçamento Flexível</span>
-          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(totOrcFlex)}</div>
-          <p class="text-[11px] text-stone-400 mt-0.5">Demanda Real × Custo Padrão</p>
+        <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/70">
+          <div class="text-xs font-semibold text-stone-600">Custo Variável Marginal (<em>b</em>)</div>
+          <div class="text-2xl font-extrabold text-[#2F6F4E] mt-1">${fmtBRL(reg.cvu)}</div>
+          <p class="text-[11px] text-stone-500 mt-0.5">Acréscimo médio por pessoa adicional</p>
         </div>
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
-          <span class="text-xs font-semibold text-stone-500">Custo Real Total</span>
-          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(totReal)}</div>
-          <p class="text-[11px] text-stone-400 mt-0.5">Desembolso efetivo registrado</p>
+        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="text-xs font-semibold text-stone-600">Custo Médio Real (Amostra)</div>
+          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(weightedUnit)}</div>
+          <p class="text-[11px] text-stone-500 mt-0.5">Média ponderada por refeição servida</p>
         </div>
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-stone-500">Variação Total</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${totVar >= 0 ? 'bg-emerald-100 text-[#2F6F4E]' : 'bg-red-100 text-red-700'}">${totVar >= 0 ? 'Favorável (F)' : 'Desfavorável (D)'}</span>
-          </div>
-          <div class="text-2xl font-extrabold ${totVar >= 0 ? 'text-[#2F6F4E]' : 'text-red-600'} mt-1">${fmtBRL(Math.abs(totVar))}</div>
-          <p class="text-[11px] text-stone-400 mt-0.5">Orçado Estático − Custo Real</p>
+        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <div class="text-xs font-semibold text-stone-600">Projeção em Escala (40 pessoas)</div>
+          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(est40)}</div>
+          <p class="text-[11px] text-stone-500 mt-0.5">Por prato · Fixo diluído em ${fmtBRL(reg.cf / 40)}/prato</p>
         </div>
       `;
 
-      const fmtFD = (v, skip) => {
-        if (skip) return '<span class="text-stone-400 text-xs">—</span>';
-        const fav = v >= 0;
-        return `<span class="font-bold ${fav ? 'text-[#2F6F4E]' : 'text-red-600'}">${fmtBRL(Math.abs(v))} ${fav ? 'F' : 'D'}</span>`;
-      };
+      // Gráfico 1: Custo Total vs Demanda
+      const qMin = Math.min(10, ...reg.pts.map(p => p.x));
+      const qMax = Math.max(55, ...reg.pts.map(p => p.x + 5));
+      const regLine = [
+        { x: qMin, y: Number((reg.cf + reg.cvu * qMin).toFixed(2)) },
+        { x: qMax, y: Number((reg.cf + reg.cvu * qMax).toFixed(2)) }
+      ];
+      const cfLine = [
+        { x: qMin, y: Number(reg.cf.toFixed(2)) },
+        { x: qMax, y: Number(reg.cf.toFixed(2)) }
+      ];
 
-      document.getElementById('custos-table-body').innerHTML = state.editions.map(e => {
-        const qReal = getDemanda(e);
-        const qOrc = Number(e.demanda_orcada) || qReal;
-        const cPad = Number(e.custo_padrao_unit) || 0;
-        const skip = e.custo_total === null || Number(e.custo_total) === 0;
-        const cRealUnit = skip ? 0 : getCustoUnit(e);
-        const orcFlex = qReal * cPad;
-        const varVol = (qOrc - qReal) * cPad;
-        const varCust = (cPad - cRealUnit) * qReal;
-        const varTot = (qOrc * cPad) - (Number(e.custo_total) || 0);
+      const ctxT = document.getElementById('chart-cost-total').getContext('2d');
+      if (charts.costTotal) charts.costTotal.destroy();
+      charts.costTotal = new Chart(ctxT, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: 'Edições Reais', data: reg.pts.map(p => ({ x: p.x, y: p.y, info: p.label })), backgroundColor: '#C85A32', pointRadius: 6, pointHoverRadius: 8 },
+            { label: `Reta Estimada (CT = ${fmtNum(reg.cf,0)} + ${fmtNum(reg.cvu,2)}·Q)`, data: regLine, type: 'line', borderColor: '#2F6F4E', borderWidth: 2.5, pointRadius: 0, fill: false },
+            { label: 'Piso de Custo Fixo', data: cfLine, type: 'line', borderColor: '#A8A29E', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0, fill: false }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => c.raw.info ? `${c.raw.info}: ${c.raw.x} pessoas · ${fmtBRL(c.raw.y)}` : `${c.dataset.label}: ${fmtBRL(c.raw.y)}`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Demanda Total (pessoas)' }, min: 10, max: 60, grid: { color: '#F5F5F4' } },
+            y: { beginAtZero: true, title: { display: true, text: 'Custo Total (R$)' }, grid: { color: '#F5F5F4' } }
+          }
+        }
+      });
 
-        return `
-          <tr class="hover:bg-stone-50/70 ${skip ? 'opacity-60' : ''}">
-            <td class="py-3 px-4">
-              <div class="font-semibold text-stone-900">${fmtDateBR(e.data)}</div>
-              <div class="text-xs text-stone-500 truncate max-w-[190px]" title="${e.cardapio}">${e.cardapio}</div>
-            </td>
-            <td class="py-3 px-2.5 text-center">
-              ${gestao
-                ? `<input type="number" min="0" value="${qOrc}" onchange="updateBudgetInline(${e.id}, 'demanda_orcada', this.value)" class="w-16 px-2 py-1 text-center text-xs font-bold bg-orange-50/60 border border-orange-200 rounded-lg" />`
-                : `<span class="font-semibold text-stone-700">${qOrc}</span>`}
-            </td>
-            <td class="py-3 px-2.5 text-center font-bold text-stone-900">${qReal}</td>
-            <td class="py-3 px-2.5 text-center">
-              ${gestao
-                ? `<input type="number" min="0" step="0.01" value="${cPad.toFixed(2)}" onchange="updateBudgetInline(${e.id}, 'custo_padrao_unit', this.value)" class="w-20 px-2 py-1 text-center text-xs font-bold bg-orange-50/60 border border-orange-200 rounded-lg" />`
-                : `<span class="font-semibold text-stone-700">${fmtBRL(cPad)}</span>`}
-            </td>
-            <td class="py-3 px-2.5 text-right font-semibold">${skip ? '—' : fmtBRL(cRealUnit)}</td>
-            <td class="py-3 px-3 text-right font-medium text-stone-700 whitespace-nowrap">${fmtBRL(orcFlex)}</td>
-            <td class="py-3 px-3 text-right whitespace-nowrap">${fmtFD(varVol, skip)}</td>
-            <td class="py-3 px-3 text-right whitespace-nowrap">${fmtFD(varCust, skip)}</td>
-            <td class="py-3 px-4 text-right whitespace-nowrap">${fmtFD(varTot, skip)}</td>
-          </tr>
-        `;
-      }).join('');
+      // Gráfico 2: Curva de Diluição Unitária (CF/Q + CVu)
+      const curvePts = [];
+      for (let q = 10; q <= 60; q += 2) {
+        curvePts.push({ x: q, y: Number(((reg.cf / q) + reg.cvu).toFixed(2)) });
+      }
+      const ctxD = document.getElementById('chart-cost-dilution').getContext('2d');
+      if (charts.costDilution) charts.costDilution.destroy();
+      charts.costDilution = new Chart(ctxD, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: 'Custo/Pessoa Real', data: reg.pts.map(p => ({ x: p.x, y: Number(p.unit.toFixed(2)), info: p.label })), backgroundColor: '#C85A32', pointRadius: 5.5, pointHoverRadius: 7.5 },
+            { label: 'Curva de Diluição (CF/Q + CVu)', data: curvePts, type: 'line', borderColor: '#2F6F4E', backgroundColor: 'rgba(47,111,78,0.10)', borderWidth: 2.5, pointRadius: 0, tension: 0.35, fill: true },
+            { label: 'Piso Variável (CVu)', data: [{ x: 10, y: Number(reg.cvu.toFixed(2)) }, { x: 60, y: Number(reg.cvu.toFixed(2)) }], type: 'line', borderColor: '#A8A29E', borderDash: [5, 5], borderWidth: 1.6, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => c.raw.info ? `${c.raw.info}: ${c.raw.x} pessoas · ${fmtBRL(c.raw.y)}/prato` : `${c.dataset.label}: ${fmtBRL(c.raw.y)}/prato`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: 'Demanda Total (pessoas)' }, min: 10, max: 60, grid: { color: '#F5F5F4' } },
+            y: { beginAtZero: true, title: { display: true, text: 'Custo por Pessoa (R$)' }, grid: { color: '#F5F5F4' } }
+          }
+        }
+      });
 
-      const ctx = document.getElementById('chart-custos').getContext('2d');
-      if (charts.custos) charts.custos.destroy();
-      charts.custos = new Chart(ctx, {
+      document.getElementById('sim-scale-slider').value = state.costSimQ;
+      updateScaleSimulator();
+
+      document.getElementById('inp-sroi-mod').value = state.sroiParams.taxa_hora_mod.toFixed(2);
+      document.getElementById('inp-sroi-meal').value = state.sroiParams.valor_refeicao_mercado.toFixed(2);
+      renderSroiSection();
+    }
+
+    function renderSroiSection() {
+      const gestao = isGestao();
+      document.getElementById('btn-save-sroi').classList.toggle('hidden', !gestao);
+
+      const rate = Number(state.sroiParams.taxa_hora_mod) || 0;
+      const mealVal = Number(state.sroiParams.valor_refeicao_mercado) || 20;
+      const valid = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+
+      let totMeals = 0, totCash = 0, totHours = 0;
+      const rows = valid.map(e => {
+        const dem = getDemanda(e);
+        const mins = Number(e.tempo_operacao_min) || 180;
+        const hrs = (Number(e.equipe) || 0) * (mins / 60);
+        const modCost = hrs * rate;
+        const cash = Number(e.custo_total);
+        const econ = cash + modCost;
+        totMeals += dem;
+        totCash += cash;
+        totHours += hrs;
+        return {
+          ed: e, dem, mins, hrs,
+          cashUnit: cash / dem,
+          modUnit: modCost / dem,
+          econUnit: econ / dem,
+          leverage: cash > 0 ? econ / cash : 0
+        };
+      });
+
+      const totMod = totHours * rate;
+      const totEcon = totCash + totMod;
+      const totSocial = totMeals * mealVal;
+      const cashPerMeal = totMeals > 0 ? totCash / totMeals : 0;
+      const modPerMeal = totMeals > 0 ? totMod / totMeals : 0;
+      const econPerMeal = totMeals > 0 ? totEcon / totMeals : 0;
+      const leverage = totCash > 0 ? totEcon / totCash : 0;
+      const sroiRatio = totCash > 0 ? totSocial / totCash : 0;
+
+      document.getElementById('sroi-kpis').innerHTML = `
+        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200">
+          <span class="text-xs font-semibold text-stone-500">Desembolso Financeiro (Caixa)</span>
+          <div class="text-2xl font-extrabold text-stone-900 mt-1">${fmtBRL(totCash)}</div>
+          <p class="text-[11px] text-stone-500 mt-0.5"><strong>${fmtBRL(cashPerMeal)}</strong> por refeição (${totMeals} pratos)</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+          <span class="text-xs font-semibold text-amber-900">MOD Voluntária Imputada</span>
+          <div class="text-2xl font-extrabold text-amber-900 mt-1">${fmtBRL(totMod)}</div>
+          <p class="text-[11px] text-amber-800/80 mt-0.5">${fmtNum(totHours, 1)} horas doadas · <strong>${fmtBRL(modPerMeal)}</strong>/prato</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-orange-50/70 border border-orange-200">
+          <span class="text-xs font-semibold text-stone-700">Custo Econômico Real</span>
+          <div class="text-2xl font-extrabold text-[#C85A32] mt-1">${fmtBRL(totEcon)}</div>
+          <p class="text-[11px] text-stone-600 mt-0.5"><strong>${fmtBRL(econPerMeal)}</strong>/prato · Alavancagem <strong>${fmtNum(leverage, 2)}x</strong></p>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <span class="text-xs font-semibold text-[#2F6F4E]">Retorno Social (SROI)</span>
+          <div class="text-2xl font-extrabold text-[#2F6F4E] mt-1">${fmtNum(sroiRatio, 2)}x</div>
+          <p class="text-[11px] text-emerald-900/80 mt-0.5">Valor social equivalente: <strong>${fmtBRL(totSocial)}</strong></p>
+        </div>
+      `;
+
+      document.getElementById('sroi-narrative').innerHTML = `
+        <div class="space-y-0.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-200">Leitura Executiva para Prestação de Contas</div>
+          <p class="text-sm font-medium leading-relaxed">
+            Para cada <strong>R$ 1,00</strong> investido em dinheiro na Cozinha Solidária, o trabalho voluntário gera <strong>${fmtBRL(sroiRatio)}</strong> em refeições equivalentes de mercado e mobiliza <strong>${fmtNum(leverage, 2)}x</strong> em valor econômico real (${fmtNum(totHours, 0)} horas solidárias).
+          </p>
+        </div>
+        <div class="px-4 py-2 rounded-xl bg-white/15 text-center shrink-0">
+          <div class="text-[10px] uppercase text-emerald-100 font-bold">Economia vs. Mercado</div>
+          <div class="text-lg font-extrabold">${fmtBRL(Math.max(0, totSocial - totCash))}</div>
+        </div>
+      `;
+
+      const ctxS = document.getElementById('chart-sroi').getContext('2d');
+      if (charts.sroi) charts.sroi.destroy();
+      charts.sroi = new Chart(ctxS, {
         type: 'bar',
         data: {
-          labels: valid.map(e => fmtDateShort(e.data)),
+          labels: rows.map(r => fmtDateShort(r.ed.data)),
           datasets: [
-            { label: 'Custo Orçado Estático (R$)', data: valid.map(e => Number(((Number(e.demanda_orcada) || getDemanda(e)) * (Number(e.custo_padrao_unit) || 0)).toFixed(2))), backgroundColor: '#A8A29E', borderRadius: 5 },
-            { label: 'Custo Real (R$)', data: valid.map(e => Number(e.custo_total)), backgroundColor: '#C85A32', borderRadius: 5 }
+            { label: 'Caixa Real / Prato (R$)', data: rows.map(r => Number(r.cashUnit.toFixed(2))), backgroundColor: '#C85A32', stack: 'econ', borderRadius: 4 },
+            { label: 'MOD Voluntária / Prato (R$)', data: rows.map(r => Number(r.modUnit.toFixed(2))), backgroundColor: '#D97706', stack: 'econ', borderRadius: 4 },
+            { label: `Refeição Mercado (${fmtBRL(mealVal)})`, data: rows.map(() => mealVal), type: 'line', borderColor: '#2F6F4E', borderWidth: 2.2, borderDash: [6, 4], pointRadius: 0 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { position: 'bottom' } },
-          scales: { y: { beginAtZero: true, grid: { color: '#F5F5F4' } } }
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'R$ por Refeição' }, grid: { color: '#F5F5F4' } }
+          }
         }
       });
+
+      document.getElementById('sroi-table-body').innerHTML = state.editions.map(ed => {
+        const dem = getDemanda(ed);
+        const mins = Number(ed.tempo_operacao_min) || 180;
+        const hrs = (Number(ed.equipe) || 0) * (mins / 60);
+        const hasCost = ed.custo_total !== null && Number(ed.custo_total) > 0 && dem > 0;
+        const cashU = hasCost ? Number(ed.custo_total) / dem : 0;
+        const modU = dem > 0 ? (hrs * rate) / dem : 0;
+        const econU = cashU + modU;
+        const lev = hasCost ? (Number(ed.custo_total) + hrs * rate) / Number(ed.custo_total) : 0;
+
+        return `
+          <tr class="hover:bg-stone-50/70 ${!hasCost ? 'opacity-60' : ''}">
+            <td class="py-2.5 px-4">
+              <div class="font-semibold text-stone-900">${fmtDateBR(ed.data)}</div>
+              <div class="text-xs text-stone-500 truncate max-w-[200px]" title="${escHTML(ed.cardapio)}">${escHTML(ed.cardapio)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-semibold text-stone-700">${ed.equipe}</td>
+            <td class="py-2.5 px-3 text-center">
+              ${gestao
+                ? `<input type="number" min="15" step="5" value="${mins}" onchange="updateEditionTempoInline(${ed.id}, this.value)" class="w-16 px-2 py-1 text-center text-xs font-bold bg-orange-50/60 border border-orange-200 rounded-lg" />`
+                : `<span class="text-xs font-semibold text-stone-700">${mins} min</span>`}
+            </td>
+            <td class="py-2.5 px-3 text-center text-stone-600">${fmtNum(hrs, 1)}h</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${hasCost ? fmtBRL(cashU) : '—'}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${dem > 0 ? fmtBRL(modU) : '—'}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-[#C85A32]">${hasCost ? fmtBRL(econU) : '—'}</td>
+            <td class="py-2.5 px-4 text-right font-extrabold text-[#2F6F4E]">${hasCost ? fmtNum(lev, 2) + 'x' : '—'}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // =========================================================================
-    // 8. ABA 3: MODELOS PREDITIVOS (MQO, SES, HOLT)
+    // 8. ABA 3: MODELOS PREDITIVOS (MQO, SES, HOLT) — 100% PRESERVADA
     // =========================================================================
     function getT95(df) {
       const t = { 1:12.706, 2:4.303, 3:3.182, 4:2.776, 5:2.571, 6:2.447, 7:2.365, 8:2.306, 9:2.262, 10:2.228, 11:2.201, 12:2.179, 13:2.160, 14:2.145, 15:2.131, 16:2.120, 17:2.110, 18:2.101, 19:2.093, 20:2.086 };
@@ -1492,9 +2210,7 @@
       return A.map(r => r.slice(n));
     }
 
-    function getActiveSeries() {
-      return state.editions.filter(e => getDemanda(e) > 0);
-    }
+    function getActiveSeries() { return state.editions.filter(e => getDemanda(e) > 0); }
 
     function computeMQO() {
       const eds = getActiveSeries();
@@ -1624,6 +2340,7 @@
       const label = document.getElementById('mqo-new-var').value.trim();
       if (!label) return;
       const key = label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_') + '_' + (state.mqoVars.length + 1);
+      const oldVars = structuredClone(state.mqoVars);
       const nextVars = [...state.mqoVars, { key, label }];
       try {
         if (isCloudMode) {
@@ -1633,6 +2350,7 @@
         state.mqoVars = nextVars;
         state.editions.forEach(ed => { if (!ed.variaveis_mqo) ed.variaveis_mqo = {}; ed.variaveis_mqo[key] = 0; });
         state.simVars[key] = 0;
+        recordLocalAudit('configuracoes', 'UPDATE', 'mqo_variaveis', `Variável MQO +${label}`, oldVars, nextVars);
         saveLocalData();
         renderPreditivoTab();
         showToast(`Variável "${label}" adicionada! Clique nas células 0/1 para marcar.`, 'success');
@@ -1643,6 +2361,7 @@
 
     async function removeMqoVariable(key) {
       if (!isGestao()) return;
+      const oldVars = structuredClone(state.mqoVars);
       const nextVars = state.mqoVars.filter(v => v.key !== key);
       try {
         if (isCloudMode) {
@@ -1651,6 +2370,7 @@
         }
         state.mqoVars = nextVars;
         delete state.simVars[key];
+        recordLocalAudit('configuracoes', 'UPDATE', 'mqo_variaveis', `Variável MQO -${key}`, oldVars, nextVars);
         saveLocalData();
         renderPreditivoTab();
         showToast('Variável removida do MQO.', 'info');
@@ -1663,6 +2383,7 @@
       if (!isGestao()) return;
       const ed = state.editions.find(x => x.id === edId);
       if (!ed) return;
+      const oldCopy = structuredClone(ed);
       const nextMap = { ...(ed.variaveis_mqo || {}), [key]: ed.variaveis_mqo?.[key] ? 0 : 1 };
       try {
         if (isCloudMode) {
@@ -1670,6 +2391,7 @@
           if (error) throw error;
         }
         ed.variaveis_mqo = nextMap;
+        recordLocalAudit('edicoes', 'UPDATE', edId, ed.cardapio, oldCopy, ed);
         saveLocalData();
         renderPreditivoTab();
       } catch (err) {
@@ -1677,10 +2399,7 @@
       }
     }
 
-    function toggleSimVar(key) {
-      state.simVars[key] = state.simVars[key] ? 0 : 1;
-      renderPreditivoTab();
-    }
+    function toggleSimVar(key) { state.simVars[key] = state.simVars[key] ? 0 : 1; renderPreditivoTab(); }
 
     function renderPreditivoTab() {
       const gestao = isGestao();
@@ -1734,14 +2453,13 @@
         document.getElementById('pred-ci-high').textContent = activeRes.nextUpper;
         document.getElementById('pred-friendly-text').textContent = `Com 95% de confiança estatística, prepare a cozinha para ${activeRes.nextLower} a ${activeRes.nextUpper} pessoas.`;
 
-        const metricsHTML = `
+        document.getElementById('pred-metrics-grid').innerHTML = `
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">RMSE</div><div class="text-lg font-extrabold text-[#2F6F4E]">${fmtNum(activeRes.rmse, 2)}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Erro Geral</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.se, 3)}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Graus de Liberdade</div><div class="text-lg font-extrabold text-stone-800">${activeRes.df}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Valor t (95%)</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.tVal, 2)}</div></div>
           ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">R² (Explicação)</div><div class="text-lg font-extrabold text-[#C85A32]">${fmtNum(activeRes.r2 * 100, 1)}%</div></div>` : ''}
         `;
-        document.getElementById('pred-metrics-grid').innerHTML = metricsHTML;
 
         if (state.activeModel === 'mqo') {
           document.getElementById('pred-optimize-container').innerHTML = '';
@@ -1793,7 +2511,6 @@
       if (state.activeModel === 'mqo') {
         const eds = getActiveSeries();
         detailEl.innerHTML = `
-          <!-- Simulador Interativo (Funciona até no Modo Público) -->
           <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -1803,7 +2520,7 @@
                   ${state.mqoVars.map((v, idx) => {
                     const on = !!state.simVars[v.key];
                     return `<button onclick="toggleSimVar('${v.key}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${on ? 'bg-[#2F6F4E] text-white border-[#2F6F4E] shadow-xs' : 'bg-stone-50 text-stone-700 border-stone-300 hover:bg-stone-100'}">
-                      <span>${v.label} (X${idx + 1}):</span>
+                      <span>${escHTML(v.label)} (X${idx + 1}):</span>
                       <span class="px-1.5 py-0.5 rounded bg-black/10">${on ? 'Sim (1)' : 'Não (0)'}</span>
                     </button>`;
                   }).join('')}
@@ -1817,7 +2534,6 @@
             </div>
           </div>
 
-          <!-- Tabela Planilha MQO -->
           <div class="bg-white rounded-2xl border border-stone-200/90 shadow-xs overflow-hidden">
             <div class="p-4 bg-amber-50/80 border-b border-amber-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
@@ -1838,7 +2554,7 @@
                     ${state.mqoVars.map((v, idx) => `
                       <th class="py-3 px-3 text-center">
                         <div class="inline-flex items-center gap-1">
-                          <span>${v.label} (X${idx + 1})</span>
+                          <span>${escHTML(v.label)} (X${idx + 1})</span>
                           ${gestao ? `<button onclick="removeMqoVariable('${v.key}')" title="Remover variável" class="px-1 text-stone-400 hover:text-red-600">×</button>` : ''}
                         </div>
                       </th>
@@ -1909,7 +2625,7 @@
     }
 
     // =========================================================================
-    // 9. ABA 4: FICHA DE ESTOQUE
+    // 9. ABA 4: FICHA DE ESTOQUE — 100% PRESERVADA
     // =========================================================================
     const PILL_STYLES = {
       local: { 'Dispensa': 'bg-sky-100 text-sky-900 border-sky-200', 'Geladeira': 'bg-indigo-100 text-indigo-900 border-indigo-200' },
@@ -1952,9 +2668,12 @@
           const { data: inserted, error } = await sb.from('estoque_itens').insert(payload).select().single();
           if (error) throw error;
           state.inventory.unshift(inserted);
+          recordLocalAudit('estoque_itens', 'INSERT', inserted.id, item, null, inserted);
         } else {
           const newId = state.inventory.length ? Math.max(...state.inventory.map(x => x.id)) + 1 : 1;
-          state.inventory.unshift({ id: newId, ...payload, validade: payload.validade || '' });
+          const rec = { id: newId, ...payload, validade: payload.validade || '' };
+          state.inventory.unshift(rec);
+          recordLocalAudit('estoque_itens', 'INSERT', newId, item, null, rec);
         }
         document.getElementById('stock-form').reset();
         document.getElementById('stk-unid').value = 1;
@@ -1970,6 +2689,7 @@
       if (!isGestao()) return;
       const it = state.inventory.find(x => x.id === id);
       if (!it) return;
+      const oldCopy = structuredClone(it);
       const cleanVal = field === 'unidades' ? Math.max(0, parseInt(val, 10) || 0) : (field === 'validade' ? (val || null) : val);
       try {
         if (isCloudMode) {
@@ -1977,6 +2697,7 @@
           if (error) throw error;
         }
         it[field] = cleanVal === null && !isCloudMode ? '' : cleanVal;
+        recordLocalAudit('estoque_itens', 'UPDATE', id, it.item, oldCopy, it);
         saveLocalData();
         renderEstoqueTab();
       } catch (err) {
@@ -1995,19 +2716,21 @@
       if (!it) return;
       openModal(
         'Remover Item',
-        `<p>Remover <strong>${it.item}</strong> (${it.local}) da ficha de estoque?</p>`,
+        `<p>Remover <strong>${escHTML(it.item)}</strong> (${escHTML(it.local)}) da ficha de estoque? A ação será registrada na Trilha de Auditoria.</p>`,
         `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
          <button onclick="deleteStockItem(${id})" class="px-4 py-2 text-xs font-bold text-white bg-red-600 rounded-xl">Remover</button>`
       );
     }
 
     async function deleteStockItem(id) {
+      const oldIt = state.inventory.find(x => x.id === id);
       try {
         if (isCloudMode) {
           const { error } = await sb.from('estoque_itens').delete().eq('id', id);
           if (error) throw error;
         }
         state.inventory = state.inventory.filter(x => x.id !== id);
+        if (oldIt) recordLocalAudit('estoque_itens', 'DELETE', id, oldIt.item, oldIt, null);
         saveLocalData();
         closeModal();
         renderActiveTab();
@@ -2086,8 +2809,8 @@
             </td>
             <td class="py-2.5 px-3 font-semibold text-stone-900">
               ${gestao
-                ? `<input type="text" value="${it.item.replace(/"/g, '&quot;')}" onchange="updateStockField(${it.id}, 'item', this.value)" class="w-full min-w-[140px] bg-transparent hover:bg-stone-100 focus:bg-white px-2 py-1 rounded-lg" />`
-                : `<span>${it.item}</span>`}
+                ? `<input type="text" value="${escHTML(it.item)}" onchange="updateStockField(${it.id}, 'item', this.value)" class="w-full min-w-[140px] bg-transparent hover:bg-stone-100 focus:bg-white px-2 py-1 rounded-lg" />`
+                : `<span>${escHTML(it.item)}</span>`}
             </td>
             <td class="py-2.5 px-3">
               <div class="flex items-center justify-center gap-1.5">
@@ -2098,8 +2821,8 @@
             </td>
             <td class="py-2.5 px-3">
               ${gestao
-                ? `<input type="text" value="${(it.quantidade || '').replace(/"/g, '&quot;')}" placeholder="—" onchange="updateStockField(${it.id}, 'quantidade', this.value)" class="w-20 px-2 py-1 text-xs bg-transparent hover:bg-stone-100 focus:bg-white rounded-lg" />`
-                : `<span class="text-xs text-stone-600">${it.quantidade || '—'}</span>`}
+                ? `<input type="text" value="${escHTML(it.quantidade || '')}" placeholder="—" onchange="updateStockField(${it.id}, 'quantidade', this.value)" class="w-20 px-2 py-1 text-xs bg-transparent hover:bg-stone-100 focus:bg-white rounded-lg" />`
+                : `<span class="text-xs text-stone-600">${escHTML(it.quantidade || '—')}</span>`}
             </td>
             <td class="py-2.5 px-3">
               <select ${gestao ? '' : 'disabled'} onchange="updateStockField(${it.id}, 'status_uso', this.value)" class="pill-select px-2.5 py-1 text-xs font-bold rounded-full border ${PILL_STYLES.status_uso[it.status_uso] || PILL_STYLES.status_uso.Fechado}">
@@ -2118,6 +2841,420 @@
             ${gestao ? `<td class="py-2.5 px-3 text-center"><button onclick="confirmDeleteStock(${it.id})" class="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>` : ''}
           </tr>`;
       }).join('') : `<tr><td colspan="8" class="py-10 text-center text-stone-400 text-sm">Nenhum item encontrado.</td></tr>`;
+    }
+
+    // =========================================================================
+    // 10. ABA 5: EQUIPAMENTOS & MATRIZ DE CAPEX
+    // =========================================================================
+    const CAPEX_STATUS_STYLES = {
+      'Pendente': 'bg-orange-100 text-[#C85A32] border-orange-200',
+      'Em Orçamento': 'bg-amber-100 text-amber-900 border-amber-300',
+      'Adquirido': 'bg-emerald-100 text-[#2F6F4E] border-emerald-200'
+    };
+
+    function getCapexScore(c) {
+      return (Number(c.frequencia_requisicao) || 0) * (Number(c.impacto) || 1);
+    }
+
+    function getCapexPriorityBadge(c) {
+      if (c.status === 'Adquirido') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Adquirido</span>';
+      const sc = getCapexScore(c);
+      if (sc >= 10) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Crítica</span>';
+      if (sc >= 5) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Alta</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">Média</span>';
+    }
+
+    async function handleAddCapexItem(e) {
+      e.preventDefault();
+      if (!isGestao()) return;
+      if (isCloudMode && !dbFlags.hasCapexTable) {
+        showToast('Execute migracao-fase2.sql no Supabase antes de salvar novos equipamentos.', 'warning');
+        return;
+      }
+      const item = document.getElementById('cpx-item').value.trim();
+      if (!item) return;
+      const payload = {
+        item,
+        categoria: document.getElementById('cpx-cat').value,
+        frequencia_requisicao: Math.max(0, parseInt(document.getElementById('cpx-freq').value, 10) || 1),
+        impacto: Math.min(5, Math.max(1, parseInt(document.getElementById('cpx-imp').value, 10) || 3)),
+        custo_estimado: Math.max(0, parseFloat(document.getElementById('cpx-custo').value) || 0),
+        status: document.getElementById('cpx-status').value,
+        justificativa: document.getElementById('cpx-just').value.trim()
+      };
+      try {
+        if (isCloudMode) {
+          const { data: inserted, error } = await sb.from('equipamentos_capex').insert(payload).select().single();
+          if (error) throw error;
+          state.capex.push(inserted);
+          recordLocalAudit('equipamentos_capex', 'INSERT', inserted.id, item, null, inserted);
+        } else {
+          const newId = state.capex.length ? Math.max(...state.capex.map(x => x.id)) + 1 : 1;
+          const rec = { id: newId, ...payload };
+          state.capex.push(rec);
+          recordLocalAudit('equipamentos_capex', 'INSERT', newId, item, null, rec);
+        }
+        document.getElementById('capex-form').reset();
+        document.getElementById('cpx-freq').value = 1;
+        document.getElementById('cpx-custo').value = 100;
+        saveLocalData();
+        renderActiveTab();
+        showToast(`"${item}" adicionado à Matriz de CAPEX!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar equipamento.', 'error');
+      }
+    }
+
+    async function updateCapexField(id, field, val) {
+      if (!isGestao()) return;
+      if (isCloudMode && !dbFlags.hasCapexTable) {
+        showToast('Execute migracao-fase2.sql no Supabase para salvar alterações em nuvem.', 'warning');
+        return;
+      }
+      const it = state.capex.find(x => x.id === id);
+      if (!it) return;
+      const oldCopy = structuredClone(it);
+      let cleanVal = val;
+      if (field === 'frequencia_requisicao') cleanVal = Math.max(0, parseInt(val, 10) || 0);
+      if (field === 'impacto') cleanVal = Math.min(5, Math.max(1, parseInt(val, 10) || 3));
+      if (field === 'custo_estimado') cleanVal = Math.max(0, parseFloat(val) || 0);
+
+      try {
+        if (isCloudMode) {
+          const { error } = await sb.from('equipamentos_capex').update({ [field]: cleanVal, updated_at: new Date().toISOString() }).eq('id', id);
+          if (error) throw error;
+        }
+        it[field] = cleanVal;
+        recordLocalAudit('equipamentos_capex', 'UPDATE', id, it.item, oldCopy, it);
+        saveLocalData();
+        renderActiveTab();
+      } catch (err) {
+        showToast('Erro ao atualizar equipamento.', 'error');
+      }
+    }
+
+    function bumpCapexFreq(id, delta = 1) {
+      const it = state.capex.find(x => x.id === id);
+      if (!it) return;
+      updateCapexField(id, 'frequencia_requisicao', Math.max(0, (Number(it.frequencia_requisicao) || 0) + delta));
+    }
+
+    function confirmDeleteCapex(id) {
+      const it = state.capex.find(x => x.id === id);
+      if (!it) return;
+      openModal(
+        'Excluir Equipamento',
+        `<p>Remover <strong>${escHTML(it.item)}</strong> da Matriz de CAPEX? A exclusão será registrada na Trilha de Auditoria.</p>`,
+        `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
+         <button onclick="deleteCapexItem(${id})" class="px-4 py-2 text-xs font-bold text-white bg-red-600 rounded-xl">Excluir</button>`
+      );
+    }
+
+    async function deleteCapexItem(id) {
+      if (isCloudMode && !dbFlags.hasCapexTable) {
+        closeModal();
+        showToast('Execute migracao-fase2.sql no Supabase primeiro.', 'warning');
+        return;
+      }
+      const oldIt = state.capex.find(x => x.id === id);
+      try {
+        if (isCloudMode) {
+          const { error } = await sb.from('equipamentos_capex').delete().eq('id', id);
+          if (error) throw error;
+        }
+        state.capex = state.capex.filter(x => x.id !== id);
+        if (oldIt) recordLocalAudit('equipamentos_capex', 'DELETE', id, oldIt.item, oldIt, null);
+        saveLocalData();
+        closeModal();
+        renderActiveTab();
+        showToast('Equipamento removido.', 'warning');
+      } catch (err) {
+        showToast('Erro ao remover equipamento.', 'error');
+      }
+    }
+
+    function renderCapexTab() {
+      const gestao = isGestao();
+      document.getElementById('capex-migration-banner').classList.toggle('hidden', !isCloudMode || dbFlags.hasCapexTable);
+      document.getElementById('capex-add-card').classList.toggle('hidden', !gestao);
+      document.querySelectorAll('#tab-capex .col-gestao').forEach(el => el.classList.toggle('hidden', !gestao));
+
+      const all = state.capex;
+      const pending = all.filter(c => c.status !== 'Adquirido');
+      const acquired = all.filter(c => c.status === 'Adquirido');
+      const budgetPending = pending.reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+      const budgetAcquired = acquired.reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+
+      document.getElementById('capex-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Itens Mapeados</span><i data-lucide="wrench" class="w-4 h-4 text-[#C85A32]"></i></div>
+          <div class="text-2xl font-extrabold text-stone-900">${all.length}</div>
+          <p class="text-[11px] text-stone-400 mt-0.5">${pending.length} pendente(s) · ${acquired.length} adquirido(s)</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Orçamento CAPEX Pendente</span><i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i></div>
+          <div class="text-2xl font-extrabold text-[#C85A32]">${fmtBRL(budgetPending)}</div>
+          <p class="text-[11px] text-stone-400 mt-0.5">Estimativa para zerar todos os gargalos</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Já Investido (Adquiridos)</span><i data-lucide="check-circle-2" class="w-4 h-4 text-[#2F6F4E]"></i></div>
+          <div class="text-2xl font-extrabold text-[#2F6F4E]">${fmtBRL(budgetAcquired)}</div>
+          <p class="text-[11px] text-stone-400 mt-0.5">${all.length ? Math.round((acquired.length / all.length) * 100) : 0}% da lista atendida</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Gargalo #1 Atual</span><i data-lucide="flame" class="w-4 h-4 text-red-600"></i></div>
+          <div class="text-lg font-extrabold text-stone-900 truncate mt-0.5">${pending.length ? escHTML([...pending].sort((a,b) => getCapexScore(b) - getCapexScore(a))[0].item) : 'Tudo resolvido!'}</div>
+          <p class="text-[11px] text-stone-400 mt-0.5">Maior score Frequência × Impacto</p>
+        </div>
+      `;
+
+      // Top 3 Próximas Compras
+      const top3 = [...pending].sort((a, b) => getCapexScore(b) - getCapexScore(a) || a.custo_estimado - b.custo_estimado).slice(0, 3);
+      document.getElementById('capex-top3').innerHTML = top3.length ? top3.map((c, i) => `
+        <div class="p-3 rounded-xl border ${i === 0 ? 'bg-orange-50/70 border-orange-200' : 'bg-stone-50 border-stone-200/80'} flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center ${i === 0 ? 'bg-[#C85A32] text-white' : 'bg-stone-300 text-stone-800'}">${i + 1}</span>
+              <span class="text-sm font-bold text-stone-900 truncate">${escHTML(c.item)}</span>
+            </div>
+            <div class="text-[11px] text-stone-500 mt-0.5">${c.frequencia_requisicao}x pedido · Impacto ${c.impacto}/5 · ${fmtBRL(c.custo_estimado)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white border border-stone-200 text-[#C85A32] shrink-0">Score ${getCapexScore(c)}</span>
+        </div>
+      `).join('') : '<div class="text-xs text-stone-400">Todos os equipamentos já foram adquiridos!</div>';
+
+      // Gráfico Bubble Chart (Matriz de Prioridade)
+      const makeBubbles = (items) => items.map(c => ({
+        x: Number(c.frequencia_requisicao) || 0,
+        y: Number(c.impacto) || 1,
+        r: Math.max(7, Math.min(22, Math.sqrt(Number(c.custo_estimado) || 30) * 1.05)),
+        label: c.item,
+        cost: Number(c.custo_estimado) || 0,
+        score: getCapexScore(c)
+      }));
+
+      const maxFreq = Math.max(4, ...all.map(c => (Number(c.frequencia_requisicao) || 0) + 1));
+      const ctxC = document.getElementById('chart-capex').getContext('2d');
+      if (charts.capex) charts.capex.destroy();
+      charts.capex = new Chart(ctxC, {
+        type: 'bubble',
+        data: {
+          datasets: [
+            { label: 'Pendente', data: makeBubbles(all.filter(c => c.status === 'Pendente')), backgroundColor: 'rgba(200, 90, 50, 0.72)', borderColor: '#C85A32', borderWidth: 1.5 },
+            { label: 'Em Orçamento', data: makeBubbles(all.filter(c => c.status === 'Em Orçamento')), backgroundColor: 'rgba(217, 119, 6, 0.72)', borderColor: '#D97706', borderWidth: 1.5 },
+            { label: 'Adquirido', data: makeBubbles(all.filter(c => c.status === 'Adquirido')), backgroundColor: 'rgba(47, 111, 78, 0.70)', borderColor: '#2F6F4E', borderWidth: 1.5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.raw.label} — ${c.raw.x}x pedido · Impacto ${c.raw.y}/5 · ${fmtBRL(c.raw.cost)} (Score ${c.raw.score})`
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, max: maxFreq, ticks: { stepSize: 1 }, title: { display: true, text: 'Frequência de Requisição (vezes citado como gargalo)' }, grid: { color: '#F5F5F4' } },
+            y: { min: 0.5, max: 5.6, ticks: { stepSize: 1 }, title: { display: true, text: 'Impacto Operacional (1 a 5)' }, grid: { color: '#F5F5F4' } }
+          }
+        }
+      });
+
+      // Chips de filtro de status
+      document.getElementById('capex-status-chips').innerHTML = ['Todos', 'Pendente', 'Em Orçamento', 'Adquirido'].map(st => `
+        <button onclick="state.capexFilterStatus='${st}'; renderCapexTab();" class="px-3 py-1 rounded-full font-semibold transition-colors ${state.capexFilterStatus === st ? 'bg-stone-900 text-white' : 'bg-white border border-stone-300 text-stone-600 hover:bg-stone-100'}">${st}</button>
+      `).join('');
+
+      const q = (document.getElementById('capex-search')?.value || '').toLowerCase().trim();
+      const sorted = [...all]
+        .filter(c => (state.capexFilterStatus === 'Todos' || c.status === state.capexFilterStatus) && (!q || c.item.toLowerCase().includes(q) || (c.justificativa || '').toLowerCase().includes(q)))
+        .sort((a, b) => {
+          const aDone = a.status === 'Adquirido' ? 1 : 0;
+          const bDone = b.status === 'Adquirido' ? 1 : 0;
+          if (aDone !== bDone) return aDone - bDone;
+          return getCapexScore(b) - getCapexScore(a);
+        });
+
+      document.getElementById('capex-table-body').innerHTML = sorted.length ? sorted.map(c => `
+        <tr class="hover:bg-stone-50/70 transition-colors ${c.status === 'Adquirido' ? 'opacity-70' : ''}">
+          <td class="py-3 px-3 text-center whitespace-nowrap">${getCapexPriorityBadge(c)}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-stone-900">${escHTML(c.item)}</div>
+            <div class="text-xs text-stone-500 max-w-md">${escHTML(c.justificativa || '—')}</div>
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700">${escHTML(c.categoria)}</span>
+          </td>
+          <td class="py-3 px-3 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5">
+              <span class="font-extrabold text-stone-900">${c.frequencia_requisicao}x</span>
+              ${gestao ? `<button onclick="bumpCapexFreq(${c.id}, 1)" title="Registrar mais 1 ocorrência deste gargalo" class="px-2 py-0.5 text-[11px] font-bold rounded-lg bg-orange-100 hover:bg-orange-200 text-[#C85A32] transition-colors">+1 Gargalo</button>` : ''}
+            </div>
+          </td>
+          <td class="py-3 px-3 text-center">
+            ${gestao
+              ? `<select onchange="updateCapexField(${c.id}, 'impacto', this.value)" class="px-2 py-1 text-xs font-bold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${[5,4,3,2,1].map(n => `<option value="${n}" ${Number(c.impacto) === n ? 'selected' : ''}>${n}/5</option>`).join('')}
+                </select>`
+              : `<span class="font-bold text-stone-700">${c.impacto}/5</span>`}
+          </td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            ${gestao
+              ? `<input type="number" min="0" step="5" value="${Number(c.custo_estimado || 0).toFixed(0)}" onchange="updateCapexField(${c.id}, 'custo_estimado', this.value)" class="w-20 px-2 py-1 text-right text-xs font-bold bg-stone-50 border border-stone-300 rounded-lg" />`
+              : `<span class="font-semibold text-stone-800">${fmtBRL(c.custo_estimado)}</span>`}
+          </td>
+          <td class="py-3 px-3 text-center">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-stone-100 text-stone-900">${getCapexScore(c)}</span>
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <select ${gestao ? '' : 'disabled'} onchange="updateCapexField(${c.id}, 'status', this.value)" class="pill-select px-2.5 py-1 text-xs font-bold rounded-full border ${CAPEX_STATUS_STYLES[c.status] || CAPEX_STATUS_STYLES.Pendente}">
+              ${['Pendente', 'Em Orçamento', 'Adquirido'].map(o => `<option value="${o}" ${c.status === o ? 'selected' : ''}>${o}</option>`).join('')}
+            </select>
+          </td>
+          ${gestao ? `<td class="py-3 px-3 text-center"><button onclick="confirmDeleteCapex(${c.id})" class="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>` : ''}
+        </tr>
+      `).join('') : `<tr><td colspan="9" class="py-10 text-center text-stone-400 text-sm">Nenhum equipamento encontrado.</td></tr>`;
+    }
+
+    // =========================================================================
+    // 11. ABA 6: TRILHA DE AUDITORIA (AUDIT TRAIL)
+    // =========================================================================
+    const TABLE_LABELS = {
+      edicoes: 'Controle Global',
+      estoque_itens: 'Ficha de Estoque',
+      equipamentos_capex: 'Equipamentos & CAPEX',
+      configuracoes: 'Configurações'
+    };
+
+    const ACTION_BADGES = {
+      INSERT: { label: 'Criado', cls: 'bg-emerald-100 text-[#2F6F4E]' },
+      UPDATE: { label: 'Editado', cls: 'bg-blue-100 text-blue-800' },
+      DELETE: { label: 'Excluído', cls: 'bg-red-100 text-red-700' }
+    };
+
+    function formatAuditVal(v) {
+      if (v === null || v === undefined || v === '') return '<span class="text-stone-400 italic">vazio</span>';
+      if (typeof v === 'object') return `<code class="text-[11px] bg-stone-100 px-1.5 py-0.5 rounded">${escHTML(JSON.stringify(v))}</code>`;
+      return escHTML(String(v));
+    }
+
+    function openAuditDiffModal(logId) {
+      const log = state.auditLogs.find(l => l.id === logId);
+      if (!log) return;
+
+      const oldObj = log.dados_anteriores || {};
+      const newObj = log.dados_novos || {};
+      const ignoreKeys = new Set(['updated_at', 'created_at']);
+
+      let bodyHTML = `
+        <div class="flex flex-wrap gap-2 text-xs mb-3">
+          <span class="px-2.5 py-1 rounded-lg bg-stone-100 font-semibold">Módulo: ${TABLE_LABELS[log.tabela] || log.tabela}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-stone-100 font-semibold">Data: ${fmtDateTimeBR(log.created_at)}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-stone-100 font-semibold">Usuário: ${escHTML(log.usuario_email)}</span>
+        </div>
+      `;
+
+      if (log.acao === 'UPDATE') {
+        const keys = Array.from(new Set([...Object.keys(oldObj), ...Object.keys(newObj)])).filter(k => !ignoreKeys.has(k));
+        const diffs = keys.filter(k => JSON.stringify(oldObj[k]) !== JSON.stringify(newObj[k]));
+        bodyHTML += diffs.length ? `
+          <div class="border border-stone-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-500">
+                  <th class="py-2 px-3">Campo Alterado</th>
+                  <th class="py-2 px-3">Antes</th>
+                  <th class="py-2 px-3">Depois</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                ${diffs.map(k => `
+                  <tr>
+                    <td class="py-2 px-3 font-bold text-stone-800">${escHTML(k)}</td>
+                    <td class="py-2 px-3 bg-red-50/40 text-red-900 break-all">${formatAuditVal(oldObj[k])}</td>
+                    <td class="py-2 px-3 bg-emerald-50/40 text-emerald-900 break-all">${formatAuditVal(newObj[k])}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>` : '<p class="text-xs text-stone-500">Nenhuma diferença de campo detectada.</p>';
+      } else {
+        const target = log.acao === 'DELETE' ? oldObj : newObj;
+        const keys = Object.keys(target).filter(k => !ignoreKeys.has(k));
+        bodyHTML += `
+          <div class="text-xs font-bold mb-2 ${log.acao === 'DELETE' ? 'text-red-700' : 'text-[#2F6F4E]'}">
+            ${log.acao === 'DELETE' ? 'Snapshot completo do registro antes de ser excluído:' : 'Dados do novo registro inserido:'}
+          </div>
+          <div class="border border-stone-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <tbody class="divide-y divide-stone-100">
+                ${keys.map(k => `
+                  <tr>
+                    <td class="py-1.5 px-3 font-bold text-stone-700 bg-stone-50 w-40">${escHTML(k)}</td>
+                    <td class="py-1.5 px-3 text-stone-800 break-all">${formatAuditVal(target[k])}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+
+      openModal(
+        `Detalhes da Auditoria — ${ACTION_BADGES[log.acao]?.label || log.acao}`,
+        bodyHTML,
+        `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
+      );
+    }
+
+    function renderAuditoriaTab() {
+      document.getElementById('audit-migration-banner').classList.toggle('hidden', !isCloudMode || dbFlags.hasAuditTable);
+
+      const all = state.auditLogs;
+      const nIns = all.filter(l => l.acao === 'INSERT').length;
+      const nUpd = all.filter(l => l.acao === 'UPDATE').length;
+      const nDel = all.filter(l => l.acao === 'DELETE').length;
+
+      document.getElementById('audit-kpis').innerHTML = `
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Total de Eventos</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${all.length}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Inclusões (INSERT)</span><div class="text-2xl font-extrabold text-[#2F6F4E] mt-0.5">${nIns}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Edições (UPDATE)</span><div class="text-2xl font-extrabold text-blue-700 mt-0.5">${nUpd}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-xs"><span class="text-xs font-semibold text-stone-500">Exclusões (DELETE)</span><div class="text-2xl font-extrabold text-red-600 mt-0.5">${nDel}</div></div>
+      `;
+
+      const fTab = document.getElementById('audit-filter-table')?.value || 'Todas';
+      const fAct = document.getElementById('audit-filter-action')?.value || 'Todas';
+      const q = (document.getElementById('audit-search')?.value || '').toLowerCase().trim();
+
+      const filtered = all.filter(l => {
+        if (fTab !== 'Todas' && l.tabela !== fTab) return false;
+        if (fAct !== 'Todas' && l.acao !== fAct) return false;
+        if (q && !(l.resumo || '').toLowerCase().includes(q) && !(l.usuario_email || '').toLowerCase().includes(q) && !(l.tabela || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('audit-table-body').innerHTML = filtered.length ? filtered.map(l => {
+        const b = ACTION_BADGES[l.acao] || { label: l.acao, cls: 'bg-stone-100 text-stone-700' };
+        return `
+          <tr class="hover:bg-stone-50/70 transition-colors">
+            <td class="py-3 px-4 text-xs font-semibold text-stone-700 whitespace-nowrap">${fmtDateTimeBR(l.created_at)}</td>
+            <td class="py-3 px-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${b.cls}">${b.label}</span></td>
+            <td class="py-3 px-3 text-xs font-semibold text-stone-700 whitespace-nowrap">${TABLE_LABELS[l.tabela] || escHTML(l.tabela)}</td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-stone-900 truncate max-w-xs" title="${escHTML(l.resumo)}">${escHTML(l.resumo || '—')}</div>
+              <div class="text-[11px] text-stone-400">ID #${escHTML(l.registro_id || '?')}</div>
+            </td>
+            <td class="py-3 px-3 text-xs text-stone-600 whitespace-nowrap">${escHTML(l.usuario_email || 'sistema')}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <button onclick="openAuditDiffModal(${l.id})" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-800 transition-colors">
+                <i data-lucide="diff" class="w-3.5 h-3.5"></i> Ver Detalhes
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="6" class="py-10 text-center text-stone-400 text-sm">Nenhum evento registrado ainda. Faça qualquer inclusão, edição ou exclusão no Modo Gestão para vê-la aparecer aqui automaticamente.</td></tr>`;
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
