@@ -79,14 +79,72 @@
       opacity: 0.95;
     }
 
-    /* Impressão / Geração de Relatório PDF em 1 Clique */
+    /* Impressão / Geração de Relatório PDF Executivo Multi-Página (Estilo Diagramado A4) */
     #print-report-root { display: none; }
+    .pdf-page {
+      width: 210mm;
+      min-height: 296mm;
+      padding: 13mm 14mm 16mm 14mm;
+      background: #FFFFFF;
+      color: #1C1917;
+      box-sizing: border-box;
+      position: relative;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .pdf-page-cover {
+      padding: 0;
+      background: #FAF8F5;
+    }
+    .pdf-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    #pdf-preview-overlay .pdf-page {
+      margin: 0 auto 24px auto;
+      box-shadow: 0 12px 35px rgba(28, 25, 23, 0.16);
+      border-radius: 6px;
+      overflow: hidden;
+    }
     @media print {
-      @page { size: A4; margin: 11mm; }
-      body { background: #FFFFFF !important; color: #1C1917 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      header, main, footer, #toast-container, #modal-overlay, #exp-fullscreen-overlay { display: none !important; }
-      #print-report-root { display: block !important; font-family: 'Inter', sans-serif; }
-      .pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+      @page { size: A4 portrait; margin: 0; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        color: #1C1917 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header, main, footer, #toast-container, #modal-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
+        display: none !important;
+      }
+      #print-report-root {
+        display: block !important;
+        width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .pdf-page {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        max-height: 297mm !important;
+        overflow: hidden !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+      }
+      .pdf-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
     }
   </style>
 </head>
@@ -1109,7 +1167,7 @@
               <p class="text-xs text-stone-500">Siga as etapas do diagrama Bizagi da Cozinha Solidária na ordem para não esquecer nenhum gargalo.</p>
             </div>
             <div class="flex items-center gap-3">
-              <span id="bpmn-progress-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-[#2F6F4E] border border-emerald-200">0 / 16 etapas</span>
+              <span id="bpmn-progress-pill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-[#2F6F4E] border border-emerald-200">0 / 19 etapas</span>
               <button onclick="resetBpmnChecklist()" class="px-3 py-1.5 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl">Reiniciar Checklist</button>
             </div>
           </div>
@@ -1248,6 +1306,28 @@
       <button onclick="undoLastPlate()" class="flex-1 py-3 text-xs font-bold text-stone-700 bg-stone-200 rounded-xl">Desfazer (-1)</button>
       <button onclick="markAnnouncementNow()" class="flex-1 py-3 text-xs font-bold text-amber-900 bg-amber-200 rounded-xl">📢 Marcar Divulgação</button>
     </div>
+  </div>
+
+  <!-- OVERLAY DE PRÉ-VISUALIZAÇÃO DO RELATÓRIO EXECUTIVO (A4 MULTI-PÁGINA) -->
+  <div id="pdf-preview-overlay" class="fixed inset-0 z-50 hidden bg-stone-900/85 backdrop-blur-xs flex flex-col">
+    <div class="bg-white border-b border-stone-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#C85A32] text-white flex items-center justify-center">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-sm font-extrabold text-stone-900" id="pdf-preview-title">Pré-visualização do Relatório Executivo</div>
+          <div class="text-[11px] text-stone-500">Formato A4 diagramado · Na janela de impressão, escolha "Salvar como PDF" com "Gráficos de plano de fundo" ativado.</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="closePdfPreview()" class="px-3.5 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>
+        <button onclick="triggerPrintFromPreview()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i> Salvar / Imprimir PDF
+        </button>
+      </div>
+    </div>
+    <div id="pdf-preview-pages" class="flex-1 overflow-y-auto p-4 sm:p-8"></div>
   </div>
 
   <!-- CONTAINER EXCLUSIVO PARA IMPRESSÃO / RELATÓRIO PDF DIAGRAMADO -->
@@ -4564,12 +4644,12 @@
       },
       {
         id: 'coc', name: '3. COCÇÃO (Meta: 180 min)', color: 'border-orange-300 bg-orange-50/50', badge: 'bg-orange-100 text-[#C85A32]',
-        hasGateway: true,
         tasks: [
           { id: 'coc_wait', label: 'Aguardar momento definido para a cocção', note: 'Iniciar o cronômetro acima ao começar!' },
           { id: 'coc_ret', label: 'Retirar os insumos e equipamentos da Copa', note: 'Conferir facas, tábuas e panelas disponíveis' },
           { id: 'coc_mise', label: 'Montar o mise en place', note: 'Dividir corte de vegetais e higienização entre a equipe' },
-          { id: 'coc_start', label: 'Iniciar a cocção', note: '🔥 Dica de eficiência: iniciar ARROZ e FEIJÃO primeiro (absorção de tempo) + preparar PTS veg em paralelo' }
+          { id: 'coc_start', label: 'Iniciar a cocção', note: '🔥 Dica de eficiência: iniciar ARROZ e FEIJÃO primeiro (absorção de tempo) + preparar PTS veg em paralelo' },
+          { id: 'coc_pos', label: 'Posicionar as comidas feitas para a expedição', note: 'Organizar travessas, utensílios de servir e identificar claramente a opção vegetariana (PTS)' }
         ]
       },
       {
@@ -4596,7 +4676,6 @@
       timerStartMs: null,
       timerAccumSec: 0,
       bpmnChecked: {},
-      salaEspelhosLimpa: null, // true ('sim') | false ('nao') | null
       expAnnouncementIso: null,
       expEvents: [] // [{ ts: ISOString, tipo: 'padrao' | 'veg' }]
     };
@@ -4699,15 +4778,8 @@
       renderBpmnChecklist();
     }
 
-    function setSalaEspelhosDecision(val) {
-      opSession.salaEspelhosLimpa = val;
-      saveOpSession();
-      renderBpmnChecklist();
-    }
-
     function resetBpmnChecklist() {
       opSession.bpmnChecked = {};
-      opSession.salaEspelhosLimpa = null;
       saveOpSession();
       renderBpmnChecklist();
       showToast('Checklist BPMN reiniciado para a nova edição.', 'info');
@@ -4716,59 +4788,32 @@
     function renderBpmnChecklist() {
       const container = document.getElementById('bpmn-lanes-container');
       if (!container) return;
-      const totalTasks = BPMN_LANES.reduce((s, l) => s + l.tasks.length + (l.hasGateway ? 1 : 0), 0);
-      const doneCount = Object.values(opSession.bpmnChecked).filter(Boolean).length;
+      const validIds = new Set(BPMN_LANES.flatMap(l => l.tasks.map(t => t.id)));
+      const totalTasks = validIds.size;
+      const doneCount = Object.entries(opSession.bpmnChecked).filter(([k, v]) => v && validIds.has(k)).length;
       document.getElementById('bpmn-progress-pill').textContent = `${doneCount} / ${totalTasks} etapas`;
 
-      container.innerHTML = BPMN_LANES.map(lane => {
-        const gwHtml = lane.hasGateway ? `
-          <div class="mt-2.5 p-3 rounded-xl bg-white border-2 border-dashed border-amber-300 space-y-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-                <span class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950">◇ DECISÃO BPMN</span>
-                <span>Sala de Espelhos foi limpa?</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="setSalaEspelhosDecision(true)" class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${opSession.salaEspelhosLimpa === true ? 'bg-[#2F6F4E] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">Sim</button>
-                <button onclick="setSalaEspelhosDecision(false)" class="px-3 py-1 rounded-lg text-xs font-bold transition-all ${opSession.salaEspelhosLimpa === false ? 'bg-[#C85A32] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}">Não</button>
-              </div>
-            </div>
-            ${opSession.salaEspelhosLimpa !== null ? `
-              <label class="flex items-start gap-2.5 p-2 rounded-lg bg-stone-50 cursor-pointer">
-                <input type="checkbox" ${opSession.bpmnChecked['coc_gw_action'] ? 'checked' : ''} onchange="toggleBpmnTask('coc_gw_action')" class="mt-0.5 w-4 h-4 rounded accent-[#2F6F4E]" />
-                <div>
-                  <div class="text-xs font-bold text-stone-900 ${opSession.bpmnChecked['coc_gw_action'] ? 'line-through opacity-60' : ''}">
-                    ${opSession.salaEspelhosLimpa ? 'Sim → Descer comidas para Sala de Espelhos' : 'Não → Posicionar as comidas feitas (no local da cocção)'}
+      container.innerHTML = BPMN_LANES.map(lane => `
+        <div class="rounded-2xl border ${lane.color} p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider ${lane.badge}">${lane.name}</span>
+          </div>
+          <div class="space-y-1.5">
+            ${lane.tasks.map(t => {
+              const checked = !!opSession.bpmnChecked[t.id];
+              return `
+                <label class="flex items-start gap-3 p-2.5 rounded-xl bg-white/90 hover:bg-white border border-stone-200/70 cursor-pointer transition-colors">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBpmnTask('${t.id}')" class="mt-0.5 w-4 h-4 rounded accent-[#2F6F4E] shrink-0" />
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-stone-900 ${checked ? 'line-through opacity-55' : ''}">${t.label}</div>
+                    <div class="text-[11px] text-stone-500">${t.note}</div>
                   </div>
-                </div>
-              </label>
-            ` : '<p class="text-[11px] text-stone-500">Selecione <strong>Sim</strong> ou <strong>Não</strong> para liberar o ramo correspondente do fluxo.</p>'}
+                </label>
+              `;
+            }).join('')}
           </div>
-        ` : '';
-
-        return `
-          <div class="rounded-2xl border ${lane.color} p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider ${lane.badge}">${lane.name}</span>
-            </div>
-            <div class="space-y-1.5">
-              ${lane.tasks.map(t => {
-                const checked = !!opSession.bpmnChecked[t.id];
-                return `
-                  <label class="flex items-start gap-3 p-2.5 rounded-xl bg-white/90 hover:bg-white border border-stone-200/70 cursor-pointer transition-colors">
-                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBpmnTask('${t.id}')" class="mt-0.5 w-4 h-4 rounded accent-[#2F6F4E] shrink-0" />
-                    <div class="min-w-0">
-                      <div class="text-sm font-bold text-stone-900 ${checked ? 'line-through opacity-55' : ''}">${t.label}</div>
-                      <div class="text-[11px] text-stone-500">${t.note}</div>
-                    </div>
-                  </label>
-                `;
-              }).join('')}
-            </div>
-            ${gwHtml}
-          </div>
-        `;
-      }).join('');
+        </div>
+      `).join('');
     }
 
     function sendTimerToGlobal() {
@@ -4984,18 +5029,24 @@
     }
 
     // =========================================================================
-    // 14. GERADOR DE RELATÓRIO DA EDIÇÃO EM PDF DIAGRAMADO (1 CLIQUE)
+    // 14. GERADOR DE RELATÓRIO EXECUTIVO DA EDIÇÃO EM PDF (5 PÁGINAS DIAGRAMADAS)
     // =========================================================================
     function getDefaultNarrative(ed, edNumber) {
       const dem = getDemanda(ed);
       const mins = Number(ed.tempo_operacao_min) || 180;
       const diffMin = 180 - mins;
       const hasCost = ed.custo_total !== null && Number(ed.custo_total) > 0;
+      const allEds = state.editions.filter(e => getDemanda(e) > 0);
+      const avgDem = allEds.length ? allEds.reduce((s, e) => s + getDemanda(e), 0) / allEds.length : dem;
+      const demDeltaPct = avgDem > 0 ? ((dem - avgDem) / avgDem) * 100 : 0;
+      const pratosPorVol = ed.equipe > 0 ? dem / ed.equipe : 0;
+
       return {
         responsavel: ed.dados_operacao?.responsavel || 'Gestão Cozinha Solidária — AMORCRUSP',
-        mise: ed.dados_operacao?.mise_en_place || `A Edição #${edNumber} contou com uma equipe de ${ed.equipe} voluntários no preparo de "${ed.cardapio}". A operação teve duração total registrada de ${mins} minutos (${diffMin >= 0 ? `${diffMin} min mais rápido que o tempo padrão de 180 min` : `${Math.abs(diffMin)} min acima do padrão de 180 min`}).`,
-        expedicao: ed.dados_operacao?.expedicao_notas || `Foram atendidas ${ed.externos} pessoas externas, totalizando ${dem} refeições servidas (incluindo a equipe). ${ed.pico_demanda ? `O pico de demanda registrado foi de ${ed.pico_demanda} pessoas${ed.horario_pico ? ' às ' + ed.horario_pico : ''}.` : ''} ${ed.publico_veg ? `Foram servidas ${ed.publico_veg} porções vegetarianas.` : ''}`,
-        gargalos: ed.dados_operacao?.gargalos_notas || `${hasCost ? `O desembolso financeiro total foi de ${fmtBRL(ed.custo_total)} (${fmtBRL(getCustoUnit(ed))}/pessoa). ` : ''}Recomenda-se manter a priorização dos itens no topo da Matriz de CAPEX para ampliar a redundância de equipamentos e sustentar a eficiência da equipe.`
+        mise: ed.dados_operacao?.mise_en_place || `A Edição #${edNumber} mobilizou ${ed.equipe} voluntários no preparo de "${ed.cardapio}" (${ed.local || 'Bloco G'}). A operação registrou duração total de ${mins} minutos — ${diffMin >= 0 ? `${diffMin} minutos mais rápida que o tempo padrão de 180 min (variação favorável)` : `${Math.abs(diffMin)} minutos acima do padrão de 180 min (variação desfavorável)`} — atingindo produtividade operacional de ${fmtNum(pratosPorVol, 1)} refeições por voluntário.`,
+        expedicao: ed.dados_operacao?.expedicao_notas || `Foram atendidas ${ed.externos} pessoas externas e ${ed.equipe} integrantes da equipe, totalizando ${dem} refeições servidas (${demDeltaPct >= 0 ? '+' : ''}${fmtNum(demDeltaPct, 1)}% frente à média histórica de ${fmtNum(avgDem, 1)} pessoas). ${ed.pico_demanda ? `O pico de fluxo concentrou ${ed.pico_demanda} atendimentos na janela de 10 minutos${ed.horario_pico ? ' por volta das ' + ed.horario_pico : ''}.` : 'Recomenda-se utilizar o Contador de Expedição na próxima edição para registrar o histograma e o horário de pico.'} ${ed.publico_veg ? `Foram distribuídas ${ed.publico_veg} porções vegetarianas (${fmtNum((ed.publico_veg / Math.max(1, ed.externos)) * 100, 1)}% dos externos).` : ''}`,
+        gargalos: ed.dados_operacao?.gargalos_notas || `${hasCost ? `O desembolso em caixa totalizou ${fmtBRL(ed.custo_total)} (${fmtBRL(getCustoUnit(ed))}/pessoa). ` : 'O desembolso financeiro desta edição ainda aguarda conciliação dos cupons fiscais, utilizando-se a curva histórica de custos como referência provisória. '}Para sustentar a escala sem perda de ritmo no mise en place, recomenda-se priorizar os investimentos de CAPEX no topo do ranking (como afiação/esmeril e ampliação de panelas) e manter o descongelamento de proteínas em D-1.`,
+        conclusao: ed.dados_operacao?.conclusao_notas || `A Edição #${edNumber} reforça o papel da Cozinha Solidária da AMORCRUSP como instrumento de segurança alimentar e autogestão estudantil no CRUSP. A combinação entre controle de custos, modelagem estatística de demanda e memória operacional padronizada (BPMN e Fichas Técnicas) garante continuidade e prestação de contas transparente para as próximas gestões.`
       };
     }
 
@@ -5009,8 +5060,12 @@
       const gestao = isGestao();
 
       openModal(
-        'Gerador de Relatório da Edição (PDF Diagramado)',
+        'Relatório Executivo da Edição — PDF Diagramado',
         `<div class="space-y-3">
+          <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 text-xs text-stone-700">
+            <strong>Modelo Editorial Completo (5 páginas A4):</strong> inclui Capa Institucional, Análise Operacional e Fluxo, Curva de Custos (Fixo vs. Variável), SROI Completo (Edição + Histórico), Diagnósticos Econométricos (MQO/SES/Holt, p-valores e cenários com Proporção Áurea), Matriz CAPEX e Radar de Estoque Crítico.
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1">Selecionar Edição</label>
@@ -5025,7 +5080,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-stone-700 mb-1">1. Mise en Place e Cocção</label>
+            <label class="block text-xs font-bold text-stone-700 mb-1">1. Mise en Place, Logística e Cocção</label>
             <textarea id="pdf-mise" rows="3" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.mise)}</textarea>
           </div>
           <div>
@@ -5036,12 +5091,18 @@
             <label class="block text-xs font-bold text-stone-700 mb-1">3. Diagnóstico de Gargalos e Recomendações</label>
             <textarea id="pdf-garg" rows="2" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.gargalos)}</textarea>
           </div>
-          <p class="text-[11px] text-stone-500">Ao clicar em <strong>Gerar PDF</strong>, escolha <em>"Salvar como PDF"</em> na janela de impressão e mantenha <em>"Gráficos de plano de fundo"</em> ativado para preservar as cores da AMORCRUSP.</p>
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1">4. Conclusão Executiva & Encerramento</label>
+            <textarea id="pdf-conc" rows="2" class="w-full px-3 py-2 text-xs bg-stone-50 border border-stone-300 rounded-xl">${escHTML(narr.conclusao)}</textarea>
+          </div>
+          <p class="text-[11px] text-stone-500"><strong>Dica para PDF perfeito:</strong> na janela de impressão, escolha <em>"Salvar como PDF"</em>, tamanho <em>A4</em>, margens <em>Nenhum</em> (já incluímos margens editoriais) e ative <em>"Gráficos de plano de fundo"</em>.</p>
         </div>`,
-        `${gestao ? `<button onclick="saveReportNotes(${ed.id})" class="px-4 py-2 text-xs font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl">Salvar Notas</button>` : ''}
-         <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Fechar</button>
+        `${gestao ? `<button onclick="saveReportNotes(${ed.id})" class="px-3.5 py-2 text-xs font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl">Salvar Notas</button>` : ''}
+         <button onclick="previewEditionPDF(${ed.id})" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-stone-800 bg-stone-100 hover:bg-stone-200 rounded-xl">
+           <i data-lucide="eye" class="w-3.5 h-3.5"></i> Pré-visualizar
+         </button>
          <button onclick="generateEditionPDF(${ed.id})" class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm">
-           <i data-lucide="printer" class="w-4 h-4"></i> Gerar PDF (1 Clique)
+           <i data-lucide="printer" class="w-4 h-4"></i> Gerar PDF Completo
          </button>`
       );
     }
@@ -5055,7 +5116,8 @@
         responsavel: document.getElementById('pdf-resp').value.trim(),
         mise_en_place: document.getElementById('pdf-mise').value.trim(),
         expedicao_notas: document.getElementById('pdf-exp').value.trim(),
-        gargalos_notas: document.getElementById('pdf-garg').value.trim()
+        gargalos_notas: document.getElementById('pdf-garg').value.trim(),
+        conclusao_notas: document.getElementById('pdf-conc').value.trim()
       };
       try {
         if (isCloudMode && dbFlags.hasPhase3EditionCols) {
@@ -5069,167 +5131,858 @@
       }
     }
 
-    function generateEditionPDF(editionId) {
+    // --- GERADORES DE GRÁFICOS VETORIAIS SVG PARA O PDF (NITIDEZ DE IMPRESSÃO) ---
+    function buildPdfDemandCostSvg(eds, highlightId) {
+      const W = 680, H = 185, padL = 36, padR = 40, padT = 18, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!eds.length) return '';
+      const maxDem = Math.max(10, ...eds.map(e => getDemanda(e))) * 1.15;
+      const unitCosts = eds.map(e => (e.custo_total !== null && Number(e.custo_total) > 0) ? getCustoUnit(e) : null);
+      const maxCost = Math.max(10, ...unitCosts.filter(v => v !== null)) * 1.15;
+      const avgDem = eds.reduce((s, e) => s + getDemanda(e), 0) / eds.length;
+      const step = plotW / eds.length;
+      const barW = Math.max(10, Math.min(28, step * 0.56));
+
+      const yDem = v => padT + plotH - (v / maxDem) * plotH;
+      const yCost = v => padT + plotH - (v / maxCost) * plotH;
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const val = Math.round((maxDem / 4) * i);
+        const y = yDem(val);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E7E5E4" stroke-width="0.8" />`;
+        grid += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#78716C">${val}</text>`;
+      }
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxCost / 4) * i;
+        const y = yCost(val);
+        grid += `<text x="${W - padR + 5}" y="${y + 3}" text-anchor="start" font-size="8.5" fill="#2F6F4E">R$${Math.round(val)}</text>`;
+      }
+
+      const avgY = yDem(avgDem);
+      const avgLine = `<line x1="${padL}" y1="${avgY}" x2="${W - padR}" y2="${avgY}" stroke="#A8A29E" stroke-dasharray="4,3" stroke-width="1.1" />
+        <text x="${W - padR - 2}" y="${avgY - 4}" text-anchor="end" font-size="8" font-weight="700" fill="#78716C">Média: ${fmtNum(avgDem, 1)}</text>`;
+
+      let bars = '', labels = '', costPts = [];
+      eds.forEach((e, idx) => {
+        const cx = padL + step * idx + step / 2;
+        const d = getDemanda(e);
+        const y = yDem(d);
+        const h = Math.max(2, padT + plotH - y);
+        const isCur = e.id === highlightId;
+        bars += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${h}" rx="3.5" fill="${isCur ? '#C85A32' : '#E7B49F'}" stroke="${isCur ? '#9E4222' : 'none'}" stroke-width="1" />`;
+        bars += `<text x="${cx}" y="${y - 4}" text-anchor="middle" font-size="8" font-weight="${isCur ? '800' : '600'}" fill="${isCur ? '#C85A32' : '#57534E'}">${d}</text>`;
+        labels += `<text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="8" font-weight="${isCur ? '800' : '500'}" fill="${isCur ? '#C85A32' : '#78716C'}">${fmtDateShort(e.data)}</text>`;
+        if (unitCosts[idx] !== null) costPts.push({ x: cx, y: yCost(unitCosts[idx]), v: unitCosts[idx] });
+      });
+
+      const costPath = costPts.length > 1
+        ? `<polyline fill="none" stroke="#2F6F4E" stroke-width="2" points="${costPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" />`
+        : '';
+      const costDots = costPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#2F6F4E" stroke="#FFFFFF" stroke-width="1" />`).join('');
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px;">
+          ${grid}${avgLine}${bars}${costPath}${costDots}${labels}
+          <g transform="translate(${padL}, ${H - 5})">
+            <rect x="0" y="-7" width="8" height="7" rx="1.5" fill="#C85A32" /><text x="12" y="0" font-size="8" fill="#57534E">Edição Analisada</text>
+            <rect x="105" y="-7" width="8" height="7" rx="1.5" fill="#E7B49F" /><text x="117" y="0" font-size="8" fill="#57534E">Demais Edições (Pessoas)</text>
+            <line x1="250" y1="-3.5" x2="264" y2="-3.5" stroke="#2F6F4E" stroke-width="2" /><circle cx="257" cy="-3.5" r="2.5" fill="#2F6F4E" /><text x="270" y="0" font-size="8" fill="#2F6F4E">Custo/Pessoa (R$)</text>
+          </g>
+        </svg>`;
+    }
+
+    function buildPdfCostDilutionSvg(reg, highlightEd) {
+      const W = 330, H = 160, padL = 34, padR = 14, padT = 14, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxQ = 58, minQ = 10;
+      const maxU = Math.max(22, ...reg.pts.map(p => p.unit), reg.cf / 12 + reg.cvu) * 1.1;
+      const xPos = q => padL + ((Math.min(maxQ, Math.max(minQ, q)) - minQ) / (maxQ - minQ)) * plotW;
+      const yPos = u => padT + plotH - (Math.min(maxU, Math.max(0, u)) / maxU) * plotH;
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const u = (maxU / 4) * i;
+        const y = yPos(u);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E7E5E4" stroke-width="0.7" />`;
+        grid += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="7.5" fill="#78716C">R$${Math.round(u)}</text>`;
+      }
+      [15, 25, 35, 45, 55].forEach(q => {
+        const x = xPos(q);
+        grid += `<text x="${x}" y="${H - 13}" text-anchor="middle" font-size="7.5" fill="#78716C">${q}p</text>`;
+      });
+
+      const curvePts = [];
+      for (let q = 12; q <= 56; q += 2) {
+        curvePts.push(`${xPos(q).toFixed(1)},${yPos(reg.cf / q + reg.cvu).toFixed(1)}`);
+      }
+      const floorY = yPos(reg.cvu);
+      const dots = reg.pts.map(p => {
+        const isCur = highlightEd && p.label.startsWith(fmtDateShort(highlightEd.data));
+        return `<circle cx="${xPos(p.x).toFixed(1)}" cy="${yPos(p.unit).toFixed(1)}" r="${isCur ? 4.8 : 3.4}" fill="${isCur ? '#1C1917' : '#C85A32'}" stroke="#FFFFFF" stroke-width="1" />`;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px;">
+          ${grid}
+          <line x1="${padL}" y1="${floorY}" x2="${W - padR}" y2="${floorY}" stroke="#A8A29E" stroke-dasharray="4,3" stroke-width="1" />
+          <text x="${W - padR - 2}" y="${floorY - 3}" text-anchor="end" font-size="7.2" fill="#78716C">Piso CVu (${fmtBRL(reg.cvu)})</text>
+          <polyline fill="none" stroke="#2F6F4E" stroke-width="2.2" points="${curvePts.join(' ')}" />
+          ${dots}
+          <text x="${padL}" y="${H - 3}" font-size="7.2" fill="#57534E">Curva verde: Diluição (CF/Q + CVu) · Pontos: Edições reais</text>
+        </svg>`;
+    }
+
+    function buildPdfSroiStackedSvg(sroiRows, mealVal) {
+      const W = 330, H = 160, padL = 32, padR = 12, padT = 14, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!sroiRows.length) return '';
+      const maxVal = Math.max(mealVal * 1.15, ...sroiRows.map(r => r.econUnit)) * 1.08;
+      const step = plotW / sroiRows.length;
+      const barW = Math.max(8, Math.min(20, step * 0.62));
+      const yPos = v => padT + plotH - (v / maxVal) * plotH;
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = (maxVal / 4) * i;
+        const y = yPos(v);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E7E5E4" stroke-width="0.7" />`;
+        grid += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="7.5" fill="#78716C">R$${Math.round(v)}</text>`;
+      }
+
+      let bars = '', labels = '';
+      sroiRows.forEach((r, idx) => {
+        const cx = padL + step * idx + step / 2;
+        const yCash = yPos(r.cashUnit);
+        const hCash = Math.max(1, padT + plotH - yCash);
+        const yEcon = yPos(r.econUnit);
+        const hMod = Math.max(1, yCash - yEcon);
+        bars += `<rect x="${cx - barW / 2}" y="${yCash}" width="${barW}" height="${hCash}" fill="#C85A32" />`;
+        bars += `<rect x="${cx - barW / 2}" y="${yEcon}" width="${barW}" height="${hMod}" rx="2" fill="#D97706" />`;
+        labels += `<text x="${cx}" y="${H - 13}" text-anchor="middle" font-size="6.8" fill="#78716C">${fmtDateShort(r.ed.data)}</text>`;
+      });
+
+      const mY = yPos(mealVal);
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px;">
+          ${grid}${bars}${labels}
+          <line x1="${padL}" y1="${mY}" x2="${W - padR}" y2="${mY}" stroke="#2F6F4E" stroke-dasharray="4,3" stroke-width="1.5" />
+          <text x="${W - padR - 2}" y="${mY - 3}" text-anchor="end" font-size="7.2" font-weight="700" fill="#2F6F4E">Mercado (${fmtBRL(mealVal)})</text>
+          <g transform="translate(${padL}, ${H - 3})">
+            <rect x="0" y="-6" width="7" height="6" fill="#C85A32" /><text x="10" y="0" font-size="7.2" fill="#57534E">Caixa/Prato</text>
+            <rect x="70" y="-6" width="7" height="6" fill="#D97706" /><text x="80" y="0" font-size="7.2" fill="#57534E">MOD Voluntária/Prato</text>
+          </g>
+        </svg>`;
+    }
+
+    function buildPdfForecastSvg(champRes, champPoint, champLower, champUpper) {
+      const W = 680, H = 165, padL = 34, padR = 20, padT = 14, padB = 30;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      if (!champRes || champRes.error || !champRes.rows?.length) return '';
+      const rows = champRes.rows;
+      const totalPts = rows.length + 1;
+      const allVals = [...rows.map(r => r.y), ...rows.map(r => r.upper), champUpper, champPoint];
+      const maxY = Math.max(20, ...allVals) * 1.1;
+      const xAt = i => padL + (i / Math.max(1, totalPts - 1)) * plotW;
+      const yAt = v => padT + plotH - (Math.max(0, v) / maxY) * plotH;
+
+      let grid = '';
+      for (let i = 0; i <= 4; i++) {
+        const v = Math.round((maxY / 4) * i);
+        const y = yAt(v);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E7E5E4" stroke-width="0.8" />`;
+        grid += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8" fill="#78716C">${v}</text>`;
+      }
+
+      const upperPts = [...rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.upper).toFixed(1)}`), `${xAt(rows.length).toFixed(1)},${yAt(champUpper).toFixed(1)}`];
+      const lowerPts = [...rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.lower).toFixed(1)}`), `${xAt(rows.length).toFixed(1)},${yAt(champLower).toFixed(1)}`].reverse();
+      const bandPoly = `<polygon points="${[...upperPts, ...lowerPts].join(' ')}" fill="rgba(47,111,78,0.12)" />`;
+
+      const predLine = [...rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.pred).toFixed(1)}`), `${xAt(rows.length).toFixed(1)},${yAt(champPoint).toFixed(1)}`];
+      const realLine = rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.y).toFixed(1)}`);
+
+      const labels = [
+        ...rows.map((r, i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="7.5" fill="#78716C">${fmtDateShort(r.data)}</text>`),
+        `<text x="${xAt(rows.length).toFixed(1)}" y="${H - 14}" text-anchor="middle" font-size="7.8" font-weight="800" fill="#2F6F4E">Próx.</text>`
+      ].join('');
+
+      const realDots = rows.map((r, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(r.y).toFixed(1)}" r="3.2" fill="#C85A32" stroke="#FFFFFF" stroke-width="1" />`).join('');
+      const nextDot = `<circle cx="${xAt(rows.length).toFixed(1)}" cy="${yAt(champPoint).toFixed(1)}" r="4.5" fill="#2F6F4E" stroke="#FFFFFF" stroke-width="1.2" />
+        <text x="${xAt(rows.length).toFixed(1)}" y="${(yAt(champPoint) - 7).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#2F6F4E">${champPoint}</text>`;
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block; background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px;">
+          ${grid}${bandPoly}
+          <polyline fill="none" stroke="#2F6F4E" stroke-width="2" stroke-dasharray="5,3" points="${predLine.join(' ')}" />
+          <polyline fill="none" stroke="#C85A32" stroke-width="2.2" points="${realLine.join(' ')}" />
+          ${realDots}${nextDot}${labels}
+          <g transform="translate(${padL}, ${H - 3})">
+            <line x1="0" y1="-3" x2="14" y2="-3" stroke="#C85A32" stroke-width="2.2" /><text x="18" y="0" font-size="7.5" fill="#57534E">Demanda Real</text>
+            <line x1="95" y1="-3" x2="109" y2="-3" stroke="#2F6F4E" stroke-width="2" stroke-dasharray="4,2" /><text x="113" y="0" font-size="7.5" fill="#2F6F4E">Previsão do Modelo Campeão</text>
+            <rect x="245" y="-6.5" width="12" height="6.5" fill="rgba(47,111,78,0.22)" /><text x="261" y="0" font-size="7.5" fill="#57534E">Banda IC 95%</text>
+          </g>
+        </svg>`;
+    }
+
+    function buildEditionReportHTML(editionId) {
       const edIdx = state.editions.findIndex(e => e.id === editionId);
       const ed = state.editions[edIdx];
-      if (!ed) return;
+      if (!ed) return '';
       const edNum = edIdx + 1;
       const dem = getDemanda(ed);
       const hasCost = ed.custo_total !== null && Number(ed.custo_total) > 0;
       const unitCost = hasCost ? getCustoUnit(ed) : 0;
       const mins = Number(ed.tempo_operacao_min) || 180;
       const diffMin = 180 - mins;
+      const prodVol = ed.equipe > 0 ? dem / ed.equipe : 0;
 
-      // SROI & Custo Econômico da edição
+      // Médias históricas completas
+      const allEds = state.editions.filter(e => getDemanda(e) > 0);
+      const validCostEds = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+      const avgDem = allEds.length ? allEds.reduce((s, e) => s + getDemanda(e), 0) / allEds.length : 0;
+      const avgExt = allEds.length ? allEds.reduce((s, e) => s + (Number(e.externos) || 0), 0) / allEds.length : 0;
+      const avgEq = allEds.length ? allEds.reduce((s, e) => s + (Number(e.equipe) || 0), 0) / allEds.length : 0;
+      const avgMins = allEds.length ? allEds.reduce((s, e) => s + (Number(e.tempo_operacao_min) || 180), 0) / allEds.length : 180;
+      const avgProd = avgEq > 0 ? avgDem / avgEq : 0;
+
+      // Curva de Custos Fixos vs. Variáveis (respeitando filtro atual)
+      const costSample = state.costExcludeLowScale ? validCostEds.filter(e => getDemanda(e) >= 20) : validCostEds;
+      const regCost = computeCostRegression(costSample);
+      const estTotalByCurve = regCost.cf + regCost.cvu * dem;
+      const estUnitByCurve = dem > 0 ? estTotalByCurve / dem : 0;
+
+      // SROI — Esta Edição + Consolidado Histórico
       const rate = Number(state.sroiParams.taxa_hora_mod) || 15;
       const mealVal = Number(state.sroiParams.valor_refeicao_mercado) || 20;
-      const hrs = (Number(ed.equipe) || 0) * (mins / 60);
-      const modTotal = hrs * rate;
-      const econTotal = (Number(ed.custo_total) || 0) + modTotal;
-      const econUnit = dem > 0 ? econTotal / dem : 0;
-      const leverage = hasCost ? econTotal / Number(ed.custo_total) : 0;
-      const sroi = hasCost ? (dem * mealVal) / Number(ed.custo_total) : 0;
 
-      // Modelo Campeão & Previsão histórica daquela edição
+      const hrsEd = (Number(ed.equipe) || 0) * (mins / 60);
+      const modEd = hrsEd * rate;
+      const socialEd = dem * mealVal;
+      const econEd = (hasCost ? Number(ed.custo_total) : estTotalByCurve) + modEd;
+      const econUnitEd = dem > 0 ? econEd / dem : 0;
+      const levEd = hasCost ? (Number(ed.custo_total) + modEd) / Number(ed.custo_total) : (estTotalByCurve > 0 ? econEd / estTotalByCurve : 0);
+      const sroiEd = hasCost ? socialEd / Number(ed.custo_total) : (estTotalByCurve > 0 ? socialEd / estTotalByCurve : 0);
+
+      let histMeals = 0, histCash = 0, histHours = 0;
+      const sroiRows = validCostEds.map(e => {
+        const q = getDemanda(e);
+        const m = Number(e.tempo_operacao_min) || 180;
+        const h = (Number(e.equipe) || 0) * (m / 60);
+        const cash = Number(e.custo_total);
+        const mod = h * rate;
+        histMeals += q; histCash += cash; histHours += h;
+        return { ed: e, cashUnit: cash / q, modUnit: mod / q, econUnit: (cash + mod) / q };
+      });
+      const histMod = histHours * rate;
+      const histEcon = histCash + histMod;
+      const histSocial = histMeals * mealVal;
+      const histCashUnit = histMeals > 0 ? histCash / histMeals : 0;
+      const histEconUnit = histMeals > 0 ? histEcon / histMeals : 0;
+      const histLev = histCash > 0 ? histEcon / histCash : 0;
+      const histSroi = histCash > 0 ? histSocial / histCash : 0;
+
+      // Econometria & Previsões
       const champ = getChampionForecast();
-      const rowHist = champ.resMQO?.rows?.find(r => r.id === ed.id) || champ.resHolt?.rows?.find(r => r.data === ed.data) || champ.resSES?.rows?.find(r => r.data === ed.data);
+      const { resMQO, resSES, resHolt } = champ;
+      const champRes = champ.id === 'mqo' ? resMQO : (champ.id === 'ses' ? resSES : resHolt);
+      const rowHist = champRes?.rows?.find(r => r.data === ed.data) || resMQO?.rows?.find(r => r.id === ed.id);
       const errPct = rowHist && dem > 0 ? (Math.abs(dem - rowHist.pred) / dem) * 100 : null;
+      const edsActive = getActiveSeries();
+      const regime = detectRegimeShift(edsActive);
 
-      // Top 3 CAPEX pendentes
-      const topCapex = state.capex
-        .filter(c => c.status !== 'Adquirido')
-        .sort((a, b) => getCapexScore(b) - getCapexScore(a))
-        .slice(0, 3);
+      // Cenários MQO para próxima edição
+      const mqoScenarios = [];
+      if (!resMQO.error && state.mqoVars.length >= 2) {
+        const b0 = resMQO.beta[0], b1 = resMQO.beta[1], b2 = resMQO.beta[2];
+        const v1 = state.mqoVars[0].label, v2 = state.mqoVars[1].label;
+        const combos = [
+          { name: `Dia Comum (${v1}=0, ${v2}=0)`, val: b0 },
+          { name: `${v1} em Dia Normal (1, 0)`, val: b0 + b1 },
+          { name: `${v2} c/ Prato Comum (0, 1)`, val: b0 + b2 },
+          { name: `${v1} + ${v2} (1, 1)`, val: b0 + b1 + b2 }
+        ];
+        combos.forEach(c => {
+          const pt = Math.max(1, Math.round(c.val));
+          mqoScenarios.push({
+            name: c.name,
+            pt,
+            low: Math.max(0, Math.round(c.val - resMQO.margin)),
+            high: Math.round(c.val + resMQO.margin),
+            estCost: regCost.cf + regCost.cvu * pt
+          });
+        });
+      }
 
-      const resp = document.getElementById('pdf-resp')?.value.trim() || 'Gestão Cozinha Solidária — AMORCRUSP';
-      const mise = document.getElementById('pdf-mise')?.value.trim() || '';
-      const expTxt = document.getElementById('pdf-exp')?.value.trim() || '';
-      const gargTxt = document.getElementById('pdf-garg')?.value.trim() || '';
+      // Proporção Áurea aplicada ao Cenário Campeão (Próxima Edição)
+      const gr = state.goldenRatio;
+      const nextQ = champ.point;
+      const nextVeg = Math.min(nextQ, Math.max(Number(gr.cota_veg_min) || 0, Math.ceil(nextQ * ((Number(gr.cota_veg_pct) || 0) / 100))));
+      const nextPadrao = Math.max(0, nextQ - nextVeg);
+      const mMult = 1 + ((Number(gr.margem_seguranca_pct) || 0) / 100);
+      const nextArrozG = nextQ * (Number(gr.arroz_g_pessoa) || 90) * mMult;
+      const nextAguaL = (nextArrozG / 1000) * (Number(gr.agua_por_arroz) || 2.3);
+      const nextFeijaoG = nextArrozG / Math.max(0.5, Number(gr.arroz_por_feijao) || 2.0);
+      const nextEstCash = regCost.cf + regCost.cvu * nextQ;
 
-      const printRoot = document.getElementById('print-report-root');
-      printRoot.innerHTML = `
-        <div style="max-width: 820px; margin: 0 auto; color: #1C1917; font-family: 'Inter', sans-serif;">
-          <!-- Cabeçalho Institucional -->
-          <div style="background: linear-gradient(135deg, #C85A32 0%, #A34523 100%); color: #FFFFFF; border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-              <div>
-                <div style="font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; opacity:0.9;">Associação de Moradores do CRUSP • AMORCRUSP</div>
-                <h1 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:24px; font-weight:800; margin:4px 0 2px;">RELATÓRIO DE OBSERVAÇÃO — COZINHA SOLIDÁRIA</h1>
-                <div style="font-size:13px; opacity:0.95;">Cardápio: <strong>${escHTML(ed.cardapio)}</strong></div>
+      // CAPEX Top 6 + Orçamentos
+      const pendingCapex = state.capex.filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a));
+      const acquiredCapex = state.capex.filter(c => c.status === 'Adquirido');
+      const capexBudgetPending = pendingCapex.reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+      const capexBudgetAcquired = acquiredCapex.reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+
+      // Radar de Estoque Crítico (vencidos ou vencendo em <= 30 dias)
+      const expiryAlerts = state.inventory
+        .map(it => ({ ...it, exp: getExpiryInfo(it.validade) }))
+        .filter(it => it.exp.status === 'expired' || it.exp.status === 'soon')
+        .sort((a, b) => String(a.validade).localeCompare(String(b.validade)));
+
+      // Textos narrativos (do modal se aberto, ou defaults)
+      const narr = getDefaultNarrative(ed, edNum);
+      const resp = document.getElementById('pdf-resp')?.value.trim() || narr.responsavel;
+      const mise = document.getElementById('pdf-mise')?.value.trim() || narr.mise;
+      const expTxt = document.getElementById('pdf-exp')?.value.trim() || narr.expedicao;
+      const gargTxt = document.getElementById('pdf-garg')?.value.trim() || narr.gargalos;
+      const concTxt = document.getElementById('pdf-conc')?.value.trim() || narr.conclusao;
+
+      // SVGs Vetoriais
+      const svgDemandCost = buildPdfDemandCostSvg(state.editions, ed.id);
+      const svgDilution = buildPdfCostDilutionSvg(regCost, ed);
+      const svgSroi = buildPdfSroiStackedSvg(sroiRows, mealVal);
+      const svgForecast = buildPdfForecastSvg(champRes, champ.point, champ.lower, champ.upper);
+
+      const pageHeader = (num, title) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #C85A32; padding-bottom:6px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="background:#C85A32; color:#FFF; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:10px; padding:2px 7px; border-radius:6px;">${num}</span>
+            <span style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:12px; color:#1C1917; letter-spacing:0.4px; text-transform:uppercase;">${title}</span>
+          </div>
+          <div style="font-size:9px; color:#78716C; font-weight:600;">Cozinha Solidária — AMORCRUSP · Edição #${edNum} (${fmtDateBR(ed.data)})</div>
+        </div>`;
+
+      const pageFooter = (pageNum) => `
+        <div style="margin-top:auto; padding-top:8px; border-top:1px solid #E7E5E4; display:flex; justify-content:space-between; align-items:center; font-size:8.5px; color:#78716C;">
+          <span>Transparência Pública · <strong>cozinha-solidaria.github.io</strong> · Dados auditáveis em tempo real</span>
+          <span style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; color:#C85A32;">Página ${pageNum} / 05</span>
+        </div>`;
+
+      return `
+        <!-- ==================== PÁGINA 1: CAPA EDITORIAL ==================== -->
+        <div class="pdf-page pdf-page-cover">
+          <div>
+            <!-- Faixa Superior Editorial -->
+            <div style="height:10mm; background:linear-gradient(90deg, #C85A32 0%, #C85A32 68%, #2F6F4E 68%, #2F6F4E 100%);"></div>
+
+            <div style="padding:18mm 16mm 10mm 16mm;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18mm;">
+                <div>
+                  <div style="font-size:10px; font-weight:800; letter-spacing:2px; color:#C85A32; text-transform:uppercase;">Associação de Moradores do CRUSP</div>
+                  <div style="font-size:11px; font-weight:600; color:#57534E; margin-top:2px;">Universidade de São Paulo · Campus Butantã</div>
+                </div>
+                <div style="background:#2F6F4E; color:#FFFFFF; padding:8px 16px; border-radius:12px; text-align:right;">
+                  <div style="font-size:9px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; opacity:0.85;">Dossiê Executivo</div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:20px; font-weight:800;">EDIÇÃO #${edNum}</div>
+                </div>
               </div>
-              <div style="background:rgba(255,255,255,0.18); border-radius:12px; padding:10px 14px; text-align:right; min-width:130px;">
-                <div style="font-size:10px; font-weight:700; text-transform:uppercase;">Edição #${edNum}</div>
-                <div style="font-size:16px; font-weight:800;">${fmtDateBR(ed.data)}</div>
-                <div style="font-size:10px; opacity:0.9;">${escHTML(ed.local || 'Bloco G')}</div>
+
+              <!-- Título Principal -->
+              <div style="border-left:5px solid #C85A32; padding-left:16px; margin-bottom:14mm;">
+                <div style="font-size:11px; font-weight:700; color:#2F6F4E; text-transform:uppercase; letter-spacing:1.5px;">Relatório Integrado de Gestão, Custos & Inteligência</div>
+                <h1 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:36px; font-weight:800; line-height:1.1; color:#1C1917; margin:6px 0 10px;">
+                  COZINHA SOLIDÁRIA<br/><span style="color:#C85A32;">AMORCRUSP</span>
+                </h1>
+                <p style="font-size:13px; color:#44403C; line-height:1.5; max-width:520px; margin:0;">
+                  Prestação de contas operacional, análise econômico-financeira (Curva de Custos e SROI), modelagem econométrica de demanda e plano de investimentos em equipamentos.
+                </p>
+              </div>
+
+              <!-- Cartão de Identificação da Edição -->
+              <div style="background:#FFFFFF; border:1px solid #E7E5E4; border-radius:14px; padding:16px 20px; margin-bottom:10mm; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+                <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; align-items:center;">
+                  <div>
+                    <div style="font-size:9px; font-weight:700; text-transform:uppercase; color:#78716C; letter-spacing:0.8px;">Cardápio Executado</div>
+                    <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; font-weight:800; color:#1C1917; margin-top:2px;">${escHTML(ed.cardapio)}</div>
+                  </div>
+                  <div style="border-left:1px solid #E7E5E4; padding-left:12px;">
+                    <div style="font-size:9px; font-weight:700; text-transform:uppercase; color:#78716C;">Data da Edição</div>
+                    <div style="font-size:14px; font-weight:800; color:#C85A32; margin-top:2px;">${fmtDateBR(ed.data)}</div>
+                  </div>
+                  <div style="border-left:1px solid #E7E5E4; padding-left:12px;">
+                    <div style="font-size:9px; font-weight:700; text-transform:uppercase; color:#78716C;">Local</div>
+                    <div style="font-size:12px; font-weight:700; color:#1C1917; margin-top:2px;">${escHTML(ed.local || 'Bloco G')}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4 Big KPIs de Capa -->
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12mm;">
+                <div style="background:#FFFFFF; border-top:3px solid #C85A32; border-radius:12px; padding:12px; border-left:1px solid #E7E5E4; border-right:1px solid #E7E5E4; border-bottom:1px solid #E7E5E4;">
+                  <div style="font-size:9px; font-weight:700; color:#78716C; text-transform:uppercase;">Demanda Total</div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:800; color:#C85A32; margin-top:3px;">${dem}</div>
+                  <div style="font-size:9.5px; color:#57534E;">${ed.externos} ext. + ${ed.equipe} equipe</div>
+                </div>
+                <div style="background:#FFFFFF; border-top:3px solid #2F6F4E; border-radius:12px; padding:12px; border-left:1px solid #E7E5E4; border-right:1px solid #E7E5E4; border-bottom:1px solid #E7E5E4;">
+                  <div style="font-size:9px; font-weight:700; color:#78716C; text-transform:uppercase;">${hasCost ? 'Custo Real / Prato' : 'Custo Est. (Curva)'}</div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:800; color:#2F6F4E; margin-top:3px;">${fmtBRL(hasCost ? unitCost : estUnitByCurve)}</div>
+                  <div style="font-size:9.5px; color:#57534E;">${hasCost ? `Caixa: ${fmtBRL(ed.custo_total)}` : 'Cupom pendente'}</div>
+                </div>
+                <div style="background:#FFFFFF; border-top:3px solid #D97706; border-radius:12px; padding:12px; border-left:1px solid #E7E5E4; border-right:1px solid #E7E5E4; border-bottom:1px solid #E7E5E4;">
+                  <div style="font-size:9px; font-weight:700; color:#78716C; text-transform:uppercase;">SROI Histórico</div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:800; color:#B45309; margin-top:3px;">${fmtNum(histSroi, 2)}x</div>
+                  <div style="font-size:9.5px; color:#57534E;">Alavancagem ${fmtNum(histLev, 2)}x</div>
+                </div>
+                <div style="background:#FFFFFF; border-top:3px solid #1C1917; border-radius:12px; padding:12px; border-left:1px solid #E7E5E4; border-right:1px solid #E7E5E4; border-bottom:1px solid #E7E5E4;">
+                  <div style="font-size:9px; font-weight:700; color:#78716C; text-transform:uppercase;">Próx. Previsão</div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:22px; font-weight:800; color:#1C1917; margin-top:3px;">${champ.point} pess.</div>
+                  <div style="font-size:9.5px; color:#57534E;">IC 95%: ${champ.lower}–${champ.upper}</div>
+                </div>
+              </div>
+
+              <!-- Índice do Relatório -->
+              <div style="background:#FFFFFF; border:1px solid #E7E5E4; border-radius:14px; padding:16px 20px;">
+                <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#2F6F4E; margin-bottom:10px;">Sumário Estruturado deste Dossiê</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; font-size:11px; color:#292524;">
+                  <div><strong>02 ·</strong> Performance Operacional, Velocidade & Fluxo</div>
+                  <div><strong>04 ·</strong> Econometria, Modelos Preditivos & Cenários</div>
+                  <div><strong>03 ·</strong> Curva de Custos (Fixo vs. Variável) & SROI</div>
+                  <div><strong>05 ·</strong> Gargalos, CAPEX, Estoque Crítico & Fechamento</div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- KPIs Principais -->
-          <div class="pdf-avoid-break" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:16px;">
-            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
-              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Demanda Total</div>
-              <div style="font-size:22px; font-weight:800; color:#C85A32; margin-top:2px;">${dem} pessoas</div>
-              <div style="font-size:10px; color:#57534E;">${ed.externos} externos + ${ed.equipe} equipe</div>
+          <!-- Rodapé da Capa -->
+          <div style="background:#1C1917; color:#FAF8F5; padding:16px 16mm; display:flex; justify-content:space-between; align-items:center; font-size:10px;">
+            <div>
+              <div style="font-weight:800; font-size:11px;">${escHTML(resp)}</div>
+              <div style="opacity:0.75;">Coordenação & Controladoria · Cozinha Solidária (AMORCRUSP)</div>
             </div>
-            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
-              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Custo Real</div>
-              <div style="font-size:22px; font-weight:800; color:#2F6F4E; margin-top:2px;">${hasCost ? fmtBRL(unitCost) : '—'}</div>
-              <div style="font-size:10px; color:#57534E;">${hasCost ? `Total: ${fmtBRL(ed.custo_total)}` : 'Custo pendente'}</div>
-            </div>
-            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
-              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Tempo de Cocção</div>
-              <div style="font-size:22px; font-weight:800; color:#1C1917; margin-top:2px;">${mins} min</div>
-              <div style="font-size:10px; font-weight:700; color:${diffMin >= 0 ? '#2F6F4E' : '#DC2626'};">${diffMin >= 0 ? `${diffMin} min F (vs. 180m)` : `${Math.abs(diffMin)} min D (vs. 180m)`}</div>
-            </div>
-            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:12px; padding:12px;">
-              <div style="font-size:10px; font-weight:700; color:#78716C; text-transform:uppercase;">Pico de Demanda</div>
-              <div style="font-size:22px; font-weight:800; color:#1C1917; margin-top:2px;">${ed.pico_demanda ? `${ed.pico_demanda} pess.` : '—'}</div>
-              <div style="font-size:10px; color:#57534E;">${ed.horario_pico ? `às ${escHTML(ed.horario_pico)}` : 'Não registrado'}${ed.publico_veg ? ` · ${ed.publico_veg} veg` : ''}</div>
+            <div style="text-align:right;">
+              <div style="font-weight:700; color:#FDBA74;">cozinha-solidaria.github.io</div>
+              <div style="opacity:0.75;">Emitido em ${new Date().toLocaleDateString('pt-BR')} · Base de ${state.editions.length} edições</div>
             </div>
           </div>
+        </div>
 
-          <!-- Bloco Estatística + SROI lado a lado -->
-          <div class="pdf-avoid-break" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
-            <div style="border:1px solid #D6D3D1; border-radius:12px; padding:14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin-bottom:6px;">Metodologia Estatística & Previsão</div>
-              <p style="font-size:11px; line-height:1.5; margin:0 0 8px; color:#44403C;">
-                Modelo oficial campeão (menor RMSE ${state.predBurnIn > 0 ? `sem burn-in ${state.predBurnIn}` : ''}): <strong>${champ.name}</strong> (RMSE = ${fmtNum(champ.rmse)}).
-              </p>
-              <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:8px; padding:8px 10px; font-size:11px;">
-                ${rowHist
-                  ? `Previsão para esta edição: <strong>${Math.round(rowHist.pred)} pessoas</strong> (IC 95%: ${rowHist.lower} a ${rowHist.upper}) · Erro preditivo: <strong>${fmtNum(errPct, 1)}%</strong>.`
-                  : `Projeção para a próxima edição: <strong>${champ.point} pessoas</strong> (IC 95%: ${champ.lower} a ${champ.upper}).`}
-              </div>
-            </div>
+        <!-- ==================== PÁGINA 2: OPERAÇÃO & EXPEDIÇÃO ==================== -->
+        <div class="pdf-page">
+          <div>
+            ${pageHeader('02', 'Performance Operacional, Velocidade & Fluxo de Expedição')}
 
-            <div style="border:1px solid #D6D3D1; border-radius:12px; padding:14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:800; color:#C85A32; text-transform:uppercase; margin-bottom:6px;">Custo Econômico & SROI (MOD Voluntária)</div>
-              <p style="font-size:11px; line-height:1.5; margin:0 0 8px; color:#44403C;">
-                Horas voluntárias doadas: <strong>${fmtNum(hrs, 1)}h</strong> (ref. ${fmtBRL(rate)}/h = ${fmtBRL(modTotal)}).
-              </p>
-              <div style="background:#FFF7ED; border:1px solid #FED7AA; border-radius:8px; padding:8px 10px; font-size:11px;">
-                ${hasCost
-                  ? `Caixa: <strong>${fmtBRL(unitCost)}/prato</strong> · Custo Econômico: <strong>${fmtBRL(econUnit)}/prato</strong> · Alavancagem: <strong>${fmtNum(leverage, 2)}x</strong> · SROI: <strong>${fmtNum(sroi, 2)}x</strong>.`
-                  : `MOD imputada equivalente a ${fmtBRL(dem > 0 ? modTotal / dem : 0)}/prato (aguardando registro do custo em caixa).`}
-              </div>
-            </div>
-          </div>
-
-          <!-- Seções Narrativas -->
-          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:#FFFFFF;">
-            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#C85A32; text-transform:uppercase; margin:0 0 6px;">1. Mise en Place e Cocção</h2>
-            <p style="font-size:11.5px; line-height:1.6; margin:0; color:#292524; white-space:pre-line;">${escHTML(mise)}</p>
-          </div>
-
-          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:#FFFFFF;">
-            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin:0 0 6px;">2. Expedição e Fluxo de Pessoas</h2>
-            <p style="font-size:11.5px; line-height:1.6; margin:0; color:#292524; white-space:pre-line;">${escHTML(expTxt)}</p>
-          </div>
-
-          <div class="pdf-avoid-break" style="border:1px solid #E7E5E4; border-radius:12px; padding:14px 16px; margin-bottom:14px; background:#FFFFFF;">
-            <h2 style="font-family:'Plus Jakarta Sans', sans-serif; font-size:13px; font-weight:800; color:#1C1917; text-transform:uppercase; margin:0 0 6px;">3. Diagnóstico de Gargalos, Recomendações & Prioridades de CAPEX</h2>
-            <p style="font-size:11.5px; line-height:1.6; margin:0 0 10px; color:#292524; white-space:pre-line;">${escHTML(gargTxt)}</p>
-            ${topCapex.length ? `
-              <table style="width:100%; border-collapse:collapse; font-size:10.5px;">
+            <!-- Scorecard Comparativo -->
+            <div style="margin-bottom:14px;">
+              <div style="font-size:10px; font-weight:800; color:#78716C; text-transform:uppercase; margin-bottom:6px;">Scorecard Comparativo — Edição #${edNum} vs. Média Histórica (${allEds.length} edições)</div>
+              <table style="width:100%; border-collapse:collapse; font-size:10.5px; border:1px solid #E7E5E4;">
                 <thead>
-                  <tr style="background:#FAF8F5; border-bottom:1px solid #D6D3D1;">
-                    <th style="padding:6px 8px; text-align:left;">Prioridade CAPEX</th>
-                    <th style="padding:6px 8px; text-align:center;">Requisições</th>
-                    <th style="padding:6px 8px; text-align:center;">Impacto</th>
-                    <th style="padding:6px 8px; text-align:right;">Custo Est.</th>
+                  <tr style="background:#FAF8F5; border-bottom:1.5px solid #D6D3D1; color:#57534E; font-size:9.5px; text-transform:uppercase;">
+                    <th style="padding:7px 10px; text-align:left;">Indicador Operacional</th>
+                    <th style="padding:7px 10px; text-align:center;">Edição #${edNum}</th>
+                    <th style="padding:7px 10px; text-align:center;">Média Histórica / Meta</th>
+                    <th style="padding:7px 10px; text-align:right;">Desvio / Leitura</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${topCapex.map((c, i) => `
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:6px 10px; font-weight:600;">Demanda Total Atendida (Equipe + Externos)</td>
+                    <td style="padding:6px 10px; text-align:center; font-weight:800; color:#C85A32;">${dem} pessoas</td>
+                    <td style="padding:6px 10px; text-align:center;">${fmtNum(avgDem, 1)} pessoas</td>
+                    <td style="padding:6px 10px; text-align:right; font-weight:700; color:${dem >= avgDem ? '#2F6F4E' : '#B45309'};">${dem >= avgDem ? '+' : ''}${fmtNum(dem - avgDem, 1)} (${avgDem > 0 ? fmtNum(((dem - avgDem)/avgDem)*100, 1) : '0'}%)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:6px 10px; font-weight:600;">Equipe Voluntária & Produtividade</td>
+                    <td style="padding:6px 10px; text-align:center; font-weight:700;">${ed.equipe} vol. (${fmtNum(prodVol, 1)} pratos/vol.)</td>
+                    <td style="padding:6px 10px; text-align:center;">${fmtNum(avgEq, 1)} vol. (${fmtNum(avgProd, 1)} pratos/vol.)</td>
+                    <td style="padding:6px 10px; text-align:right; font-weight:700; color:${prodVol >= avgProd ? '#2F6F4E' : '#57534E'};">${prodVol >= avgProd ? 'Alta eficiência' : 'Equipe folgada'}</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:6px 10px; font-weight:600;">Velocidade de Cocção (vs. Padrão BPMN 180 min)</td>
+                    <td style="padding:6px 10px; text-align:center; font-weight:700;">${mins} min</td>
+                    <td style="padding:6px 10px; text-align:center;">180 min (Média: ${fmtNum(avgMins, 0)} min)</td>
+                    <td style="padding:6px 10px; text-align:right; font-weight:700; color:${diffMin >= 0 ? '#2F6F4E' : '#DC2626'};">${diffMin >= 0 ? `${diffMin} min abaixo (Favorável)` : `${Math.abs(diffMin)} min acima (Desfavorável)`}</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:6px 10px; font-weight:600;">Fluxo de Expedição (Pico & Público Vegetariano)</td>
+                    <td style="padding:6px 10px; text-align:center; font-weight:700;">${ed.pico_demanda ? `Pico ${ed.pico_demanda}p${ed.horario_pico ? ' (' + escHTML(ed.horario_pico) + ')' : ''}` : 'Não medido'}</td>
+                    <td style="padding:6px 10px; text-align:center;">Cota Veg padrão: ${gr.cota_veg_pct}% (mín. ${gr.cota_veg_min})</td>
+                    <td style="padding:6px 10px; text-align:right; font-weight:700; color:#2F6F4E;">${ed.publico_veg ? `${ed.publico_veg} veg (${fmtNum((ed.publico_veg/Math.max(1,ed.externos))*100,1)}%)` : `${ed.externos} externos`}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Narrativa em 2 Colunas (Estilo Editorial Diagramado) -->
+            <div class="pdf-two-col" style="margin-bottom:14px;">
+              <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-top:3px solid #C85A32; border-radius:10px; padding:12px 14px;">
+                <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:11.5px; font-weight:800; color:#C85A32; text-transform:uppercase; margin:0 0 6px;">1. Mise en Place, Logística e Cocção</h2>
+                <p style="font-size:10.5px; line-height:1.58; color:#292524; margin:0; white-space:pre-line; text-align:justify;">${escHTML(mise)}</p>
+              </div>
+              <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-top:3px solid #2F6F4E; border-radius:10px; padding:12px 14px;">
+                <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:11.5px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin:0 0 6px;">2. Expedição e Fluxo de Pessoas</h2>
+                <p style="font-size:10.5px; line-height:1.58; color:#292524; margin:0; white-space:pre-line; text-align:justify;">${escHTML(expTxt)}</p>
+              </div>
+            </div>
+
+            <!-- Destaque Editorial (Span Columns) -->
+            <div style="background:#FFF7ED; border-left:4px solid #C85A32; border-radius:0 10px 10px 0; padding:10px 14px; margin-bottom:14px; font-size:10.5px; color:#431407; line-height:1.5;">
+              <strong>Leitura Operacional Consolidada:</strong> Ao longo das <strong>${allEds.length} edições</strong> documentadas, a Cozinha Solidária serviu <strong>${allEds.reduce((s,e)=>s+getDemanda(e),0)} refeições</strong> com uma média de <strong>${fmtNum(avgEq,1)} voluntários</strong> por domingo. ${dem < avgDem * 0.7 ? 'Esta edição operou em regime de baixa demanda (sazonalidade/recesso), elevando naturalmente a incidência de custos fixos por prato.' : 'Esta edição manteve bom aproveitamento da capacidade instalada da cozinha.'}
+            </div>
+
+            <!-- Gráfico SVG #1: Evolução Histórica -->
+            <div>
+              <div style="font-size:10px; font-weight:800; color:#1C1917; text-transform:uppercase; margin-bottom:5px;">Série Histórica — Demanda Total (Pessoas) vs. Custo Real por Pessoa (R$)</div>
+              ${svgDemandCost}
+            </div>
+          </div>
+          ${pageFooter('02')}
+        </div>
+
+        <!-- ==================== PÁGINA 3: CURVA DE CUSTOS & SROI ==================== -->
+        <div class="pdf-page">
+          <div>
+            ${pageHeader('03', 'Análise Econômico-Financeira: Curva de Custos & SROI (MOD Voluntária)')}
+
+            <!-- BLOCO A: ESTRUTURA DE CUSTOS -->
+            <div style="margin-bottom:14px;">
+              <div style="font-size:10.5px; font-weight:800; color:#C85A32; text-transform:uppercase; margin-bottom:6px;">A. Estrutura de Custos Fixos vs. Variáveis & Economia de Escala (CT = CF + CVu · Q)</div>
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px;">
+                <div style="background:#FFF7ED; border:1px solid #FED7AA; border-radius:10px; padding:9px;">
+                  <div style="font-size:8.5px; font-weight:700; color:#9A3412; text-transform:uppercase;">Custo Fixo Base (a)</div>
+                  <div style="font-size:16px; font-weight:800; color:#C85A32; margin-top:2px;">${fmtBRL(regCost.cf)}</div>
+                  <div style="font-size:8.5px; color:#78716C;">Por abertura (${costSample.length} ed.)</div>
+                </div>
+                <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:9px;">
+                  <div style="font-size:8.5px; font-weight:700; color:#166534; text-transform:uppercase;">Variável Marginal (b)</div>
+                  <div style="font-size:16px; font-weight:800; color:#2F6F4E; margin-top:2px;">${fmtBRL(regCost.cvu)}</div>
+                  <div style="font-size:8.5px; color:#78716C;">Por prato adicional</div>
+                </div>
+                <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px; padding:9px;">
+                  <div style="font-size:8.5px; font-weight:700; color:#57534E; text-transform:uppercase;">Média Pond. Histórica</div>
+                  <div style="font-size:16px; font-weight:800; color:#1C1917; margin-top:2px;">${fmtBRL(histCashUnit)}</div>
+                  <div style="font-size:8.5px; color:#78716C;">Caixa/prato (${histMeals} pratos)</div>
+                </div>
+                <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:10px; padding:9px;">
+                  <div style="font-size:8.5px; font-weight:700; color:#57534E; text-transform:uppercase;">Diluição nesta Edição</div>
+                  <div style="font-size:16px; font-weight:800; color:#1C1917; margin-top:2px;">${fmtBRL(dem > 0 ? regCost.cf / dem : 0)}</div>
+                  <div style="font-size:8.5px; color:#78716C;">Fixo/prato (${dem} pessoas)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2 Gráficos SVG lado a lado: Curva de Diluição + SROI Empilhado -->
+            <div class="pdf-two-col" style="margin-bottom:14px;">
+              <div>
+                <div style="font-size:9px; font-weight:800; color:#44403C; text-transform:uppercase; margin-bottom:4px;">Curva de Diluição Unitária (R$/Prato vs. Volume)</div>
+                ${svgDilution}
+              </div>
+              <div>
+                <div style="font-size:9px; font-weight:800; color:#44403C; text-transform:uppercase; margin-bottom:4px;">Composição Econômica: Caixa + MOD vs. Mercado</div>
+                ${svgSroi}
+              </div>
+            </div>
+
+            <!-- BLOCO B: CUSTO ECONÔMICO & SROI (EDIÇÃO + CONSOLIDADO HISTÓRICO) -->
+            <div style="margin-bottom:12px;">
+              <div style="font-size:10.5px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin-bottom:6px;">B. Custo Econômico Real & Retorno Social do Investimento (SROI — MOD Voluntária)</div>
+              <table style="width:100%; border-collapse:collapse; font-size:10px; border:1px solid #E7E5E4;">
+                <thead>
+                  <tr style="background:#FAF8F5; border-bottom:1.5px solid #D6D3D1; color:#57534E; font-size:9px; text-transform:uppercase;">
+                    <th style="padding:6px 9px; text-align:left;">Métrica Econômica & Social</th>
+                    <th style="padding:6px 9px; text-align:right;">Edição #${edNum} ${hasCost ? '(Real)' : '(Est. Curva)'}</th>
+                    <th style="padding:6px 9px; text-align:right;">Consolidado Histórico (${validCostEds.length} ed.)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:5.5px 9px; font-weight:600;">Desembolso Financeiro em Caixa</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:700;">${hasCost ? fmtBRL(ed.custo_total) : `${fmtBRL(estTotalByCurve)} *`} (${fmtBRL(hasCost ? unitCost : estUnitByCurve)}/prato)</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:700;">${fmtBRL(histCash)} (${fmtBRL(histCashUnit)}/prato)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:5.5px 9px; font-weight:600;">Trabalho Voluntário Imputado (MOD a ${fmtBRL(rate)}/h)</td>
+                    <td style="padding:5.5px 9px; text-align:right; color:#B45309; font-weight:700;">${fmtBRL(modEd)} (${fmtNum(hrsEd, 1)}h · ${fmtBRL(dem > 0 ? modEd/dem : 0)}/prato)</td>
+                    <td style="padding:5.5px 9px; text-align:right; color:#B45309; font-weight:700;">${fmtBRL(histMod)} (${fmtNum(histHours, 1)}h · ${fmtBRL(histMeals > 0 ? histMod/histMeals : 0)}/prato)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4; background:#FFF7ED;">
+                    <td style="padding:5.5px 9px; font-weight:800; color:#C85A32;">Custo Econômico Total (Caixa + MOD)</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:800; color:#C85A32;">${fmtBRL(econEd)} (${fmtBRL(econUnitEd)}/prato)</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:800; color:#C85A32;">${fmtBRL(histEcon)} (${fmtBRL(histEconUnit)}/prato)</td>
+                  </tr>
+                  <tr style="border-bottom:1px solid #F5F5F4;">
+                    <td style="padding:5.5px 9px; font-weight:600;">Valor Social Equivalente (Refeição Mercado ${fmtBRL(mealVal)})</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:700;">${fmtBRL(socialEd)}</td>
+                    <td style="padding:5.5px 9px; text-align:right; font-weight:700;">${fmtBRL(histSocial)}</td>
+                  </tr>
+                  <tr style="background:#ECFDF5;">
+                    <td style="padding:6px 9px; font-weight:800; color:#2F6F4E;">Alavancagem Solidária & Índice SROI</td>
+                    <td style="padding:6px 9px; text-align:right; font-weight:800; color:#2F6F4E;">Alav. ${fmtNum(levEd, 2)}x · SROI ${fmtNum(sroiEd, 2)}x</td>
+                    <td style="padding:6px 9px; text-align:right; font-weight:800; color:#2F6F4E;">Alav. ${fmtNum(histLev, 2)}x · SROI ${fmtNum(histSroi, 2)}x</td>
+                  </tr>
+                </tbody>
+              </table>
+              ${!hasCost ? '<div style="font-size:8.5px; color:#78716C; margin-top:4px;">* Edição ainda sem desembolso conciliado em caixa; coluna da edição usa a projeção da curva de custos para estimativa preliminar do SROI.</div>' : ''}
+            </div>
+
+            <!-- Banner Executivo SROI -->
+            <div style="background:linear-gradient(135deg, #2F6F4E 0%, #1E4D35 100%); color:#FFFFFF; border-radius:12px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:14px;">
+              <div style="font-size:10.5px; line-height:1.5;">
+                <div style="font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#A7F3D0; margin-bottom:2px;">Impacto Social Comprovado para Prestação de Contas</div>
+                No acumulado histórico, cada <strong>R$ 1,00</strong> aplicado em insumos na Cozinha Solidária entrega <strong>${fmtBRL(histSroi)}</strong> em alimentação equivalente de mercado e mobiliza <strong>${fmtNum(histLev, 2)}x</strong> em valor econômico real graças às <strong>${fmtNum(histHours, 0)} horas</strong> de trabalho solidário.
+              </div>
+              <div style="background:rgba(255,255,255,0.16); border-radius:10px; padding:8px 12px; text-align:center; min-width:125px;">
+                <div style="font-size:8.5px; text-transform:uppercase; font-weight:700; color:#D1FAE5;">Economia Gerada</div>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif; font-size:17px; font-weight:800;">${fmtBRL(Math.max(0, histSocial - histCash))}</div>
+              </div>
+            </div>
+          </div>
+          ${pageFooter('03')}
+        </div>
+
+        <!-- ==================== PÁGINA 4: ECONOMETRIA & ESTIMATIVAS ==================== -->
+        <div class="pdf-page">
+          <div>
+            ${pageHeader('04', 'Inteligência Preditiva, Estimativas & Diagnósticos Econométricos')}
+
+            <!-- Comparativo dos 3 Modelos -->
+            <div style="margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <span style="font-size:10px; font-weight:800; color:#2F6F4E; text-transform:uppercase;">A. Torneio de Modelos Preditivos (Auto-Forecast · Burn-in = ${state.predBurnIn})</span>
+                <span style="font-size:9px; font-weight:700; color:#57534E;">Campeão Atual: <strong style="color:#2F6F4E;">${champ.name}</strong></span>
+              </div>
+              <table style="width:100%; border-collapse:collapse; font-size:9.8px; border:1px solid #E7E5E4;">
+                <thead>
+                  <tr style="background:#FAF8F5; border-bottom:1.5px solid #D6D3D1; color:#57534E; font-size:8.8px; text-transform:uppercase;">
+                    <th style="padding:5.5px 8px; text-align:left;">Modelo Estatístico</th>
+                    <th style="padding:5.5px 8px; text-align:right;">RMSE Total</th>
+                    <th style="padding:5.5px 8px; text-align:right;">RMSE s/ Burn-in</th>
+                    <th style="padding:5.5px 8px; text-align:center;">Previsão Próx. Edição</th>
+                    <th style="padding:5.5px 8px; text-align:center;">IC 95%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${[
+                    { id: 'mqo', name: 'MQO (Mínimos Quadrados)', r: resMQO },
+                    { id: 'ses', name: `Suavização Exponencial Simples (α=${fmtNum(state.sesAlpha,2)})`, r: resSES },
+                    { id: 'holt', name: `Exponencial de Holt (α=${fmtNum(state.holtAlpha,2)}, β=${fmtNum(state.holtBeta,2)})`, r: resHolt }
+                  ].map(m => `
+                    <tr style="border-bottom:1px solid #F5F5F4; ${champ.id === m.id ? 'background:#ECFDF5; font-weight:700;' : ''}">
+                      <td style="padding:5px 8px;">${m.name} ${champ.id === m.id ? '<span style="background:#2F6F4E; color:#FFF; font-size:7.5px; padding:1px 5px; border-radius:4px; margin-left:4px;">CAMPEÃO</span>' : ''}</td>
+                      <td style="padding:5px 8px; text-align:right; font-family:monospace;">${isFinite(m.r.rmse) ? fmtNum(m.r.rmse, 2) : 'N/A'}</td>
+                      <td style="padding:5px 8px; text-align:right; font-family:monospace; color:#2F6F4E;">${isFinite(m.r.rmseEval) ? fmtNum(m.r.rmseEval, 2) : 'N/A'}</td>
+                      <td style="padding:5px 8px; text-align:center; font-weight:800;">${!m.r.error ? Math.max(0, Math.round(m.r.nextPred)) + ' pessoas' : '—'}</td>
+                      <td style="padding:5px 8px; text-align:center;">${!m.r.error ? `${m.r.nextLower} a ${m.r.nextUpper}` : '—'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              ${rowHist ? `<div style="font-size:9px; color:#57534E; margin-top:4px;"><strong>Acurácia Retrospectiva (Edição #${edNum}):</strong> Previsto = ${Math.round(rowHist.pred)} pess. (IC 95%: ${rowHist.lower}–${rowHist.upper}) vs. Real = ${dem} pess. · Erro absoluto percentual = <strong>${fmtNum(errPct, 1)}%</strong>. ${regime.msg}</div>` : ''}
+            </div>
+
+            <!-- Gráfico SVG #4: Série Temporal & Previsão -->
+            <div style="margin-bottom:12px;">
+              ${svgForecast}
+            </div>
+
+            <!-- Output Econométrico MQO (Coeficientes, p-valores, R2 Adj, F) -->
+            ${!resMQO.error ? `
+              <div style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                  <span style="font-size:10px; font-weight:800; color:#C85A32; text-transform:uppercase;">B. Diagnóstico Econométrico do Modelo MQO (N = ${resMQO.n}, df = ${resMQO.df})</span>
+                  <span style="font-family:monospace; font-size:9px; background:#FAF8F5; border:1px solid #E7E5E4; padding:2px 7px; border-radius:6px;">
+                    Ŷ = ${fmtNum(resMQO.beta[0],2)} ${resMQO.effVars.map((v,i)=>`${resMQO.beta[i+1]>=0?'+':'−'} ${fmtNum(Math.abs(resMQO.beta[i+1]),2)}·X${i+1}`).join(' ')}
+                  </span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin-bottom:6px; font-size:9px;">
+                  <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:7px; padding:5px 8px;"><span style="color:#78716C;">R²:</span> <strong>${fmtNum(resMQO.r2*100,1)}%</strong></div>
+                  <div style="background:#FFF7ED; border:1px solid #FED7AA; border-radius:7px; padding:5px 8px;"><span style="color:#9A3412;">R² Ajustado:</span> <strong style="color:#C85A32;">${fmtNum(resMQO.r2Adj*100,1)}%</strong></div>
+                  <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:7px; padding:5px 8px;"><span style="color:#78716C;">Teste F:</span> <strong>${fmtNum(resMQO.fStat,2)}</strong></div>
+                  <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:7px; padding:5px 8px;"><span style="color:#78716C;">p-valor (F):</span> <strong>${fmtNum(resMQO.fPVal,4)}</strong></div>
+                  <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-radius:7px; padding:5px 8px;"><span style="color:#78716C;">AIC / BIC:</span> <strong>${fmtNum(resMQO.aic,1)} / ${fmtNum(resMQO.bic,1)}</strong></div>
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:9.3px; border:1px solid #E7E5E4;">
+                  <thead>
+                    <tr style="background:#FAF8F5; border-bottom:1px solid #D6D3D1; color:#57534E; font-size:8.5px; text-transform:uppercase;">
+                      <th style="padding:4.5px 8px; text-align:left;">Variável Explicativa</th>
+                      <th style="padding:4.5px 8px; text-align:right;">Coef. (β)</th>
+                      <th style="padding:4.5px 8px; text-align:right;">Erro-Padrão</th>
+                      <th style="padding:4.5px 8px; text-align:right;">Estatística t</th>
+                      <th style="padding:4.5px 8px; text-align:right;">p-valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${resMQO.coefTable.map(c => `
+                      <tr style="border-bottom:1px solid #F5F5F4;">
+                        <td style="padding:4px 8px; font-weight:600;">${escHTML(c.label)}</td>
+                        <td style="padding:4px 8px; text-align:right; font-family:monospace; font-weight:700; color:${c.beta>=0?'#2F6F4E':'#C85A32'};">${c.beta>=0?'+':''}${fmtNum(c.beta,3)}</td>
+                        <td style="padding:4px 8px; text-align:right; font-family:monospace;">${fmtNum(c.se,3)}</td>
+                        <td style="padding:4px 8px; text-align:right; font-family:monospace;">${fmtNum(c.tStat,3)}</td>
+                        <td style="padding:4px 8px; text-align:right; font-family:monospace; font-weight:700; color:${c.pVal<0.05?'#2F6F4E':'#57534E'};">${fmtNum(c.pVal,4)} ${c.pVal<0.01?'***':(c.pVal<0.05?'**':(c.pVal<0.10?'*':'(ns)'))}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+
+            <!-- Estimativas de Cenários & Tradução Operacional (Proporção Áurea) -->
+            <div class="pdf-two-col">
+              <div style="border:1px solid #E7E5E4; border-radius:10px; padding:10px 12px; background:#FFFFFF;">
+                <div style="font-size:9.5px; font-weight:800; color:#1C1917; text-transform:uppercase; margin-bottom:5px;">C. Estimativas de Cenários (MQO)</div>
+                ${mqoScenarios.length ? `
+                  <table style="width:100%; border-collapse:collapse; font-size:9px;">
+                    <thead>
+                      <tr style="border-bottom:1px solid #D6D3D1; color:#78716C;">
+                        <th style="padding:3px 4px; text-align:left;">Cenário</th>
+                        <th style="padding:3px 4px; text-align:center;">Prev. (IC 95%)</th>
+                        <th style="padding:3px 4px; text-align:right;">Caixa Est.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${mqoScenarios.map(s => `
+                        <tr style="border-bottom:1px solid #F5F5F4;">
+                          <td style="padding:3.5px 4px; font-weight:600;">${escHTML(s.name)}</td>
+                          <td style="padding:3.5px 4px; text-align:center; font-weight:700; color:#2F6F4E;">${s.pt} (${s.low}–${s.high})</td>
+                          <td style="padding:3.5px 4px; text-align:right;">${fmtBRL(s.estCost)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                ` : '<div style="font-size:9.5px; color:#57534E;">Configure ao menos 2 variáveis no MQO para a matriz de cenários.</div>'}
+              </div>
+
+              <div style="border:1px solid #A7F3D0; border-radius:10px; padding:10px 12px; background:#ECFDF5;">
+                <div style="font-size:9.5px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin-bottom:5px;">D. Dimensionamento da Próxima Cozinha (Proporção Áurea)</div>
+                <div style="font-size:9.5px; line-height:1.55; color:#1C1917;">
+                  <div>• <strong>Meta Campeã (${champ.name.split(' ')[0]}):</strong> <strong>${nextQ} pessoas</strong> (${nextPadrao} padrão + ${nextVeg} veg) · Teto 95%: <strong>${champ.upper} pess.</strong></div>
+                  <div>• <strong>Arroz & Água (${gr.agua_por_arroz}:1):</strong> ${fmtMeasure(nextArrozG, 'g')} arroz + ${fmtNum(nextAguaL, 1)} L água (c/ +${gr.margem_seguranca_pct}% margem).</div>
+                  <div>• <strong>Feijão (${gr.arroz_por_feijao}:1):</strong> ${fmtMeasure(nextFeijaoG, 'g')} (evita desperdício).</div>
+                  <div>• <strong>Previsão de Caixa:</strong> <strong>${fmtBRL(nextEstCash)}</strong> (${fmtBRL(nextEstCash / Math.max(1, nextQ))}/pessoa).</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${pageFooter('04')}
+        </div>
+
+        <!-- ==================== PÁGINA 5: CAPEX, ESTOQUE & ENCERRAMENTO ==================== -->
+        <div class="pdf-page">
+          <div>
+            ${pageHeader('05', 'Gargalos, Matriz CAPEX, Radar de Estoque & Encerramento')}
+
+            <!-- Diagnóstico de Gargalos -->
+            <div style="background:#FAF8F5; border:1px solid #E7E5E4; border-left:4px solid #C85A32; border-radius:0 10px 10px 0; padding:12px 14px; margin-bottom:14px;">
+              <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:11.5px; font-weight:800; color:#C85A32; text-transform:uppercase; margin:0 0 5px;">3. Diagnóstico de Gargalos & Recomendações Operacionais</h2>
+              <p style="font-size:10.5px; line-height:1.58; color:#292524; margin:0; white-space:pre-line; text-align:justify;">${escHTML(gargTxt)}</p>
+            </div>
+
+            <!-- Matriz CAPEX Completa (Top 6 Pendentes) -->
+            <div style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:10px; font-weight:800; color:#1C1917; text-transform:uppercase;">Plano de Investimentos em Equipamentos (Matriz de Prioridade CAPEX)</span>
+                <span style="font-size:9.5px; color:#57534E;">Pendente: <strong style="color:#C85A32;">${fmtBRL(capexBudgetPending)}</strong> (${pendingCapex.length} itens) · Investido: <strong style="color:#2F6F4E;">${fmtBRL(capexBudgetAcquired)}</strong></span>
+              </div>
+              <table style="width:100%; border-collapse:collapse; font-size:9.5px; border:1px solid #E7E5E4;">
+                <thead>
+                  <tr style="background:#FAF8F5; border-bottom:1.5px solid #D6D3D1; color:#57534E; font-size:8.5px; text-transform:uppercase;">
+                    <th style="padding:5.5px 8px; text-align:left;"># · Equipamento & Justificativa</th>
+                    <th style="padding:5.5px 6px; text-align:center;">Cat.</th>
+                    <th style="padding:5.5px 6px; text-align:center;">Freq.</th>
+                    <th style="padding:5.5px 6px; text-align:center;">Imp.</th>
+                    <th style="padding:5.5px 6px; text-align:center;">Score</th>
+                    <th style="padding:5.5px 8px; text-align:right;">Custo Est.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${pendingCapex.slice(0, 6).map((c, i) => `
                     <tr style="border-bottom:1px solid #F5F5F4;">
-                      <td style="padding:5px 8px;"><strong>#${i + 1} ${escHTML(c.item)}</strong> — <span style="color:#57534E;">${escHTML(c.justificativa || '')}</span></td>
-                      <td style="padding:5px 8px; text-align:center;">${c.frequencia_requisicao}x</td>
-                      <td style="padding:5px 8px; text-align:center;">${c.impacto}/5</td>
+                      <td style="padding:5px 8px;"><strong>#${i + 1} ${escHTML(c.item)}</strong><div style="font-size:8.5px; color:#57534E;">${escHTML(c.justificativa || '—')}</div></td>
+                      <td style="padding:5px 6px; text-align:center; color:#57534E;">${escHTML(c.categoria)}</td>
+                      <td style="padding:5px 6px; text-align:center; font-weight:700;">${c.frequencia_requisicao}x</td>
+                      <td style="padding:5px 6px; text-align:center;">${c.impacto}/5</td>
+                      <td style="padding:5px 6px; text-align:center; font-weight:800; color:#C85A32;">${getCapexScore(c)}</td>
                       <td style="padding:5px 8px; text-align:right; font-weight:700;">${fmtBRL(c.custo_estimado)}</td>
                     </tr>
                   `).join('')}
                 </tbody>
               </table>
-            ` : ''}
-          </div>
+            </div>
 
-          <!-- Rodapé / Assinatura -->
-          <div class="pdf-avoid-break" style="border-top:2px solid #E7E5E4; padding-top:12px; display:flex; justify-content:space-between; align-items:flex-end; font-size:10.5px; color:#57534E;">
-            <div>
-              <div style="font-weight:800; color:#1C1917; font-size:12px;">${escHTML(resp)}</div>
-              <div>Responsável pelo Relatório • Cozinha Solidária (AMORCRUSP)</div>
+            <!-- Radar de Estoque Crítico -->
+            <div style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <span style="font-size:10px; font-weight:800; color:#B45309; text-transform:uppercase;">Radar de Estoque Crítico (Validade & Suprimentos)</span>
+                <span style="font-size:9px; color:#57534E;">Base ativa: <strong>${state.inventory.length} itens</strong> (${state.inventory.filter(i=>i.status_uso==='Aberto').length} abertos)</span>
+              </div>
+              ${expiryAlerts.length ? `
+                <table style="width:100%; border-collapse:collapse; font-size:9.3px; border:1px solid #FDE68A; background:#FFFBEB;">
+                  <thead>
+                    <tr style="border-bottom:1px solid #FDE68A; color:#92400E; font-size:8.5px; text-transform:uppercase;">
+                      <th style="padding:4.5px 8px; text-align:left;">Item em Alerta</th>
+                      <th style="padding:4.5px 8px; text-align:center;">Local</th>
+                      <th style="padding:4.5px 8px; text-align:center;">Qtd / Status</th>
+                      <th style="padding:4.5px 8px; text-align:right;">Validade</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${expiryAlerts.slice(0, 5).map(it => `
+                      <tr style="border-bottom:1px solid #FEF3C7;">
+                        <td style="padding:4px 8px; font-weight:700;">${escHTML(it.item)}</td>
+                        <td style="padding:4px 8px; text-align:center;">${escHTML(it.local)}</td>
+                        <td style="padding:4px 8px; text-align:center;">${it.unidades} un. · ${escHTML(it.status_uso)}</td>
+                        <td style="padding:4px 8px; text-align:right; font-weight:800; color:${it.exp.status==='expired'?'#DC2626':'#B45309'};">${fmtDateBR(it.validade)} (${it.exp.label})</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : '<div style="padding:9px 12px; border-radius:10px; background:#ECFDF5; border:1px solid #A7F3D0; font-size:10px; color:#166534;">✓ Nenhum item vencido ou próximo do vencimento (30 dias) registrado na Ficha de Estoque atual.</div>'}
             </div>
-            <div style="text-align:right;">
-              <div>Emitido via <strong>cozinha-solidaria.github.io</strong></div>
-              <div>Data de emissão: ${new Date().toLocaleDateString('pt-BR')}</div>
+
+            <!-- Conclusão & Governança -->
+            <div style="background:#FFFFFF; border:1px solid #D6D3D1; border-top:3px solid #2F6F4E; border-radius:12px; padding:13px 16px; margin-bottom:14px;">
+              <h2 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:11.5px; font-weight:800; color:#2F6F4E; text-transform:uppercase; margin:0 0 6px;">4. Conclusão Executiva & Governança</h2>
+              <p style="font-size:10.5px; line-height:1.58; color:#292524; margin:0 0 10px; white-space:pre-line; text-align:justify;">${escHTML(concTxt)}</p>
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #E7E5E4; padding-top:10px;">
+                <div>
+                  <div style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:12px; color:#1C1917;">${escHTML(resp)}</div>
+                  <div style="font-size:9.5px; color:#57534E;">Responsável Técnico · Cozinha Solidária (AMORCRUSP)</div>
+                </div>
+                <div style="text-align:right; font-size:9px; color:#57534E;">
+                  <div style="font-weight:700; color:#2F6F4E;">✓ Trilha de Auditoria Ativa (${state.auditLogs.length} eventos)</div>
+                  <div>Emissão oficial em ${new Date().toLocaleDateString('pt-BR')}</div>
+                </div>
+              </div>
             </div>
           </div>
+          ${pageFooter('05')}
         </div>
       `;
+    }
 
+    function previewEditionPDF(editionId) {
+      const edIdx = state.editions.findIndex(e => e.id === editionId);
+      const ed = state.editions[edIdx];
+      if (!ed) return;
+      const reportHtml = buildEditionReportHTML(editionId);
+      document.getElementById('print-report-root').innerHTML = reportHtml;
+      document.getElementById('pdf-preview-pages').innerHTML = reportHtml;
+      document.getElementById('pdf-preview-title').textContent = `Relatório Executivo — Edição #${edIdx + 1} (${fmtDateBR(ed.data)}) · 5 Páginas A4`;
       closeModal();
-      setTimeout(() => window.print(), 120);
+      document.getElementById('pdf-preview-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePdfPreview() {
+      document.getElementById('pdf-preview-overlay').classList.add('hidden');
+    }
+
+    function triggerPrintFromPreview() {
+      setTimeout(() => window.print(), 100);
+    }
+
+    function generateEditionPDF(editionId) {
+      const reportHtml = buildEditionReportHTML(editionId);
+      if (!reportHtml) return;
+      document.getElementById('print-report-root').innerHTML = reportHtml;
+      closeModal();
+      setTimeout(() => window.print(), 150);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
