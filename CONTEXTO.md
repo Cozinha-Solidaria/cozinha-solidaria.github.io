@@ -11,7 +11,10 @@
 
 O sistema centraliza a gestão operacional, financeira, estatística e de prestação de contas da **Cozinha Solidária da AMORCRUSP** (Associação de Moradores do CRUSP — USP Butantã).
 
-* **Identidade visual:** paleta *cream* (`#FAF8F5`), *terracotta* (`#C85A32`) e *olive* (`#2F6F4E`), tipografia *Plus Jakarta Sans* + *Inter*.
+* **Identidade visual & Tema Dia / Noite (`#theme-toggle-btn`):**
+  * **Modo Dia (padrão claro):** paleta *cream* (`#FAF8F5`), *terracotta* (`#C85A32`), *olive* (`#2F6F4E`) e grafite (`#1C1917`), tipografia *Plus Jakarta Sans* + *Inter*.
+  * **Modo Noite (Preto & Amarelo Ouro):** paleta escura harmonizada com a arte do boi — fundo obsidiana (`#0B0A08`), cards em carvão (`#15130F`), destaque principal em amarelo ouro (`#FBD908`) com texto preto (`#110F0B`), complementares em esmeralda luminosa (`#34D399`), âmbar (`#FCD34D`) e azul-gelo (`#7DD3FC`).
+  * **Persistência e gráficos:** preferência salva em `localStorage` (`cozinha_solidaria_theme`) com inicialização anti-flash no `<head>`; todos os 7 gráficos Chart.js se adaptam automaticamente via `getChartTheme()`; pré-visualização e impressão A4 do Relatório PDF permanecem sempre em papel claro.
 * **Animação Vetorial de Abertura (`#bull-intro-splash`):** tela de convite rápida (~2,35s) em HTML + SVG inline (`#bull-intro-svg`) + CSS puro (`stroke-dashoffset` + `pathLength="100"`), desenhando o boi geométrico em amarelo (`#FBD908`) e polígonos cáqui-dourados (`#C2B97F`) enquanto o Supabase carrega em paralelo. Pode ser dispensada com clique, tecla `Esc` ou botão *"Entrar agora →"*, revista ao clicar na logo pessoal no topo (`#top-logo-pessoal`), respeita `prefers-reduced-motion` e é oculta no `@media print`.
 * **3 Logos Institucionais embutidas (`BRAND_LOGOS` em Base64):**
   1. **Gestão Bumba Meu Boi**
@@ -106,8 +109,9 @@ REGRAS OBRIGATÓRIAS E INEGOCIÁVEIS (NÃO QUEBRAR NADA DO QUE JÁ EXISTE):
    - Aba 7: Receitas & Compras (BOM integrado à previsão campeã, Proporção Áurea, cruzamento com estoque ignorando alho triturado e cópia p/ WhatsApp)
    - Aba 8: Operação & BPMN (Checklist 5 etapas/19 tarefas, cronômetro 180 min em localStorage, Contador de Expedição +1 Prato/+1 Veg, tela cheia, Horário de Pico 10 min e sincronização com Controle Global)
 3. INFRAESTRUTURA E SEGURANÇA: Preserve integralmente as credenciais de produção do Supabase (PROD_SUPABASE_URL e PROD_SUPABASE_ANON_KEY), o suporte a `config.js`, o modo híbrido (Nuvem Supabase + fallback Demo Local em localStorage), as flags `dbFlags` e a separação RBAC (Transparência Pública somente leitura vs. Área da Gestão autenticada). NUNCA exponha `service_role` no front-end.
-4. IDENTIDADE, ANIMAÇÃO, GLOSSÁRIO, PDF E BACKUP: Mantenha intactos:
+4. IDENTIDADE, TEMA DIA/NOITE, ANIMAÇÃO, GLOSSÁRIO, PDF E BACKUP: Mantenha intactos:
    - As 3 logos institucionais em Base64 (`BRAND_LOGOS`: Gestão Bumba Meu Boi, AMORCRUSP e Patente/Autoria) no topo e na pág. 05 do PDF;
+   - O seletor de tema Modo Dia (claro) vs. Modo Noite (preto obsidiana e amarelo ouro `#FBD908`) com botão `#theme-toggle-btn`, persistência em `localStorage` (`cozinha_solidaria_theme`), adaptação dos 7 gráficos Chart.js via `getChartTheme()` e blindagem do PDF em papel claro;
    - A animação vetorial de abertura do boi (`#bull-intro-splash` e `#bull-intro-svg`) com replay ao clicar na logo pessoal e oculta no `@media print`;
    - O Dicionário Interativo (`GLOSSARY_TERMS` + botões `.info-i-btn`) — se adicionar qualquer nova sigla ou indicador, registre o verbete correspondente em `GLOSSARY_TERMS` e insira `infoBtn('chave')` no rótulo;
    - O gerador de Relatório Executivo PDF de 5 páginas A4 com gráficos SVG vetoriais e o modal de Backup Completo (.JSON e 4 .CSVs).
