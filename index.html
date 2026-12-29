@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cozinha Solidária | AMORCRUSP</title>
 
+  <!-- Inicialização imediata do Tema (Dia / Noite) sem flash visual -->
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('cozinha_solidaria_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
   <!-- Fontes: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -490,6 +506,435 @@
       opacity: 0.95;
     }
 
+
+    /* =========================================================================
+       SISTEMA DE TEMA: MODO DIA (CLARO) & MODO NOITE (PRETO E AMARELO OURO)
+       ========================================================================= */
+    body {
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    /* Botão Interruptor Dia / Noite */
+    .theme-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 0.75rem;
+      background: #F3EFE8;
+      border: 1px solid #E2D9C8;
+      cursor: pointer;
+      user-select: none;
+    }
+    .theme-switch-btn:hover {
+      border-color: #C85A32;
+    }
+    .theme-switch-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 0.55rem;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      transition: background-color 0.24s ease, color 0.24s ease, box-shadow 0.24s ease;
+    }
+    .theme-opt-day {
+      background: #FFFFFF;
+      color: #B45309;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.10);
+    }
+    .theme-opt-night {
+      background: transparent;
+      color: #78716C;
+    }
+
+    /* ---------- MODO NOITE: PRETO OBSIDIANA + AMARELO OURO (#FBD908) ---------- */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] body {
+      background-color: #0B0A08;
+      color: #FAF5E8;
+    }
+
+    /* Interruptor no Modo Noite */
+    html[data-theme="dark"] .theme-switch-btn {
+      background: #14120E;
+      border-color: rgba(251, 217, 8, 0.36);
+      box-shadow: 0 0 0 1px rgba(251, 217, 8, 0.08);
+    }
+    html[data-theme="dark"] .theme-switch-btn:hover {
+      border-color: #FBD908;
+      box-shadow: 0 0 14px rgba(251, 217, 8, 0.20);
+    }
+    html[data-theme="dark"] .theme-opt-day {
+      background: transparent;
+      color: #9B917F;
+      box-shadow: none;
+    }
+    html[data-theme="dark"] .theme-opt-night {
+      background: linear-gradient(135deg, #FBD908 0%, #E0B200 100%);
+      color: #110F0B;
+      box-shadow: 0 2px 10px rgba(251, 217, 8, 0.35);
+    }
+
+    /* Faixa institucional, cabeçalho e rodapé */
+    html[data-theme="dark"] #institutional-top-bar {
+      background-color: #050504 !important;
+      border-bottom-color: #FBD908 !important;
+    }
+    html[data-theme="dark"] header {
+      background-color: rgba(16, 14, 11, 0.94) !important;
+      border-bottom-color: rgba(251, 217, 8, 0.18) !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55) !important;
+    }
+    html[data-theme="dark"] footer {
+      background-color: #100E0B !important;
+      border-top-color: rgba(251, 217, 8, 0.15) !important;
+      color: #9B917F !important;
+    }
+
+    /* Ícone da marca no cabeçalho */
+    html[data-theme="dark"] #brand-icon-box {
+      background: linear-gradient(135deg, #FBD908 0%, #D49B00 100%) !important;
+      color: #110F0B !important;
+      box-shadow: 0 6px 18px rgba(251, 217, 8, 0.26) !important;
+    }
+
+    /* Navegação e pílula ativa em ouro + texto preto */
+    html[data-theme="dark"] #nav-active-pill {
+      background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%) !important;
+      box-shadow: 0 6px 18px -4px rgba(251, 217, 8, 0.42) !important;
+    }
+    html[data-theme="dark"] .nav-btn.is-active {
+      color: #110F0B !important;
+    }
+    html[data-theme="dark"] .nav-btn.is-active span[id^="badge-"] {
+      background-color: rgba(17, 15, 11, 0.18) !important;
+      color: #110F0B !important;
+    }
+    html[data-theme="dark"] .nav-btn:not(.is-active) {
+      color: #CFC6B4 !important;
+    }
+    html[data-theme="dark"] .nav-btn:not(.is-active):hover {
+      background-color: rgba(251, 217, 8, 0.10) !important;
+      color: #FBD908 !important;
+    }
+
+    /* Superfícies neutras (escopadas fora do PDF impresso/prévia A4) */
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .bg-white,
+    html[data-theme="dark"] #modal-card,
+    html[data-theme="dark"] #pdf-preview-overlay > div:first-child {
+      background-color: #15130F !important;
+    }
+    html[data-theme="dark"] #exp-fullscreen-overlay,
+    html[data-theme="dark"] #glossary-card.bg-\[\#FAF8F5\] {
+      background-color: #0E0D0A !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="bg-stone-50"] {
+      background-color: #1C1813 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="bg-stone-100"] {
+      background-color: #241F18 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="bg-stone-200"] {
+      background-color: #2E271E !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .bg-stone-300 {
+      background-color: #3D3428 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="hover:bg-stone-100"]:hover,
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="hover:bg-stone-200"]:hover {
+      background-color: #342C21 !important;
+    }
+
+    /* Bordas e divisores no Modo Noite */
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) [class*="border-stone-100"],
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) [class*="border-stone-200"] {
+      border-color: #2C251B !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .border-stone-300 {
+      border-color: #3F3526 !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay) .divide-stone-100 > :not([hidden]) ~ :not([hidden]),
+    html[data-theme="dark"] :is(main, #modal-overlay) .divide-stone-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #262017 !important;
+    }
+
+    /* Hierarquia de textos neutros no Modo Noite */
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-900,
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-950 {
+      color: #FAF5E8 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-800 {
+      color: #EDE6D6 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-700 {
+      color: #D8CFC0 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-600 {
+      color: #BDB3A0 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-500 {
+      color: #9D9380 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .text-stone-400 {
+      color: #7E7464 !important;
+    }
+
+    /* Acentos Terracota -> Amarelo Ouro Harmonizado (#FBD908) */
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-\[\#C85A32\] {
+      color: #FBD908 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-\[\#9E3E1C\] {
+      color: #FDE047 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .bg-\[\#C85A32\]\/15 {
+      background-color: rgba(251, 217, 8, 0.16) !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .bg-\[\#C85A32\]:not(.night-keep-dark-card) {
+      background-color: #FBD908 !important;
+      color: #110F0B !important;
+      box-shadow: 0 4px 16px rgba(251, 217, 8, 0.24) !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .bg-\[\#C85A32\]:not(.night-keep-dark-card):hover {
+      background-color: #E7C600 !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay) .border-\[\#C85A32\] {
+      border-color: #FBD908 !important;
+    }
+
+    /* Blocos grandes que tinham fundo terracota com texto branco -> Preto-Ouro luxuoso com texto claro */
+    html[data-theme="dark"] .night-keep-dark-card {
+      background: linear-gradient(135deg, #27200B 0%, #3F3109 55%, #5C4408 100%) !important;
+      border: 1.5px solid rgba(251, 217, 8, 0.50) !important;
+      color: #FAF5E8 !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55) !important;
+    }
+    html[data-theme="dark"] .night-keep-dark-card:hover {
+      border-color: #FBD908 !important;
+    }
+    html[data-theme="dark"] .night-keep-dark-card .text-orange-100,
+    html[data-theme="dark"] .night-keep-dark-card .text-orange-100\/90,
+    html[data-theme="dark"] .night-keep-dark-card .text-orange-50 {
+      color: #FDE68A !important;
+    }
+    html[data-theme="dark"] #bom-target-q {
+      background-color: #14120E !important;
+      color: #FBD908 !important;
+      border: 1px solid rgba(251, 217, 8, 0.45) !important;
+    }
+
+    /* Acentos Verde Oliva -> Esmeralda Luminosa harmonizada com Preto & Amarelo */
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-\[\#2F6F4E\],
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-\[\#1F5137\] {
+      color: #34D399 !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay) .border-\[\#2F6F4E\] {
+      border-color: #34D399 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay) .bg-\[\#2F6F4E\] {
+      background-color: #1C5439 !important;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #F0FDF4 !important;
+    }
+    html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay) .bg-\[\#2F6F4E\]:hover {
+      background-color: #236B48 !important;
+    }
+    html[data-theme="dark"] :is(main) .from-\[\#2F6F4E\].to-\[\#1E4D35\] {
+      background: linear-gradient(135deg, #123624 0%, #0B2217 100%) !important;
+      border: 1px solid rgba(52, 211, 153, 0.32) !important;
+    }
+
+    /* Badges, alertas e cards suaves (laranja / âmbar / esmeralda / azul / vermelho / roxo) */
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) [class*="bg-orange-50"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-orange-100,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-orange-200 {
+      background-color: rgba(251, 217, 8, 0.13) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) [class*="border-orange-200"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .border-orange-300 {
+      border-color: rgba(251, 217, 8, 0.30) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="bg-amber-50"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .bg-amber-100,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .bg-amber-200 {
+      background-color: rgba(245, 158, 11, 0.15) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) [class*="border-amber-200"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .border-amber-300 {
+      border-color: rgba(245, 158, 11, 0.34) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-amber-950,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-amber-900,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-amber-800,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-amber-800\/80,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay) .text-amber-700 {
+      color: #FCD34D !important;
+    }
+
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) [class*="bg-emerald-50"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-emerald-100 {
+      background-color: rgba(52, 211, 153, 0.12) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) [class*="border-emerald-200"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .border-emerald-300 {
+      border-color: rgba(52, 211, 153, 0.30) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-emerald-950,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-emerald-900,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-emerald-900\/80 {
+      color: #6EE7B7 !important;
+    }
+
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) [class*="bg-sky-50"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-sky-100,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-blue-50,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .bg-blue-100 {
+      background-color: rgba(56, 189, 248, 0.13) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .border-sky-200,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .border-sky-300 {
+      border-color: rgba(56, 189, 248, 0.32) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-\[\#1E4E68\],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-\[\#163C52\],
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-sky-900,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-blue-800,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-blue-700,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #glossary-overlay) .text-blue-600 {
+      color: #7DD3FC !important;
+    }
+
+    html[data-theme="dark"] :is(header, main, #modal-overlay) [class*="bg-red-50"],
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .bg-red-100,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .bg-rose-100 {
+      background-color: rgba(248, 113, 113, 0.15) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .border-red-200,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .border-rose-200 {
+      border-color: rgba(248, 113, 113, 0.34) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .text-red-900,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .text-red-800,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .text-red-700,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .text-red-600,
+    html[data-theme="dark"] :is(header, main, #modal-overlay) .text-rose-900 {
+      color: #FCA5A5 !important;
+    }
+
+    html[data-theme="dark"] :is(main) .bg-purple-100,
+    html[data-theme="dark"] :is(main) .bg-purple-50\/50,
+    html[data-theme="dark"] :is(main) .bg-indigo-100 {
+      background-color: rgba(192, 132, 252, 0.16) !important;
+    }
+    html[data-theme="dark"] :is(main) .text-purple-900,
+    html[data-theme="dark"] :is(main) .text-indigo-900 {
+      color: #D8B4FE !important;
+    }
+    html[data-theme="dark"] :is(main) .bg-lime-100 {
+      background-color: rgba(163, 230, 53, 0.16) !important;
+    }
+    html[data-theme="dark"] :is(main) .text-lime-900,
+    html[data-theme="dark"] :is(main) .text-lime-700 {
+      color: #BEF264 !important;
+    }
+    html[data-theme="dark"] :is(main) .bg-slate-200 {
+      background-color: #2A251D !important;
+    }
+    html[data-theme="dark"] :is(main) .text-slate-800 {
+      color: #E2DBD0 !important;
+    }
+
+    /* Gradientes suaves de banners internos no Modo Noite */
+    html[data-theme="dark"] :is(main) .from-orange-50\/80,
+    html[data-theme="dark"] :is(main) .from-emerald-50,
+    html[data-theme="dark"] :is(main) .from-stone-50 {
+      background-image: linear-gradient(135deg, rgba(251, 217, 8, 0.09) 0%, #171410 55%, rgba(52, 211, 153, 0.06) 100%) !important;
+    }
+
+    /* Chips selecionados (que eram bg-stone-900 text-white no Modo Dia) -> Ouro + Preto na Noite */
+    html[data-theme="dark"] :is(main) button.bg-stone-900.text-white {
+      background-color: #FBD908 !important;
+      color: #110F0B !important;
+      border-color: #FBD908 !important;
+    }
+    html[data-theme="dark"] :is(main) button.bg-stone-900.text-white:hover {
+      background-color: #E7C600 !important;
+    }
+
+    /* Cronômetro digital na Aba 8 */
+    html[data-theme="dark"] #timer-display {
+      background-color: #080706 !important;
+      color: #FBD908 !important;
+      border: 1px solid rgba(251, 217, 8, 0.40);
+      box-shadow: inset 0 0 14px rgba(251, 217, 8, 0.08);
+    }
+
+    /* Inputs, selects, textareas e sliders no Modo Noite */
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) select,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) textarea {
+      background-color: #1E1A14 !important;
+      border-color: #3D3324 !important;
+      color: #FAF5E8 !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) input::placeholder,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) textarea::placeholder {
+      color: #7E7464 !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) input:focus,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) select:focus,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) textarea:focus {
+      border-color: #FBD908 !important;
+      box-shadow: 0 0 0 3px rgba(251, 217, 8, 0.22) !important;
+    }
+    html[data-theme="dark"] input[type="range"],
+    html[data-theme="dark"] input[type="checkbox"] {
+      accent-color: #FBD908;
+    }
+    html[data-theme="dark"] .pill-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23FBD908' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    /* Cards hover, tabelas e botão "i" do glossário no Modo Noite */
+    html[data-theme="dark"] .card-lift:hover {
+      box-shadow: 0 14px 28px -10px rgba(251, 217, 8, 0.14);
+      border-color: rgba(251, 217, 8, 0.48) !important;
+    }
+    html[data-theme="dark"] tbody tr:hover {
+      background-color: rgba(251, 217, 8, 0.05) !important;
+      box-shadow: inset 3px 0 0 #FBD908;
+    }
+    html[data-theme="dark"] .info-i-btn {
+      background: rgba(251, 217, 8, 0.16);
+      color: #FBD908;
+      border-color: rgba(251, 217, 8, 0.46);
+    }
+    html[data-theme="dark"] .info-i-btn:hover,
+    html[data-theme="dark"] .info-i-btn:focus-visible {
+      background: #FBD908;
+      color: #110F0B;
+      border-color: #FBD908;
+      box-shadow: 0 3px 10px rgba(251, 217, 8, 0.35);
+    }
+
+    /* Scrollbar no Modo Noite */
+    html[data-theme="dark"] ::-webkit-scrollbar-track { background: #100E0B; }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #3B3224; }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #FBD908; }
+
+    /* Garantia absoluta: páginas A4 do PDF sempre em modo papel claro */
+    html[data-theme="dark"] .pdf-page {
+      background: #FFFFFF !important;
+      color: #1C1917 !important;
+    }
+    html[data-theme="dark"] .pdf-page-cover {
+      background: #FAF8F5 !important;
+    }
+
     /* Impressão / Geração de Relatório PDF Executivo Multi-Página (Estilo Diagramado A4) */
     #print-report-root { display: none; }
     .pdf-page {
@@ -672,7 +1117,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <!-- Marca -->
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#C85A32] to-[#A64422] text-white flex items-center justify-center shadow-md shadow-[#C85A32]/25 shrink-0 transition-transform duration-300 hover:rotate-6 hover:scale-105">
+          <div id="brand-icon-box" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#C85A32] to-[#A64422] text-white flex items-center justify-center shadow-md shadow-[#C85A32]/25 shrink-0 transition-transform duration-300 hover:rotate-6 hover:scale-105">
             <i data-lucide="utensils" class="w-6 h-6"></i>
           </div>
           <div>
@@ -705,6 +1150,17 @@
           <button id="btn-cloud-auth" onclick="handleAuthButtonClick()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
             <span id="btn-cloud-auth-text">Área da Gestão</span>
+          </button>
+
+          <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" title="Alternar entre Modo Dia (claro) e Modo Noite (preto e amarelo)" aria-label="Alternar tema Dia e Noite" class="theme-switch-btn">
+            <span class="theme-switch-opt theme-opt-day">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+              <span>Dia</span>
+            </span>
+            <span class="theme-switch-opt theme-opt-night">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span>Noite</span>
+            </span>
           </button>
 
           <button onclick="openGlossaryIndex()" title="Abrir Dicionário de Siglas e Termos Contábeis" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
@@ -1496,7 +1952,7 @@
       <!-- Painel 1: Previsão Integrada + Proporção Áurea -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Demanda Alvo (puxada da Aba 3) -->
-        <div class="lg:col-span-5 bg-gradient-to-br from-[#C85A32] to-[#9E4222] rounded-2xl p-5 text-white shadow-lg shadow-[#C85A32]/20 flex flex-col justify-between space-y-4">
+        <div class="lg:col-span-5 night-keep-dark-card bg-gradient-to-br from-[#C85A32] to-[#9E4222] rounded-2xl p-5 text-white shadow-lg shadow-[#C85A32]/20 flex flex-col justify-between space-y-4">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold">
@@ -1725,7 +2181,7 @@
 
           <!-- Botões Gigantes de Contagem -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button onclick="addPlateServe('padrao', this)" class="group relative overflow-hidden p-6 rounded-2xl bg-[#C85A32] hover:bg-[#B04B26] active:scale-[0.98] text-white shadow-lg shadow-[#C85A32]/25 transition-all text-left flex items-center justify-between">
+            <button onclick="addPlateServe('padrao', this)" class="night-keep-dark-card group relative overflow-hidden p-6 rounded-2xl bg-[#C85A32] hover:bg-[#B04B26] active:scale-[0.98] text-white shadow-lg shadow-[#C85A32]/25 transition-all text-left flex items-center justify-between">
               <div>
                 <div class="text-xs font-bold uppercase tracking-wider text-orange-100">Toque ao servir</div>
                 <div class="text-2xl sm:text-3xl font-extrabold mt-1">+1 Prato Padrão</div>
@@ -1819,7 +2275,7 @@
     </div>
 
     <div class="flex-1 grid grid-cols-1 gap-4 my-4">
-      <button onclick="addPlateServe('padrao', this)" class="rounded-3xl bg-[#C85A32] active:scale-[0.98] text-white shadow-xl flex flex-col items-center justify-center p-6 transition-transform">
+      <button onclick="addPlateServe('padrao', this)" class="night-keep-dark-card rounded-3xl bg-[#C85A32] active:scale-[0.98] text-white shadow-xl flex flex-col items-center justify-center p-6 transition-transform">
         <span class="text-sm font-bold uppercase tracking-wider text-orange-100">Toque para registrar</span>
         <span class="text-4xl font-extrabold mt-1">+1 PRATO PADRÃO</span>
         <span id="exp-fs-padrao" class="text-6xl font-extrabold mt-3 bg-white/15 px-8 py-2 rounded-2xl">0</span>
@@ -1925,6 +2381,87 @@
     }
 
     startBullSplashTimer();
+
+    // =========================================================================
+    // 0C. CONTROLE DE TEMA: MODO DIA (CLARO) & MODO NOITE (PRETO E AMARELO)
+    // =========================================================================
+    const THEME_STORAGE_KEY = 'cozinha_solidaria_theme';
+
+    function isDarkTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'dark';
+    }
+
+    function getChartTheme() {
+      if (isDarkTheme()) {
+        return {
+          dark: true,
+          primary: '#FBD908',
+          primarySoft: 'rgba(251, 217, 8, 0.78)',
+          secondary: '#34D399',
+          secondarySoft: 'rgba(52, 211, 153, 0.72)',
+          secondaryBand: 'rgba(52, 211, 153, 0.14)',
+          secondaryBorder: 'rgba(52, 211, 153, 0.34)',
+          accent: '#F59E0B',
+          accentSoft: 'rgba(245, 158, 11, 0.78)',
+          neutral: '#9B917F',
+          grid: 'rgba(251, 217, 8, 0.10)',
+          text: '#D8CFC0'
+        };
+      }
+      return {
+        dark: false,
+        primary: '#C85A32',
+        primarySoft: 'rgba(200, 90, 50, 0.72)',
+        secondary: '#2F6F4E',
+        secondarySoft: 'rgba(47, 111, 78, 0.70)',
+        secondaryBand: 'rgba(47, 111, 78, 0.10)',
+        secondaryBorder: 'rgba(47, 111, 78, 0.2)',
+        accent: '#D97706',
+        accentSoft: 'rgba(217, 119, 6, 0.72)',
+        neutral: '#A8A29E',
+        grid: '#F5F5F4',
+        text: '#57534E'
+      };
+    }
+
+    function syncChartDefaults() {
+      if (!window.Chart) return;
+      const ct = getChartTheme();
+      Chart.defaults.color = ct.text;
+      Chart.defaults.borderColor = ct.grid;
+    }
+
+    function applyTheme(mode, silent = false) {
+      const target = mode === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', target);
+      try { localStorage.setItem(THEME_STORAGE_KEY, target); } catch (e) {}
+      syncChartDefaults();
+
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) {
+        btn.setAttribute('aria-pressed', target === 'dark' ? 'true' : 'false');
+        btn.title = target === 'dark'
+          ? 'Modo Noite ativo (Preto e Amarelo) · Clique para voltar ao Modo Dia'
+          : 'Modo Dia ativo (Claro) · Clique para ativar o Modo Noite (Preto e Amarelo)';
+      }
+
+      if (!silent) {
+        renderActiveTab();
+        showToast(
+          target === 'dark'
+            ? 'Modo Noite ativado (Preto & Amarelo Ouro).'
+            : 'Modo Dia ativado (Paleta Clara Clássica).',
+          'info'
+        );
+      }
+    }
+
+    function toggleTheme() {
+      applyTheme(isDarkTheme() ? 'light' : 'dark', false);
+    }
+
+    // Sincroniza botão e Chart.js defaults com o tema inicial
+    applyTheme(isDarkTheme() ? 'dark' : 'light', true);
 
     // =========================================================================
     // 0. CREDENCIAIS SUPABASE (SUPORTA config.js E FALLBACK DIRETO DE PRODUÇÃO)
@@ -3651,6 +4188,7 @@
         `;
       }).join('') : `<tr><td colspan="${gestao ? 10 : 9}" class="py-10 text-center text-stone-400 text-sm">Nenhuma edição encontrada para essa busca.</td></tr>`;
 
+      const ctG = getChartTheme();
       const ctx = document.getElementById('chart-global').getContext('2d');
       if (charts.global) charts.global.destroy();
       charts.global = new Chart(ctx, {
@@ -3658,17 +4196,18 @@
         data: {
           labels: eds.map(e => fmtDateShort(e.data)),
           datasets: [
-            { label: 'Demanda Total', data: eds.map(e => getDemanda(e)), backgroundColor: '#C85A32', borderRadius: 6, yAxisID: 'y' },
-            { label: 'Custo / Pessoa (R$)', data: eds.map(e => e.custo_total !== null ? Number(getCustoUnit(e).toFixed(2)) : null), type: 'line', borderColor: '#2F6F4E', backgroundColor: '#2F6F4E', borderWidth: 2.5, tension: 0.3, pointRadius: 4, yAxisID: 'y1' }
+            { label: 'Demanda Total', data: eds.map(e => getDemanda(e)), backgroundColor: ctG.primary, borderRadius: 6, yAxisID: 'y' },
+            { label: 'Custo / Pessoa (R$)', data: eds.map(e => e.custo_total !== null ? Number(getCustoUnit(e).toFixed(2)) : null), type: 'line', borderColor: ctG.secondary, backgroundColor: ctG.secondary, borderWidth: 2.5, tension: 0.3, pointRadius: 4, yAxisID: 'y1' }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-          plugins: { legend: { position: 'bottom' } },
+          plugins: { legend: { position: 'bottom', labels: { color: ctG.text } } },
           animation: { duration: 600, easing: 'easeOutQuart' },
           scales: {
-            y: { beginAtZero: true, title: { display: true, text: 'Pessoas' }, grid: { color: '#F5F5F4' } },
-            y1: { position: 'right', beginAtZero: true, title: { display: true, text: 'R$ / Pessoa' }, grid: { drawOnChartArea: false } }
+            x: { ticks: { color: ctG.text }, grid: { color: ctG.grid } },
+            y: { beginAtZero: true, ticks: { color: ctG.text }, title: { display: true, text: 'Pessoas', color: ctG.text }, grid: { color: ctG.grid } },
+            y1: { position: 'right', beginAtZero: true, ticks: { color: ctG.text }, title: { display: true, text: 'R$ / Pessoa', color: ctG.text }, grid: { drawOnChartArea: false } }
           }
         }
       });
@@ -3817,22 +4356,23 @@
         { x: qMax, y: Number(reg.cf.toFixed(2)) }
       ];
 
+      const ctC = getChartTheme();
       const ctxT = document.getElementById('chart-cost-total').getContext('2d');
       if (charts.costTotal) charts.costTotal.destroy();
       charts.costTotal = new Chart(ctxT, {
         type: 'scatter',
         data: {
           datasets: [
-            { label: 'Edições Reais', data: reg.pts.map(p => ({ x: p.x, y: p.y, info: p.label })), backgroundColor: '#C85A32', pointRadius: 6, pointHoverRadius: 9 },
-            { label: `Reta Estimada (CT = ${fmtNum(reg.cf,0)} + ${fmtNum(reg.cvu,2)}·Q)`, data: regLine, type: 'line', borderColor: '#2F6F4E', borderWidth: 2.5, pointRadius: 0, fill: false },
-            { label: 'Piso de Custo Fixo', data: cfLine, type: 'line', borderColor: '#A8A29E', borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0, fill: false }
+            { label: 'Edições Reais', data: reg.pts.map(p => ({ x: p.x, y: p.y, info: p.label })), backgroundColor: ctC.primary, pointRadius: 6, pointHoverRadius: 9 },
+            { label: `Reta Estimada (CT = ${fmtNum(reg.cf,0)} + ${fmtNum(reg.cvu,2)}·Q)`, data: regLine, type: 'line', borderColor: ctC.secondary, borderWidth: 2.5, pointRadius: 0, fill: false },
+            { label: 'Piso de Custo Fixo', data: cfLine, type: 'line', borderColor: ctC.neutral, borderDash: [6, 4], borderWidth: 1.8, pointRadius: 0, fill: false }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           animation: { duration: 600, easing: 'easeOutQuart' },
           plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: ctC.text } },
             tooltip: {
               callbacks: {
                 label: (c) => c.raw.info ? `${c.raw.info}: ${c.raw.x} pessoas · ${fmtBRL(c.raw.y)}` : `${c.dataset.label}: ${fmtBRL(c.raw.y)}`
@@ -3840,8 +4380,8 @@
             }
           },
           scales: {
-            x: { title: { display: true, text: 'Demanda Total (pessoas)' }, min: qMin, max: qMax, grid: { color: '#F5F5F4' } },
-            y: { beginAtZero: true, title: { display: true, text: 'Custo Total (R$)' }, grid: { color: '#F5F5F4' } }
+            x: { ticks: { color: ctC.text }, title: { display: true, text: 'Demanda Total (pessoas)', color: ctC.text }, min: qMin, max: qMax, grid: { color: ctC.grid } },
+            y: { beginAtZero: true, ticks: { color: ctC.text }, title: { display: true, text: 'Custo Total (R$)', color: ctC.text }, grid: { color: ctC.grid } }
           }
         }
       });
@@ -3857,16 +4397,16 @@
         type: 'scatter',
         data: {
           datasets: [
-            { label: 'Custo/Prato Real', data: reg.pts.map(p => ({ x: p.x, y: Number(p.unit.toFixed(2)), info: p.label })), backgroundColor: '#C85A32', pointRadius: 5.5, pointHoverRadius: 8.5 },
-            { label: 'Curva de Diluição (CF/Q + CVu)', data: curvePts, type: 'line', borderColor: '#2F6F4E', backgroundColor: 'rgba(47,111,78,0.10)', borderWidth: 2.5, pointRadius: 0, tension: 0.35, fill: true },
-            { label: 'Custo mínimo por prato (CVu)', data: [{ x: qMin, y: Number(reg.cvu.toFixed(2)) }, { x: qMax, y: Number(reg.cvu.toFixed(2)) }], type: 'line', borderColor: '#A8A29E', borderDash: [5, 5], borderWidth: 1.6, pointRadius: 0 }
+            { label: 'Custo/Prato Real', data: reg.pts.map(p => ({ x: p.x, y: Number(p.unit.toFixed(2)), info: p.label })), backgroundColor: ctC.primary, pointRadius: 5.5, pointHoverRadius: 8.5 },
+            { label: 'Curva de Diluição (CF/Q + CVu)', data: curvePts, type: 'line', borderColor: ctC.secondary, backgroundColor: ctC.secondaryBand, borderWidth: 2.5, pointRadius: 0, tension: 0.35, fill: true },
+            { label: 'Custo mínimo por prato (CVu)', data: [{ x: qMin, y: Number(reg.cvu.toFixed(2)) }, { x: qMax, y: Number(reg.cvu.toFixed(2)) }], type: 'line', borderColor: ctC.neutral, borderDash: [5, 5], borderWidth: 1.6, pointRadius: 0 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           animation: { duration: 600, easing: 'easeOutQuart' },
           plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: ctC.text } },
             tooltip: {
               callbacks: {
                 label: (c) => c.raw.info ? `${c.raw.info}: ${c.raw.x} pessoas · ${fmtBRL(c.raw.y)}/prato` : `${c.dataset.label}: ${fmtBRL(c.raw.y)}/prato`
@@ -3874,8 +4414,8 @@
             }
           },
           scales: {
-            x: { title: { display: true, text: 'Demanda Total (pessoas)' }, min: qMin, max: qMax, grid: { color: '#F5F5F4' } },
-            y: { beginAtZero: true, title: { display: true, text: 'Custo por Pessoa (R$)' }, grid: { color: '#F5F5F4' } }
+            x: { ticks: { color: ctC.text }, title: { display: true, text: 'Demanda Total (pessoas)', color: ctC.text }, min: qMin, max: qMax, grid: { color: ctC.grid } },
+            y: { beginAtZero: true, ticks: { color: ctC.text }, title: { display: true, text: 'Custo por Pessoa (R$)', color: ctC.text }, grid: { color: ctC.grid } }
           }
         }
       });
@@ -3961,6 +4501,7 @@
         </div>
       `;
 
+      const ctS = getChartTheme();
       const ctxS = document.getElementById('chart-sroi').getContext('2d');
       if (charts.sroi) charts.sroi.destroy();
       charts.sroi = new Chart(ctxS, {
@@ -3968,17 +4509,17 @@
         data: {
           labels: rows.map(r => fmtDateShort(r.ed.data)),
           datasets: [
-            { label: 'Caixa Real / Prato (R$)', data: rows.map(r => Number(r.cashUnit.toFixed(2))), backgroundColor: '#C85A32', stack: 'econ', borderRadius: 4 },
-            { label: 'MOD Voluntária / Prato (R$)', data: rows.map(r => Number(r.modUnit.toFixed(2))), backgroundColor: '#D97706', stack: 'econ', borderRadius: 4 },
-            { label: `Refeição Mercado (${fmtBRL(mealVal)})`, data: rows.map(() => mealVal), type: 'line', borderColor: '#2F6F4E', borderWidth: 2.2, borderDash: [6, 4], pointRadius: 0 }
+            { label: 'Caixa Real / Prato (R$)', data: rows.map(r => Number(r.cashUnit.toFixed(2))), backgroundColor: ctS.primary, stack: 'econ', borderRadius: 4 },
+            { label: 'MOD Voluntária / Prato (R$)', data: rows.map(r => Number(r.modUnit.toFixed(2))), backgroundColor: ctS.accent, stack: 'econ', borderRadius: 4 },
+            { label: `Refeição Mercado (${fmtBRL(mealVal)})`, data: rows.map(() => mealVal), type: 'line', borderColor: ctS.secondary, borderWidth: 2.2, borderDash: [6, 4], pointRadius: 0 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } },
+          plugins: { legend: { position: 'bottom', labels: { color: ctS.text } } },
           scales: {
-            x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'R$ por Refeição' }, grid: { color: '#F5F5F4' } }
+            x: { stacked: true, ticks: { color: ctS.text }, grid: { color: ctS.grid } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: ctS.text }, title: { display: true, text: 'R$ por Refeição', color: ctS.text }, grid: { color: ctS.grid } }
           }
         }
       });
@@ -4654,22 +5195,26 @@
 
         const ctx = document.getElementById('chart-preditivo').getContext('2d');
         if (charts.preditivo) charts.preditivo.destroy();
+        const ctP = getChartTheme();
         charts.preditivo = new Chart(ctx, {
           type: 'line',
           data: {
             labels: [...activeRes.rows.map(r => fmtDateShort(r.data)), 'Próxima'],
             datasets: [
-              { label: 'Lim. Superior (95%)', data: [...activeRes.rows.map(r => r.upper), activeRes.nextUpper], borderColor: 'rgba(47,111,78,0.2)', backgroundColor: 'rgba(47,111,78,0.10)', borderDash: [3,3], pointRadius: 0, fill: '+1', tension: 0.25 },
-              { label: 'Lim. Inferior (95%)', data: [...activeRes.rows.map(r => r.lower), activeRes.nextLower], borderColor: 'rgba(47,111,78,0.2)', borderDash: [3,3], pointRadius: 0, fill: false, tension: 0.25 },
-              { label: 'Previsão do Modelo', data: [...activeRes.rows.map(r => Math.round(r.pred)), pt], borderColor: '#2F6F4E', backgroundColor: '#2F6F4E', borderWidth: 2.5, borderDash: [6,4], pointRadius: 4, tension: 0.25 },
-              { label: 'Demanda Real', data: [...activeRes.rows.map(r => r.y), null], borderColor: '#C85A32', backgroundColor: '#C85A32', borderWidth: 2.5, pointRadius: 5, tension: 0.2 }
+              { label: 'Lim. Superior (95%)', data: [...activeRes.rows.map(r => r.upper), activeRes.nextUpper], borderColor: ctP.secondaryBorder, backgroundColor: ctP.secondaryBand, borderDash: [3,3], pointRadius: 0, fill: '+1', tension: 0.25 },
+              { label: 'Lim. Inferior (95%)', data: [...activeRes.rows.map(r => r.lower), activeRes.nextLower], borderColor: ctP.secondaryBorder, borderDash: [3,3], pointRadius: 0, fill: false, tension: 0.25 },
+              { label: 'Previsão do Modelo', data: [...activeRes.rows.map(r => Math.round(r.pred)), pt], borderColor: ctP.secondary, backgroundColor: ctP.secondary, borderWidth: 2.5, borderDash: [6,4], pointRadius: 4, tension: 0.25 },
+              { label: 'Demanda Real', data: [...activeRes.rows.map(r => r.y), null], borderColor: ctP.primary, backgroundColor: ctP.primary, borderWidth: 2.5, pointRadius: 5, tension: 0.2 }
             ]
           },
           options: {
             responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
             animation: isSliderDragging ? false : { duration: 550, easing: 'easeOutQuart' },
-            plugins: { legend: { position: 'bottom' } },
-            scales: { y: { beginAtZero: true, title: { display: true, text: 'Pessoas' }, grid: { color: '#F5F5F4' } } }
+            plugins: { legend: { position: 'bottom', labels: { color: ctP.text } } },
+            scales: {
+              x: { ticks: { color: ctP.text }, grid: { color: ctP.grid } },
+              y: { beginAtZero: true, ticks: { color: ctP.text }, title: { display: true, text: 'Pessoas', color: ctP.text }, grid: { color: ctP.grid } }
+            }
           }
         });
       }
@@ -5214,19 +5759,20 @@
       const maxFreq = Math.max(4, ...all.map(c => (Number(c.frequencia_requisicao) || 0) + 1));
       const ctxC = document.getElementById('chart-capex').getContext('2d');
       if (charts.capex) charts.capex.destroy();
+      const ctX = getChartTheme();
       charts.capex = new Chart(ctxC, {
         type: 'bubble',
         data: {
           datasets: [
-            { label: 'Pendente', data: makeBubbles(all.filter(c => c.status === 'Pendente')), backgroundColor: 'rgba(200, 90, 50, 0.72)', borderColor: '#C85A32', borderWidth: 1.5 },
-            { label: 'Em Orçamento', data: makeBubbles(all.filter(c => c.status === 'Em Orçamento')), backgroundColor: 'rgba(217, 119, 6, 0.72)', borderColor: '#D97706', borderWidth: 1.5 },
-            { label: 'Adquirido', data: makeBubbles(all.filter(c => c.status === 'Adquirido')), backgroundColor: 'rgba(47, 111, 78, 0.70)', borderColor: '#2F6F4E', borderWidth: 1.5 }
+            { label: 'Pendente', data: makeBubbles(all.filter(c => c.status === 'Pendente')), backgroundColor: ctX.primarySoft, borderColor: ctX.primary, borderWidth: 1.5 },
+            { label: 'Em Orçamento', data: makeBubbles(all.filter(c => c.status === 'Em Orçamento')), backgroundColor: ctX.accentSoft, borderColor: ctX.accent, borderWidth: 1.5 },
+            { label: 'Adquirido', data: makeBubbles(all.filter(c => c.status === 'Adquirido')), backgroundColor: ctX.secondarySoft, borderColor: ctX.secondary, borderWidth: 1.5 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'bottom' },
+            legend: { position: 'bottom', labels: { color: ctX.text } },
             tooltip: {
               callbacks: {
                 label: (c) => `${c.raw.label}: ${c.raw.x}x pedido · Impacto ${c.raw.y}/5 · ${fmtBRL(c.raw.cost)} (Score ${c.raw.score})`
@@ -5234,8 +5780,8 @@
             }
           },
           scales: {
-            x: { beginAtZero: true, max: maxFreq, ticks: { stepSize: 1 }, title: { display: true, text: 'Frequência de Requisição (vezes citado como gargalo)' }, grid: { color: '#F5F5F4' } },
-            y: { min: 0.5, max: 5.6, ticks: { stepSize: 1 }, title: { display: true, text: 'Impacto Operacional (1 a 5)' }, grid: { color: '#F5F5F4' } }
+            x: { beginAtZero: true, max: maxFreq, ticks: { stepSize: 1, color: ctX.text }, title: { display: true, text: 'Frequência de Requisição (vezes citado como gargalo)', color: ctX.text }, grid: { color: ctX.grid } },
+            y: { min: 0.5, max: 5.6, ticks: { stepSize: 1, color: ctX.text }, title: { display: true, text: 'Impacto Operacional (1 a 5)', color: ctX.text }, grid: { color: ctX.grid } }
           }
         }
       });
@@ -6297,6 +6843,7 @@
       if (ctxE) {
         if (charts.expedicao) charts.expedicao.destroy();
         const maxB = Math.max(0, ...st.buckets.map(b => b.count));
+        const ctE = getChartTheme();
         charts.expedicao = new Chart(ctxE, {
           type: 'bar',
           data: {
@@ -6304,14 +6851,17 @@
             datasets: [{
               label: 'Pratos servidos (por 10 min)',
               data: st.buckets.length ? st.buckets.map(b => b.count) : [0],
-              backgroundColor: st.buckets.map(b => b.count === maxB && maxB > 0 ? '#C85A32' : '#2F6F4E'),
+              backgroundColor: st.buckets.map(b => b.count === maxB && maxB > 0 ? ctE.primary : ctE.secondary),
               borderRadius: 6
             }]
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F5F5F4' } } }
+            scales: {
+              x: { ticks: { color: ctE.text }, grid: { color: ctE.grid } },
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: ctE.text }, grid: { color: ctE.grid } }
+            }
           }
         });
       }
