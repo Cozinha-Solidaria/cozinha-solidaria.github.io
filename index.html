@@ -259,6 +259,51 @@
       transition: transform 0.26s var(--ease-spring);
     }
 
+    /* Botão "i" do Dicionário de Termos */
+    .info-i-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      margin-left: 5px;
+      border-radius: 9999px;
+      background: rgba(200, 90, 50, 0.13);
+      color: #A64422;
+      border: 1px solid rgba(200, 90, 50, 0.36);
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1;
+      vertical-align: middle;
+      cursor: pointer;
+      user-select: none;
+      text-transform: none;
+      letter-spacing: 0;
+      transition: transform 0.2s var(--ease-spring), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .info-i-btn:hover, .info-i-btn:focus-visible {
+      background: #C85A32;
+      color: #FFFFFF;
+      border-color: #C85A32;
+      transform: scale(1.16);
+      box-shadow: 0 3px 10px rgba(200, 90, 50, 0.35);
+      outline: none;
+    }
+    .info-i-btn--light {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+    .info-i-btn--light:hover, .info-i-btn--light:focus-visible {
+      background: #FFFFFF;
+      color: #1C1917;
+      border-color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -328,7 +373,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      #institutional-top-bar, header, main, footer, #toast-container, #modal-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
+      #institutional-top-bar, header, main, footer, #toast-container, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
         display: none !important;
       }
       #print-report-root {
@@ -417,6 +462,11 @@
           <button id="btn-cloud-auth" onclick="handleAuthButtonClick()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
             <span id="btn-cloud-auth-text">Área da Gestão</span>
+          </button>
+
+          <button onclick="openGlossaryIndex()" title="Abrir Dicionário de Siglas e Termos Contábeis" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
+            <i data-lucide="book-open-text" class="w-3.5 h-3.5"></i>
+            <span>Dicionário</span>
           </button>
 
           <button onclick="openCloudConfigModal()" title="Conectar ao Supabase" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
@@ -575,7 +625,7 @@
             <div class="flex flex-wrap items-center gap-3">
               <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
                 <i data-lucide="users" class="w-4 h-4 text-[#C85A32]"></i>
-                <span class="text-xs font-medium">Demanda Total:</span>
+                <span class="text-xs font-medium">Demanda Total:<button type="button" class="info-i-btn" onclick="openGlossaryTerm('demanda_total', event)" title="O que é Demanda Total?">i</button></span>
                 <span id="live-demanda" class="text-sm font-extrabold">0 pessoas</span>
               </div>
               <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
@@ -622,9 +672,9 @@
                 <th class="py-3 px-4">Cardápio & Local</th>
                 <th class="py-3 px-3 text-center">Equipe</th>
                 <th class="py-3 px-3 text-center">Externos</th>
-                <th class="py-3 px-3 text-center">Demanda</th>
+                <th class="py-3 px-3 text-center">Demanda<button type="button" class="info-i-btn" onclick="openGlossaryTerm('demanda_total', event)" title="O que é Demanda Total?">i</button></th>
                 <th class="py-3 px-4 text-right">Custo Total</th>
-                <th class="py-3 px-4 text-right">Custo/Pessoa</th>
+                <th class="py-3 px-4 text-right">Custo/Pessoa<button type="button" class="info-i-btn" onclick="openGlossaryTerm('custo_medio_ponderado', event)" title="O que é Custo por Pessoa?">i</button></th>
                 <th class="py-3 px-3 text-center">Cupom</th>
                 <th class="py-3 px-3 text-center">Relatório</th>
                 <th class="py-3 px-4 text-center col-gestao">Ações</th>
@@ -649,7 +699,7 @@
               <i data-lucide="activity" class="w-5 h-5"></i>
             </div>
             <div>
-              <h2 class="text-base font-extrabold text-stone-900">Estrutura de Custos e Ganho de Escala</h2>
+              <h2 class="text-base font-extrabold text-stone-900">Estrutura de Custos e Ganho de Escala<button type="button" class="info-i-btn" onclick="openGlossaryTerm('curva_diluicao', event)" title="Entender Estrutura de Custos e Ganho de Escala">i</button></h2>
               <p class="text-xs text-stone-500">Com base nas edições com custo registrado (<strong>CT = CF + CVu · Q</strong>), veja quanto custa abrir a cozinha e como o valor por prato cai quando mais moradores vêm comer.</p>
             </div>
           </div>
@@ -673,7 +723,7 @@
             </div>
           </div>
           <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/70">
-            <h3 class="text-sm font-bold text-stone-900">Curva de Diluição: Custo por Pessoa (R$/prato)</h3>
+            <h3 class="text-sm font-bold text-stone-900">Curva de Diluição: Custo por Pessoa (R$/prato)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('curva_diluicao', event)" title="O que é Curva de Diluição?">i</button></h3>
             <p class="text-[11px] text-stone-500 mb-3">Quanto maior a demanda, mais o custo fixo de abrir a cozinha se divide por pessoa.</p>
             <div class="relative h-64 w-full">
               <canvas id="chart-cost-dilution"></canvas>
@@ -707,7 +757,7 @@
               <i data-lucide="heart-handshake" class="w-5 h-5"></i>
             </div>
             <div>
-              <h2 class="text-base font-extrabold text-stone-900">Trabalho Voluntário e Retorno Social (SROI)</h2>
+              <h2 class="text-base font-extrabold text-stone-900">Trabalho Voluntário e Retorno Social (SROI)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('sroi', event)" title="O que significa SROI?">i</button></h2>
               <p class="text-xs text-stone-500">Estima o valor das horas doadas pela equipe e mostra quanto cada R$ 1,00 gasto em ingredientes gera em refeições para o CRUSP.</p>
             </div>
           </div>
@@ -715,11 +765,11 @@
           <!-- Premissas editáveis -->
           <div class="flex flex-wrap items-end gap-3 bg-stone-50 p-3 rounded-xl border border-stone-200/80">
             <div>
-              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Hora voluntária (R$/h)</label>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Hora voluntária (R$/h)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('mod_voluntaria', event)" title="Como funciona a Hora Voluntária (MOD)?">i</button></label>
               <input type="number" id="inp-sroi-mod" min="0" step="0.50" value="15.00" oninput="state.sroiParams.taxa_hora_mod = Math.max(0, parseFloat(this.value)||0); renderSroiSection();" class="w-24 px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
             </div>
             <div>
-              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Refeição Mercado (R$)</label>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Refeição Mercado (R$)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('refeicao_mercado', event)" title="O que é o valor de Refeição de Mercado?">i</button></label>
               <input type="number" id="inp-sroi-meal" min="1" step="0.50" value="20.00" oninput="state.sroiParams.valor_refeicao_mercado = Math.max(1, parseFloat(this.value)||1); renderSroiSection();" class="w-24 px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
             </div>
             <button id="btn-save-sroi" onclick="saveSroiParams()" class="hidden px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-lg transition-colors">
@@ -753,9 +803,9 @@
                 <th class="py-3 px-3 text-center">Duração (min)</th>
                 <th class="py-3 px-3 text-center">Horas Doadas</th>
                 <th class="py-3 px-3 text-right">Caixa / Prato</th>
-                <th class="py-3 px-3 text-right">Voluntários / Prato</th>
-                <th class="py-3 px-3 text-right">Econômico / Prato</th>
-                <th class="py-3 px-4 text-right">Multiplicador</th>
+                <th class="py-3 px-3 text-right">Voluntários / Prato<button type="button" class="info-i-btn" onclick="openGlossaryTerm('mod_voluntaria', event)" title="O que é MOD Voluntária por prato?">i</button></th>
+                <th class="py-3 px-3 text-right">Econômico / Prato<button type="button" class="info-i-btn" onclick="openGlossaryTerm('custo_economico', event)" title="O que é Custo Econômico?">i</button></th>
+                <th class="py-3 px-4 text-right">Multiplicador<button type="button" class="info-i-btn" onclick="openGlossaryTerm('multiplicador', event)" title="O que significa Multiplicador?">i</button></th>
               </tr>
             </thead>
             <tbody id="sroi-table-body" class="divide-y divide-stone-100"></tbody>
@@ -775,7 +825,7 @@
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 text-xs">
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-stone-600" title="Descarta as primeiras edições ao medir o erro médio dos modelos">Descartar início (RMSE):</span>
+            <span class="font-bold text-stone-600">Descartar início (RMSE)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('burn_in', event)" title="O que é Burn-in / Descartar Início?">i</button>:</span>
             <select id="pred-burnin-select" onchange="state.predBurnIn = parseInt(this.value,10); renderPreditivoTab();" class="px-2.5 py-1.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold text-stone-800">
               <option value="0">Usar todas (0)</option>
               <option value="2" selected>Excluir 2 primeiras</option>
@@ -792,7 +842,7 @@
           </div>
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 font-semibold text-stone-700 cursor-pointer">
             <input type="checkbox" id="pred-break-dummy" onchange="state.predIncludeBreakDummy = this.checked; renderPreditivoTab();" class="rounded accent-[#C85A32]" />
-            <span>Controlar férias e quedas no MQO</span>
+            <span>Controlar férias e quedas no MQO<button type="button" class="info-i-btn" onclick="openGlossaryTerm('quebra_estrutural', event)" title="O que é Quebra Estrutural e Dummy?">i</button></span>
           </label>
         </div>
 
@@ -825,7 +875,7 @@
 
           <div class="mt-6 pt-4 border-t border-white/15 space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold">
-              <span class="text-emerald-100">Intervalo de Confiança (95%)</span>
+              <span class="text-emerald-100">Intervalo de Confiança (95%)<button type="button" class="info-i-btn info-i-btn--light" onclick="openGlossaryTerm('ic95', event)" title="O que é Intervalo de Confiança (IC 95%)?">i</button></span>
               <span id="pred-ci-range" class="font-bold text-white">-- a -- pessoas</span>
             </div>
             <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden">
@@ -852,7 +902,7 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5">
-        <h3 class="text-base font-bold text-stone-900">Demanda Real vs. Previsão do Modelo (Banda IC 95%)</h3>
+        <h3 class="text-base font-bold text-stone-900">Demanda Real vs. Previsão do Modelo (Banda IC 95%)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('ic95', event)" title="O que é Banda IC 95%?">i</button></h3>
         <p class="text-xs text-stone-500 mb-4">Linha sólida = Demanda Real · Linha tracejada = Previsão · Área sombreada = Intervalo de Confiança 95%.</p>
         <div class="relative h-72 w-full">
           <canvas id="chart-preditivo"></canvas>
@@ -1056,7 +1106,7 @@
         <div class="lg:col-span-8 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
-              <h3 class="text-base font-bold text-stone-900">Matriz de Prioridade de CAPEX (Frequência × Impacto × Custo)</h3>
+              <h3 class="text-base font-bold text-stone-900">Matriz de Prioridade de CAPEX (Frequência × Impacto × Custo)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('capex', event)" title="O que significa CAPEX?">i</button></h3>
               <p class="text-xs text-stone-500">Canto superior direito = maior urgência de compra · Tamanho da bolha = custo estimado.</p>
             </div>
           </div>
@@ -1097,7 +1147,7 @@
                 <th class="py-3 px-3 text-center">Requisições</th>
                 <th class="py-3 px-3 text-center">Impacto (1–5)</th>
                 <th class="py-3 px-3 text-right">Custo Est.</th>
-                <th class="py-3 px-3 text-center">Score</th>
+                <th class="py-3 px-3 text-center">Score<button type="button" class="info-i-btn" onclick="openGlossaryTerm('score_capex', event)" title="Como se calcula o Score de Prioridade?">i</button></th>
                 <th class="py-3 px-3">Status</th>
                 <th class="py-3 px-3 text-center col-gestao">Ações</th>
               </tr>
@@ -1131,7 +1181,7 @@
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base font-extrabold text-stone-900">Histórico de Alterações (Auditoria)</h2>
+                <h2 class="text-base font-extrabold text-stone-900">Histórico de Alterações (Auditoria)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('auditoria', event)" title="Como funciona a Trilha de Auditoria?">i</button></h2>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Somente leitura · Registro automático</span>
               </div>
               <p class="text-xs text-stone-500 mt-0.5">Guarda automaticamente quem criou, editou ou excluiu registros em Edições, Estoque, Equipamentos, Receitas e Configurações, sem opção de apagar pela tela.</p>
@@ -1211,7 +1261,7 @@
               </span>
               <span id="bom-champ-name" class="text-[11px] font-semibold text-orange-100">Modelo Campeão</span>
             </div>
-            <h2 class="text-lg font-extrabold mt-2">Planejador de Compras</h2>
+            <h2 class="text-lg font-extrabold mt-2">Planejador de Compras (BOM)<button type="button" class="info-i-btn info-i-btn--light" onclick="openGlossaryTerm('bom', event)" title="O que é BOM / Ficha Técnica?">i</button></h2>
             <p class="text-xs text-orange-100/90 mt-0.5">Puxe a previsão estatística, escolha a receita padrão e o sistema desconta automaticamente o que já tem na Dispensa e Geladeira.</p>
           </div>
 
@@ -1232,7 +1282,7 @@
                 <i data-lucide="scale" class="w-5 h-5"></i>
               </div>
               <div>
-                <h3 class="text-sm font-extrabold text-stone-900">Medidas da Panela & Cota Vegetariana</h3>
+                <h3 class="text-sm font-extrabold text-stone-900">Medidas da Panela & Cota Vegetariana<button type="button" class="info-i-btn" onclick="openGlossaryTerm('proporcao_aurea', event)" title="O que é Proporção Áurea e Cota Veg?">i</button></h3>
                 <p class="text-xs text-stone-500">Regras calibradas pelas edições reais (água:arroz &gt; 2:1, feijão equilibrado e reserva veg).</p>
               </div>
             </div>
@@ -1283,7 +1333,7 @@
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-base font-bold text-stone-900">1. Escolha a Receita Padrão (Ficha Técnica)</h3>
+            <h3 class="text-base font-bold text-stone-900">1. Escolha a Receita Padrão (Ficha Técnica)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('bom', event)" title="O que é Ficha Técnica (BOM)?">i</button></h3>
             <p class="text-xs text-stone-500">Cada ficha armazena gramaturas por pessoa e notas institucionais de preparo.</p>
           </div>
           <div id="bom-recipe-actions" class="flex items-center gap-2 flex-wrap"></div>
@@ -1357,7 +1407,7 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-base font-extrabold text-stone-900">Cronômetro de Cocção vs. Padrão (180 min)</h2>
+                  <h2 class="text-base font-extrabold text-stone-900">Cronômetro de Cocção vs. Padrão (180 min)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('mise_en_place', event)" title="O que é Mise en Place, Cocção e Padrão 180 min?">i</button></h2>
                   <span id="timer-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600">Parado</span>
                 </div>
                 <p class="text-xs text-stone-500">Acompanhe o tempo real de mise en place + cocção frente à meta de 3 horas (180 min).</p>
@@ -1392,7 +1442,7 @@
         <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
             <div>
-              <h3 class="text-base font-extrabold text-stone-900">Rotina de Domingo (5 Etapas da Cozinha)</h3>
+              <h3 class="text-base font-extrabold text-stone-900">Rotina de Domingo (5 Etapas · BPMN)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('bpmn', event)" title="O que significa BPMN?">i</button></h3>
               <p class="text-xs text-stone-500">Marque cada etapa da organização à limpeza final para manter o ritmo e evitar esquecimentos.</p>
             </div>
             <div class="flex items-center gap-3">
@@ -1443,7 +1493,7 @@
 
             <button onclick="addPlateServe('veg', this)" class="group relative overflow-hidden p-6 rounded-2xl bg-[#2F6F4E] hover:bg-[#24593D] active:scale-[0.98] text-white shadow-lg shadow-[#2F6F4E]/25 transition-all text-left flex items-center justify-between">
               <div>
-                <div class="text-xs font-bold uppercase tracking-wider text-emerald-100">Opção PTS / Veg</div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-100">Opção PTS / Veg<span role="button" tabindex="0" class="info-i-btn info-i-btn--light" onclick="openGlossaryTerm('pts', event)" onkeydown="if(event.key==='Enter'||event.key===' '){openGlossaryTerm('pts', event);}" title="O que significa PTS?">i</span></div>
                 <div class="text-2xl sm:text-3xl font-extrabold mt-1">+1 Vegetariano</div>
                 <div class="text-xs text-emerald-100/90 mt-1">Mede % real do público veg</div>
               </div>
@@ -1491,6 +1541,11 @@
 
   <!-- TOASTS -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- DICIONÁRIO INTERATIVO DE SIGLAS E TERMOS (FUNDO EMBAÇADO + CARD COLORIDO) -->
+  <div id="glossary-overlay" onclick="if (event.target === this) closeGlossary()" class="fixed inset-0 z-[70] hidden bg-stone-950/55 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="glossary-card" class="w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden modal-card-open max-h-[90vh] flex flex-col"></div>
+  </div>
 
   <!-- MODAL GENÉRICO -->
   <div id="modal-overlay" onclick="if (event.target === this) closeModal()" class="fixed inset-0 z-50 hidden bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2238,9 +2293,11 @@
         setTimeout(() => wave.remove(), 600);
       }, { passive: true });
 
-      // Fechamento de modais e overlays com tecla ESC
+      // Fechamento de dicionário, modais e overlays com tecla ESC
       document.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Escape') return;
+        const glossOv = document.getElementById('glossary-overlay');
+        if (glossOv && !glossOv.classList.contains('hidden')) { closeGlossary(); return; }
         const pdfOv = document.getElementById('pdf-preview-overlay');
         if (pdfOv && !pdfOv.classList.contains('hidden')) { closePdfPreview(); return; }
         const expOv = document.getElementById('exp-fullscreen-overlay');
@@ -2419,6 +2476,511 @@
     }
 
     function renderAll() { switchTab(state.activeTab); }
+
+    // =========================================================================
+    // 4B. SISTEMA DE DICIONÁRIO INTERATIVO (GLOSSÁRIO DE SIGLAS E TERMOS)
+    // =========================================================================
+    const GLOSSARY_THEMES = {
+      custos: {
+        label: 'Contabilidade & Custos',
+        cardBg: 'bg-gradient-to-br from-[#C85A32] via-[#B24924] to-[#873215] text-white',
+        chipBg: 'bg-orange-100 text-[#9E3E1C] border-orange-200',
+        indexCard: 'bg-orange-50/90 border-orange-200 hover:border-[#C85A32] text-stone-900',
+        icon: 'calculator'
+      },
+      social: {
+        label: 'Impacto Social & SROI',
+        cardBg: 'bg-gradient-to-br from-[#2F6F4E] via-[#24593D] to-[#173B28] text-white',
+        chipBg: 'bg-emerald-100 text-[#1F5137] border-emerald-200',
+        indexCard: 'bg-emerald-50/90 border-emerald-200 hover:border-[#2F6F4E] text-stone-900',
+        icon: 'heart-handshake'
+      },
+      estatistica: {
+        label: 'Estatística & Previsão',
+        cardBg: 'bg-gradient-to-br from-[#1E4E68] via-[#193E54] to-[#112A3A] text-white',
+        chipBg: 'bg-sky-100 text-[#163C52] border-sky-200',
+        indexCard: 'bg-sky-50/90 border-sky-200 hover:border-[#1E4E68] text-stone-900',
+        icon: 'trending-up'
+      },
+      operacao: {
+        label: 'Operação, Compras & Governança',
+        cardBg: 'bg-gradient-to-br from-[#B45309] via-[#92400E] to-[#6B2D08] text-white',
+        chipBg: 'bg-amber-100 text-amber-950 border-amber-200',
+        indexCard: 'bg-amber-50/90 border-amber-200 hover:border-amber-600 text-stone-900',
+        icon: 'chef-hat'
+      }
+    };
+
+    const GLOSSARY_TERMS = {
+      sroi: {
+        term: 'SROI',
+        full: 'Social Return on Investment (Retorno Social do Investimento)',
+        category: 'social',
+        summary: 'Mede quanto cada R$ 1,00 gasto em dinheiro na Cozinha Solidária vira em alimentação entregue para os moradores do CRUSP. Como a cozinha não vende os pratos, usamos o preço de uma refeição comprada fora como referência do benefício gerado (custo de substituição).',
+        formula: 'SROI = (Total de Pratos × Preço da Refeição de Mercado) ÷ Dinheiro Gasto em Caixa',
+        example: 'Se 382 pratos equivalem a R$ 11.460,00 fora do CRUSP (a R$ 30/prato) e o caixa gastou R$ 2.949,62 em ingredientes, o SROI é 3,89x: cada R$ 1,00 em caixa virou R$ 3,89 em comida.',
+        note: 'A hora voluntária NÃO muda o índice SROI em caixa (ela entra no Custo Econômico e no Multiplicador). Se você quiser uma conta ainda mais conservadora dividindo o valor social pelo Custo Econômico Total (caixa + voluntários), tem o chamado SROI Econômico.',
+        related: ['multiplicador', 'refeicao_mercado', 'economia_mercado', 'mod_voluntaria', 'custo_economico']
+      },
+      multiplicador: {
+        term: 'Multiplicador (Alavancagem)',
+        full: 'Alavancagem Solidária do Trabalho Voluntário',
+        category: 'social',
+        summary: 'Mostra o quanto o trabalho voluntário amplia o dinheiro disponível no caixa. Enquanto o SROI olha para o resultado final entregue (pratos no preço de mercado), o Multiplicador olha para o esforço total mobilizado (dinheiro + horas doadas).',
+        formula: 'Multiplicador = (Dinheiro em Caixa + Trabalho Voluntário Estimado) ÷ Dinheiro em Caixa',
+        example: 'Se o caixa gastou R$ 2.950 e a equipe doou R$ 2.025 em horas de trabalho, o custo econômico soma R$ 4.975. Dividindo por R$ 2.950 dá 1,69x: cada R$ 1,00 em dinheiro mobilizou R$ 1,69 em recursos totais.',
+        related: ['sroi', 'mod_voluntaria', 'custo_economico']
+      },
+      mod_voluntaria: {
+        term: 'MOD Voluntária / Hora Voluntária',
+        full: 'Mão de Obra Direta Voluntária (Custo de Oportunidade)',
+        category: 'custos',
+        summary: 'É a estimativa em reais do tempo doado pelos voluntários que cozinham, servem e limpam. Mesmo ninguém recebendo salário, dar um valor simbólico por hora revela o esforço "invisível" que mantém o prato barato.',
+        formula: 'Trabalho Voluntário = Nº de Voluntários × Horas de Operação × Valor da Hora (R$/h)',
+        example: '7 voluntários trabalhando 3 horas (180 min) somam 21 horas doadas. A R$ 10/h, esse esforço equivale a R$ 210,00 naquela edição.',
+        note: 'Alterar a taxa R$/h atualiza o Trabalho Voluntário Estimado, o Custo Econômico Total, o Multiplicador e a parte laranja do gráfico de barras.',
+        related: ['custo_economico', 'multiplicador', 'sroi']
+      },
+      custo_economico: {
+        term: 'Custo Econômico Total',
+        full: 'Custo Financeiro (Caixa) + Custo de Oportunidade (Voluntários)',
+        category: 'custos',
+        summary: 'É quanto custaria produzir as refeições se a cozinha precisasse pagar tanto os ingredientes no mercado quanto as horas trabalhadas pela equipe voluntária.',
+        formula: 'Custo Econômico = Dinheiro Gasto em Caixa + Trabalho Voluntário Estimado',
+        example: 'Se o prato saiu por R$ 7,72 em ingredientes e R$ 5,30 em horas voluntárias, o custo econômico real foi de R$ 13,02 por prato, ainda bem abaixo de um almoço comercial.',
+        related: ['mod_voluntaria', 'multiplicador', 'refeicao_mercado']
+      },
+      refeicao_mercado: {
+        term: 'Refeição de Mercado',
+        full: 'Preço de Referência (Proxy / Custo de Substituição)',
+        category: 'social',
+        summary: 'É o preço médio que um morador pagaria por um prato semelhante (PF ou marmita) fora do CRUSP. Serve como régua para estimar o valor social das refeições servidas gratuitamente.',
+        formula: 'Valor Social Equivalente = Total de Refeições Servidas × Preço da Refeição de Mercado',
+        example: 'Se um prato pronto custa R$ 20,00 ou R$ 30,00 no bairro, cada prato servido na cozinha evita que esse valor precise sair do bolso da comunidade.',
+        note: 'Quanto maior o valor preenchido aqui, maior fica o SROI e a Economia vs. Mercado. Use um valor realista do entorno para defender bem o número em prestação de contas.',
+        related: ['sroi', 'economia_mercado']
+      },
+      economia_mercado: {
+        term: 'Economia vs. Mercado',
+        full: 'Ganho Líquido para a Comunidade',
+        category: 'social',
+        summary: 'Mostra quantos reais deixaram de ser gastos fora do CRUSP graças à compra coletiva e ao preparo em escala na Cozinha Solidária.',
+        formula: 'Economia vs. Mercado = Valor Social Equivalente − Dinheiro Gasto em Caixa',
+        example: 'Se as refeições custariam R$ 11.460 fora e o caixa gastou R$ 2.949,62 em insumos, a economia gerada foi de R$ 8.510,38.',
+        related: ['sroi', 'refeicao_mercado']
+      },
+      demanda_total: {
+        term: 'Demanda Total',
+        full: 'Total de Refeições Servidas na Edição (Equipe + Externos)',
+        category: 'custos',
+        summary: 'É o número total de pessoas alimentadas naquele domingo, somando os moradores externos que entram na fila com a própria equipe de voluntários que também janta.',
+        formula: 'Demanda Total (Q) = Voluntários da Equipe + Moradores Externos',
+        example: '7 pessoas na equipe + 35 moradores externos = 42 refeições servidas. Todos os cálculos de custo por prato usam esse total.',
+        related: ['custo_medio_ponderado', 'curva_diluicao']
+      },
+      custo_medio_ponderado: {
+        term: 'Custo Médio Ponderado',
+        full: 'Custo Real Médio por Prato Servido',
+        category: 'custos',
+        summary: 'Em vez de tirar a média simples dos domingos (onde um dia de 13 pessoas pesaria igual a um de 49), soma todo o dinheiro gasto no histórico e divide pelo total de pratos servidos.',
+        formula: 'Custo Médio Ponderado = Soma dos Gastos em Caixa ÷ Soma das Refeições Servidas',
+        example: 'R$ 2.949,62 divididos por 382 pratos com caixa fechado = R$ 7,72 por prato na média real.',
+        related: ['demanda_total', 'curva_diluicao']
+      },
+      custo_fixo: {
+        term: 'Custo Fixo (CF / a)',
+        full: 'Custo Base para Abrir a Cozinha',
+        category: 'custos',
+        summary: 'É a parcela estimada de gastos que acontece praticamente igual só por abrir a cozinha naquele domingo (temperos base, óleo, descartáveis, compras mínimas de pacote fechado), mesmo se vierem poucas pessoas.',
+        formula: 'Estimado pela reta de custos: CT = a (Custo Fixo) + b × Q',
+        example: 'Se o custo fixo é R$ 140, atendendo 14 pessoas ele pesa R$ 10 por prato; atendendo 40 pessoas, cai para apenas R$ 3,50 por prato.',
+        related: ['custo_variavel', 'curva_diluicao']
+      },
+      custo_variavel: {
+        term: 'Custo Variável Unitário (CVu / b)',
+        full: 'Custo Marginal por Pessoa Adicional',
+        category: 'custos',
+        summary: 'É quanto o gasto total da edição sobe, em média, para cada morador a mais que aparece para comer. Representa o "piso" mínimo do custo de um prato quando a cozinha está cheia.',
+        formula: 'CVu = acréscimo médio no Custo Total para cada +1 pessoa atendida',
+        example: 'Se o CVu é R$ 4,00, receber 10 pessoas a mais aumenta a compra em cerca de R$ 40,00, mas derruba o custo médio por prato porque o custo fixo é dividido por mais gente.',
+        related: ['custo_fixo', 'curva_diluicao']
+      },
+      curva_diluicao: {
+        term: 'Curva de Diluição & Escala',
+        full: 'Economia de Escala no Custo por Prato (CT = CF + CVu · Q)',
+        category: 'custos',
+        summary: 'Mostra por que cozinhar para 45 pessoas sai muito mais barato por prato do que cozinhar para 15. Conforme o público aumenta, o Custo Fixo se divide entre mais pratos e o custo unitário cai até se aproximar do Custo Variável.',
+        formula: 'Custo por Prato = (Custo Fixo ÷ Q) + Custo Variável Unitário',
+        example: 'Em edições de férias com menos de 20 pessoas, o custo por prato dispara. Por isso existe a opção de ignorar esses dias atípicos ao estimar a curva normal.',
+        related: ['custo_fixo', 'custo_variavel', 'custo_medio_ponderado']
+      },
+      capex: {
+        term: 'CAPEX',
+        full: 'Capital Expenditure (Investimento em Equipamentos Duráveis)',
+        category: 'custos',
+        summary: 'Na contabilidade, separa o dinheiro gasto em coisas que acabam no dia (ingredientes = OPEX) do dinheiro investido em bens que ficam para várias edições, como panelas grandes, esmeril, facas e processador.',
+        formula: 'Orçamento CAPEX = Soma do custo estimado dos equipamentos pendentes',
+        example: 'Comprar um caldeirão de 50 cm custa mais caro num único mês, mas resolve gargalos para dezenas de domingos futuros.',
+        related: ['score_capex', 'mise_en_place']
+      },
+      score_capex: {
+        term: 'Score de Prioridade',
+        full: 'Pontuação Objetiva de Compra (Frequência × Impacto)',
+        category: 'custos',
+        summary: 'Multiplica quantas vezes o equipamento fez falta nos domingos (Frequência) pela gravidade do atraso que a falta dele causa (Impacto de 1 a 5). Serve para decidir sem achismo o que comprar primeiro.',
+        formula: 'Score = Frequência de Requisições × Nota de Impacto (1 a 5)',
+        example: 'Um esmeril pedido 3 vezes com impacto 5 (Crítico) faz 15 pontos e sobe direto para o #1 da fila de compras.',
+        related: ['capex']
+      },
+      mqo: {
+        term: 'MQO',
+        full: 'Mínimos Quadrados Ordinários (Regressão Linear Múltipla)',
+        category: 'estatistica',
+        summary: 'Modelo estatístico que prevê quantas pessoas virão na próxima edição olhando para características do dia, como se o prato é especial (ex.: feijoada, strogonoff) ou se é um dia atípico (feriado ou férias).',
+        formula: 'Ŷ = β₀ + β₁·X₁ + β₂·X₂ (soma uma base média com o efeito de cada fator)',
+        example: 'Se a base é 32 pessoas e um Prato Especial soma +8 pessoas, o modelo estima 40 pessoas em um domingo normal com prato especial.',
+        related: ['r2_ajustado', 'teste_f_pvalor', 'quebra_estrutural', 'ic95']
+      },
+      ses: {
+        term: 'SES (α)',
+        full: 'Suavização Exponencial Simples',
+        category: 'estatistica',
+        summary: 'Calcula uma média móvel que dá mais peso às edições mais recentes e menos peso às antigas. O controle α (alfa, de 0 a 1) define o quanto o modelo reage rápido ao último domingo.',
+        formula: 'Previsão(t+1) = α × Real(t) + (1 − α) × Previsão(t)',
+        example: 'Com α alto (ex.: 0,75), se o público caiu na última semana, a previsão ajusta rápido; com α baixo (ex.: 0,20), ele ignora sustos pontuais.',
+        related: ['holt', 'rmse', 'burn_in']
+      },
+      holt: {
+        term: 'Modelo de Holt (α e β)',
+        full: 'Suavização Exponencial Dupla com Tendência',
+        category: 'estatistica',
+        summary: 'É uma evolução da Suavização Simples que acompanha duas coisas ao mesmo tempo: o patamar atual de público (nível α) e se a cozinha está crescendo ou encolhendo semana após semana (tendência β).',
+        formula: 'Previsão = Nível Atual (L) + Tendência Estimada (T)',
+        example: 'Se o público vem caindo 4 pessoas por semana perto das férias, o Holt projeta a continuidade dessa queda em vez de ficar preso na média antiga.',
+        related: ['ses', 'rmse', 'quebra_estrutural']
+      },
+      rmse: {
+        term: 'RMSE',
+        full: 'Root Mean Squared Error (Raiz do Erro Quadrático Médio)',
+        category: 'estatistica',
+        summary: 'É o "placar de erro" usado para escolher o Modelo Campeão. Mede, em número de pessoas, o tamanho típico do erro de cada modelo nas edições passadas. Quanto menor o RMSE, mais preciso o modelo foi.',
+        formula: 'RMSE = √( Média de (Real − Previsto)² )',
+        example: 'Um RMSE de 4,5 significa que o modelo costuma errar por cerca de 4 a 5 pessoas para mais ou para menos. Erros grandes pesam mais nessa conta.',
+        related: ['burn_in', 'mqo', 'ses', 'holt']
+      },
+      burn_in: {
+        term: 'Burn-in (Descartar Início)',
+        full: 'Período de Aquecimento dos Modelos Temporais',
+        category: 'estatistica',
+        summary: 'Nas primeiras 2 ou 3 edições, modelos como SES e Holt ainda estão "esquentando" e podem errar mais ou copiar o primeiro valor. Descartar o início ao medir o RMSE torna a competição justa com o MQO.',
+        formula: 'RMSE sem Burn-in calcula o erro apenas a partir da edição k+1 em diante',
+        example: 'Com Burn-in = 2, todas as 12 edições entram no cálculo do modelo, mas o placar de erro (RMSE) avalia da 3ª edição em diante.',
+        related: ['rmse', 'ses', 'holt']
+      },
+      ic95: {
+        term: 'IC 95%',
+        full: 'Intervalo de Confiança de 95%',
+        category: 'estatistica',
+        summary: 'Como ninguém acerta o número exato de moradores que vai aparecer, o IC 95% dá uma faixa segura (mínimo e máximo) onde a demanda real tem alta chance de cair.',
+        formula: 'IC 95% = Previsão Pontual ± (Valor t × Erro-Padrão)',
+        example: 'Previsão de 38 pessoas com IC 95% de 30 a 46: comprar para 38 é o cenário base, e comprar para 46 (Teto Seguro) protege a cozinha contra falta de comida.',
+        related: ['rmse', 'graus_liberdade', 'bom']
+      },
+      quebra_estrutural: {
+        term: 'Quebra Estrutural & Dummy',
+        full: 'Mudança Brusca de Patamar (Férias / Recesso)',
+        category: 'estatistica',
+        summary: 'Acontece quando a rotina do CRUSP muda de repente, como em dezembro, férias ou greves, derrubando o público. Marcar uma edição com ⚡ permite excluí-la da janela ou criar uma variável 0/1 (Dummy) para avisar o MQO.',
+        formula: 'Dummy = 1 nos dias de quebra estrutural e 0 nos domingos normais',
+        example: 'Sem controlar as edições de dezembro (13 e 18 pessoas), o modelo pode subestimar a volta às aulas em março.',
+        related: ['mqo', 'holt', 'r2_ajustado']
+      },
+      r2_ajustado: {
+        term: 'R² e R² Ajustado',
+        full: 'Coeficiente de Determinação (Poder de Explicação)',
+        category: 'estatistica',
+        summary: 'Mostra que porcentagem da variação no número de pessoas o modelo MQO conseguiu explicar. O R² Ajustado é mais honesto porque penaliza o modelo se você colocar variáveis demais sem ganho real.',
+        formula: 'R² varia de 0% a 100% (quanto maior, melhor o encaixe aos dados)',
+        example: 'Um R² Ajustado de 65% indica que quase dois terços do sobe-e-desce do público são explicados pelo tipo de prato e pelo calendário.',
+        related: ['mqo', 'teste_f_pvalor', 'graus_liberdade']
+      },
+      teste_f_pvalor: {
+        term: 'Teste F, Estatística t e p-valor',
+        full: 'Testes de Significância Estatística',
+        category: 'estatistica',
+        summary: 'Respondem se um padrão encontrado no MQO é real ou pode ter sido apenas coincidência de sorte. O p-valor mede a chance de aquele resultado acontecer ao acaso: abaixo de 0,05 (5%), o efeito é considerado estatisticamente confiável.',
+        formula: 'p-valor < 0,05 (** significativo) · p-valor < 0,01 (*** muito forte) · ≥ 0,10 (ns)',
+        example: 'Se "Prato Especial" tem β = +9 e p-valor = 0,02, há forte evidência de que pratos especiais realmente atraem mais moradores.',
+        related: ['mqo', 'r2_ajustado', 'graus_liberdade']
+      },
+      graus_liberdade: {
+        term: 'Graus de Liberdade (df) & Overfitting',
+        full: 'Folga Estatística da Amostra (N − Parâmetros)',
+        category: 'estatistica',
+        summary: 'É a quantidade de dados que "sobra" depois de estimar os coeficientes do modelo. Se você colocar muitas variáveis explicativas com poucas edições registradas, sobram poucos graus de liberdade e ocorre overfitting: o modelo decora o passado mas erra feio o futuro.',
+        formula: 'df = Número de Edições (N) − Número de Variáveis (k) − 1',
+        example: 'Com 12 edições e 2 variáveis, df = 9. Se você criar 8 variáveis para só 12 domingos, o modelo perde confiabilidade.',
+        related: ['mqo', 'aic_bic', 'ic95']
+      },
+      aic_bic: {
+        term: 'AIC e BIC',
+        full: 'Critérios de Informação de Akaike e Bayesiano',
+        category: 'estatistica',
+        summary: 'Servem para comparar versões diferentes do modelo MQO equilibrando precisão e simplicidade. Eles dão um "desconto" de penalidade para cada variável extra adicionada. Quanto menor o valor, melhor o equilíbrio.',
+        formula: 'Penalizam a soma dos erros quadrados conforme aumenta o nº de variáveis (p)',
+        example: 'Ao testar adicionar uma variável nova (ex.: "Chuva"), se o AIC e o BIC subirem, a variável atrapalhou mais do que ajudou.',
+        related: ['mqo', 'r2_ajustado', 'graus_liberdade']
+      },
+      bom: {
+        term: 'BOM / Ficha Técnica',
+        full: 'Bill of Materials (Lista de Ingredientes por Pessoa)',
+        category: 'operacao',
+        summary: 'É a receita traduzida em gramas e mililitros por pessoa. Ao escolher o número de pessoas previstas, o sistema multiplica cada ingrediente, desconta o que já existe na Dispensa e na Geladeira e gera a Lista de Compras Líquida.',
+        formula: 'Comprar (Líquido) = (Pessoas × Qtd/Pessoa × Margem) − Estoque Atual',
+        example: 'Se a receita pede 4 kg de arroz e já há 3 kg na Dispensa, a lista manda comprar apenas 1 kg.',
+        note: 'O cruzamento com o estoque segue uma regra prática da cozinha: ignora "alho triturado" quando a receita pede alho in natura.',
+        related: ['proporcao_aurea', 'ic95', 'pts']
+      },
+      proporcao_aurea: {
+        term: 'Proporção Áurea & Cota Veg',
+        full: 'Medidas Calibradas de Panela e Reserva Vegetariana',
+        category: 'operacao',
+        summary: 'São as proporções testadas na prática nas edições do CRUSP para evitar comida crua, seca ou sobrando: razão água:arroz acima de 2:1 (padrão 2,3:1), arroz:feijão equilibrado (2:1), margem de segurança (+10%) e garantia de porções vegetarianas.',
+        formula: 'Água (L) = Arroz (kg) × 2,3  |  Cota Veg = Máx(Mínimo Veg, % Veg × Total)',
+        example: 'Para 40 pessoas com 15% veg e mínimo de 3, o sistema separa automaticamente 34 porções padrão e 6 vegetarianas, além de avisar para dividir o arroz em 2 panelas acima de 3,5 kg.',
+        related: ['bom', 'pts']
+      },
+      bpmn: {
+        term: 'BPMN',
+        full: 'Business Process Model and Notation (Fluxo de 5 Etapas)',
+        category: 'operacao',
+        summary: 'É o mapa padronizado passo a passo de como a Cozinha Solidária funciona do início da semana até fechar as portas no domingo, dividido em 5 etapas (raias): Organização, Compras, Cocção, Expedição e Limpeza Final.',
+        formula: '19 tarefas sequenciais que garantem a passagem de bastão entre equipes',
+        example: 'Seguir o checklist evita os gargalos clássicos das primeiras edições, como esquecer de descongelar a carne no sábado ou atrasar o fogo do arroz e feijão.',
+        related: ['mise_en_place', 'horario_pico']
+      },
+      mise_en_place: {
+        term: 'Mise en Place & D-1',
+        full: 'Pré-preparo Organizado e Lembrete de Véspera',
+        category: 'operacao',
+        summary: 'Mise en place (expressão francesa de cozinha) significa lavar, descascar, picar e separar todos os ingredientes e panelas antes de acender o fogo principal. D-1 significa "um dia antes" (sábado), crucial para descongelar carnes e hidratar grãos.',
+        formula: 'Meta de Cocção = 180 minutos (3 horas) do início do preparo até servir',
+        example: 'Na Edição #8, iniciar arroz e feijão cedo com o mise en place dividido permitiu atender 49 pessoas em 159 min (21 min abaixo da meta).',
+        related: ['bpmn', 'capex']
+      },
+      pts: {
+        term: 'PTS',
+        full: 'Proteína Texturizada de Soja (Base Vegetariana)',
+        category: 'operacao',
+        summary: 'Proteína vegetal seca, barata e de alto rendimento usada para preparar a opção vegetariana em paralelo (como bolonhesa, feijoada ou baião veg) sem estourar o orçamento do domingo.',
+        formula: 'Cálculo separado pela Cota Vegetariana no Planejador de Compras',
+        example: 'Hidratada com temperos naturais enquanto o arroz cozinha, garante inclusão alimentar com baixo custo por prato.',
+        related: ['proporcao_aurea', 'bom']
+      },
+      horario_pico: {
+        term: 'Horário de Pico (Janela de 10m)',
+        full: 'Momento de Maior Concentração da Fila',
+        category: 'operacao',
+        summary: 'O Contador de Expedição registra o minuto exato de cada prato servido e varre o serviço em janelas deslizantes de 10 minutos para descobrir exatamente quando a fila mais apertou e quantos minutos depois do aviso nos grupos isso ocorreu.',
+        formula: 'Máximo de atendimentos registrados dentro de qualquer intervalo de 10 min',
+        example: 'Saber que o pico acontece cerca de 20 a 25 minutos após o aviso nos grupos ajuda a equipe a já deixar travessas e pegadores prontos.',
+        related: ['bpmn', 'demanda_total']
+      },
+      auditoria: {
+        term: 'Trilha de Auditoria (Audit Trail)',
+        full: 'Registro Automático e Imutável de Alterações',
+        category: 'operacao',
+        summary: 'Funciona como um livro-razão de segurança: sempre que alguém da Gestão cria (INSERT), altera (UPDATE) ou apaga (DELETE) um dado no sistema, o banco grava automaticamente quem fez, quando fez e como o dado era antes e depois.',
+        formula: 'INSERT (inclusão) · UPDATE (edição) · DELETE (exclusão)',
+        example: 'Se o custo de uma edição for corrigido após achar um cupom fiscal, qualquer morador pode ver o histórico completo na aba Auditoria sem que ninguém consiga apagar o rastro pela tela.',
+        related: ['sroi', 'capex']
+      }
+    };
+
+    let glossaryIndexFilter = 'Todos';
+
+    function infoBtn(termId, light = false, asSpan = false) {
+      const entry = GLOSSARY_TERMS[termId];
+      const title = entry ? `O que significa ${entry.term}?` : 'Ver no dicionário';
+      const cls = `info-i-btn${light ? ' info-i-btn--light' : ''}`;
+      if (asSpan) {
+        return `<span role="button" tabindex="0" class="${cls}" onclick="openGlossaryTerm('${termId}', event)" onkeydown="if(event.key==='Enter'||event.key===' '){openGlossaryTerm('${termId}', event);}" title="${escHTML(title)}" aria-label="${escHTML(title)}">i</span>`;
+      }
+      return `<button type="button" class="${cls}" onclick="openGlossaryTerm('${termId}', event)" title="${escHTML(title)}" aria-label="${escHTML(title)}">i</button>`;
+    }
+
+    function openGlossaryTerm(termId, ev = null) {
+      if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+      const item = GLOSSARY_TERMS[termId];
+      if (!item) { openGlossaryIndex(); return; }
+      const theme = GLOSSARY_THEMES[item.category] || GLOSSARY_THEMES.custos;
+      const totalTerms = Object.keys(GLOSSARY_TERMS).length;
+
+      const card = document.getElementById('glossary-card');
+      card.className = `w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden modal-card-open max-h-[90vh] flex flex-col border border-white/20 ${theme.cardBg}`;
+      card.innerHTML = `
+        <div class="p-6 sm:p-7 overflow-y-auto space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/20 text-white">
+              <i data-lucide="${theme.icon}" class="w-3.5 h-3.5"></i> ${theme.label}
+            </span>
+            <button type="button" onclick="closeGlossary()" aria-label="Fechar explicação" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div>
+            <h3 class="text-2xl font-extrabold tracking-tight text-white leading-tight">${escHTML(item.term)}</h3>
+            <p class="text-xs sm:text-sm font-medium text-white/80 mt-1">${escHTML(item.full)}</p>
+          </div>
+
+          <p class="text-sm sm:text-[15px] leading-relaxed text-white/95 font-medium">
+            ${escHTML(item.summary)}
+          </p>
+
+          <div class="rounded-2xl bg-black/20 border border-white/15 p-4 space-y-2.5">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/70">Como funciona / Fórmula</div>
+              <div class="text-xs sm:text-sm font-mono font-bold text-amber-200 mt-0.5 leading-snug">${escHTML(item.formula)}</div>
+            </div>
+            <div class="pt-2 border-t border-white/10">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/70">Na prática da Cozinha Solidária</div>
+              <p class="text-xs sm:text-[13px] text-white/90 leading-relaxed mt-0.5">${escHTML(item.example)}</p>
+            </div>
+          </div>
+
+          ${item.note ? `
+            <div class="rounded-2xl bg-white/15 border border-white/20 p-3.5 text-xs text-white/95 leading-relaxed flex items-start gap-2.5">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-200 shrink-0 mt-0.5"></i>
+              <div><strong>Ponto de atenção:</strong> ${escHTML(item.note)}</div>
+            </div>
+          ` : ''}
+
+          ${item.related && item.related.length ? `
+            <div class="pt-1 space-y-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/70">Termos relacionados (clique para explorar)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${item.related.filter(r => GLOSSARY_TERMS[r]).map(r => `
+                  <button type="button" onclick="openGlossaryTerm('${r}', event)" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/15 hover:bg-white/30 border border-white/25 text-white transition-colors">
+                    ${escHTML(GLOSSARY_TERMS[r].term)} →
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="px-6 py-3.5 bg-black/20 border-t border-white/15 flex items-center justify-between gap-2 shrink-0">
+          <button type="button" onclick="openGlossaryIndex()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white transition-colors">
+            <i data-lucide="book-open-text" class="w-3.5 h-3.5"></i> Ver dicionário completo (${totalTerms})
+          </button>
+          <button type="button" onclick="closeGlossary()" class="px-5 py-1.5 rounded-xl text-xs font-extrabold bg-white text-stone-900 hover:bg-stone-100 shadow-sm transition-colors">
+            Entendi
+          </button>
+        </div>
+      `;
+
+      const ov = document.getElementById('glossary-overlay');
+      ov.classList.remove('hidden');
+      ov.classList.remove('modal-backdrop-open');
+      card.classList.remove('modal-card-open');
+      void ov.offsetWidth;
+      ov.classList.add('modal-backdrop-open');
+      card.classList.add('modal-card-open');
+      lucide.createIcons();
+    }
+
+    function openGlossaryIndex(cat = null) {
+      if (cat !== null) glossaryIndexFilter = cat;
+      const card = document.getElementById('glossary-card');
+      card.className = 'w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden modal-card-open max-h-[90vh] flex flex-col bg-[#FAF8F5] border border-stone-200';
+      card.innerHTML = `
+        <div class="p-5 sm:p-6 bg-gradient-to-r from-[#1C1917] via-[#292524] to-[#1E4E68] text-white shrink-0">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="book-open-text" class="w-5 h-5 text-amber-300"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold tracking-tight">Dicionário da Cozinha Solidária</h3>
+                <p class="text-xs text-stone-300">Clique em qualquer sigla ou termo contábil, estatístico ou operacional para ler a explicação prática.</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeGlossary()" aria-label="Fechar dicionário" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="mt-4 flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="glossary-search-input" oninput="renderGlossaryIndexCards()" placeholder="Buscar termo (ex: SROI, CAPEX, MQO, RMSE, BPMN...)" class="w-full pl-9 pr-3 py-2 text-xs text-stone-900 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300" />
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="glossary-cat-pills"></div>
+          </div>
+        </div>
+
+        <div id="glossary-index-grid" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      `;
+
+      const ov = document.getElementById('glossary-overlay');
+      const wasHidden = ov.classList.contains('hidden');
+      ov.classList.remove('hidden');
+      if (wasHidden) {
+        ov.classList.remove('modal-backdrop-open');
+        card.classList.remove('modal-card-open');
+        void ov.offsetWidth;
+        ov.classList.add('modal-backdrop-open');
+        card.classList.add('modal-card-open');
+      }
+      renderGlossaryIndexCards();
+      lucide.createIcons();
+    }
+
+    function renderGlossaryIndexCards() {
+      const pillsEl = document.getElementById('glossary-cat-pills');
+      if (pillsEl) {
+        const cats = [
+          { id: 'Todos', label: 'Todos' },
+          { id: 'social', label: 'SROI & Social' },
+          { id: 'custos', label: 'Custos' },
+          { id: 'estatistica', label: 'Estatística' },
+          { id: 'operacao', label: 'Operação' }
+        ];
+        pillsEl.innerHTML = cats.map(c => `
+          <button type="button" onclick="glossaryIndexFilter='${c.id}'; renderGlossaryIndexCards();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors ${glossaryIndexFilter === c.id ? 'bg-amber-300 text-stone-950' : 'bg-white/15 hover:bg-white/25 text-white'}">${c.label}</button>
+        `).join('');
+      }
+
+      const q = (document.getElementById('glossary-search-input')?.value || '').toLowerCase().trim();
+      const entries = Object.entries(GLOSSARY_TERMS).filter(([_id, item]) => {
+        if (glossaryIndexFilter !== 'Todos' && item.category !== glossaryIndexFilter) return false;
+        if (!q) return true;
+        return item.term.toLowerCase().includes(q) || item.full.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q);
+      });
+
+      const grid = document.getElementById('glossary-index-grid');
+      if (!grid) return;
+      grid.innerHTML = entries.length ? entries.map(([id, item]) => {
+        const th = GLOSSARY_THEMES[item.category] || GLOSSARY_THEMES.custos;
+        return `
+          <button type="button" onclick="openGlossaryTerm('${id}', event)" class="text-left p-4 rounded-2xl border-2 card-lift transition-all ${th.indexCard}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-sm font-extrabold text-stone-900">${escHTML(item.term)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${th.chipBg}">${th.label.split(' ')[0]}</span>
+            </div>
+            <div class="text-[11px] font-semibold text-stone-600 mb-1">${escHTML(item.full)}</div>
+            <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed">${escHTML(item.summary)}</p>
+          </button>
+        `;
+      }).join('') : `<div class="col-span-2 py-10 text-center text-stone-400 text-sm">Nenhum termo encontrado para "${escHTML(q)}".</div>`;
+    }
+
+    function closeGlossary() {
+      const ov = document.getElementById('glossary-overlay');
+      if (!ov || ov.classList.contains('hidden')) return;
+      ov.classList.add('hidden');
+    }
 
     // =========================================================================
     // 5. UPLOAD E VISUALIZAÇÃO DE COMPROVANTE FISCAL
@@ -2752,7 +3314,7 @@
           <p class="text-[11px] text-stone-400 mt-0.5">Em ${edsComCusto.length} edições com caixa fechado</p>
         </div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:2">
-          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Custo Médio por Prato</span><i data-lucide="receipt" class="w-4 h-4 text-blue-600"></i></div>
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Custo Médio por Prato${infoBtn('custo_medio_ponderado')}</span><i data-lucide="receipt" class="w-4 h-4 text-blue-600"></i></div>
           <div class="text-2xl font-extrabold text-stone-900" data-count="${custoMedioPond}" data-fmt="brl">${fmtBRL(custoMedioPond)}</div>
           <p class="text-[11px] text-stone-400 mt-0.5">Média ponderada por refeição servida</p>
         </div>
@@ -2939,12 +3501,12 @@
       const costKpiEl = document.getElementById('cost-curve-kpis');
       costKpiEl.innerHTML = `
         <div class="p-4 rounded-2xl bg-orange-50/50 border border-orange-200/70 card-lift stagger-item" style="--stagger:0">
-          <div class="text-xs font-semibold text-stone-600">Custo fixo para abrir (<em>a</em>)</div>
+          <div class="text-xs font-semibold text-stone-600">Custo fixo para abrir (<em>a</em>)${infoBtn('custo_fixo')}</div>
           <div class="text-2xl font-extrabold text-[#C85A32] mt-1" data-count="${reg.cf}" data-fmt="brl">${fmtBRL(reg.cf)}</div>
           <p class="text-[11px] text-stone-500 mt-0.5">Base estimada por domingo (${sample.length} edições)</p>
         </div>
         <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/70 card-lift stagger-item" style="--stagger:1">
-          <div class="text-xs font-semibold text-stone-600">Custo extra por pessoa (<em>b</em>)</div>
+          <div class="text-xs font-semibold text-stone-600">Custo extra por pessoa (<em>b</em>)${infoBtn('custo_variavel')}</div>
           <div class="text-2xl font-extrabold text-[#2F6F4E] mt-1" data-count="${reg.cvu}" data-fmt="brl">${fmtBRL(reg.cvu)}</div>
           <p class="text-[11px] text-stone-500 mt-0.5">Acréscimo médio por prato adicional</p>
         </div>
@@ -3088,17 +3650,17 @@
           <p class="text-[11px] text-stone-500 mt-0.5"><strong>${fmtBRL(cashPerMeal)}</strong> por refeição (${totMeals} pratos)</p>
         </div>
         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 card-lift">
-          <span class="text-xs font-semibold text-amber-900">Trabalho Voluntário Estimado</span>
+          <span class="text-xs font-semibold text-amber-900">Trabalho Voluntário Estimado${infoBtn('mod_voluntaria')}</span>
           <div class="text-2xl font-extrabold text-amber-900 mt-1">${fmtBRL(totMod)}</div>
           <p class="text-[11px] text-amber-800/80 mt-0.5">${fmtNum(totHours, 1)} horas doadas · <strong>${fmtBRL(modPerMeal)}</strong>/prato</p>
         </div>
         <div class="p-4 rounded-2xl bg-orange-50/70 border border-orange-200 card-lift">
-          <span class="text-xs font-semibold text-stone-700">Custo Econômico Total</span>
+          <span class="text-xs font-semibold text-stone-700">Custo Econômico Total${infoBtn('custo_economico')}</span>
           <div class="text-2xl font-extrabold text-[#C85A32] mt-1">${fmtBRL(totEcon)}</div>
           <p class="text-[11px] text-stone-600 mt-0.5"><strong>${fmtBRL(econPerMeal)}</strong>/prato · Multiplicador <strong>${fmtNum(leverage, 2)}x</strong></p>
         </div>
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 card-lift">
-          <span class="text-xs font-semibold text-[#2F6F4E]">Retorno Social (SROI)</span>
+          <span class="text-xs font-semibold text-[#2F6F4E]">Retorno Social (SROI)${infoBtn('sroi')}</span>
           <div class="text-2xl font-extrabold text-[#2F6F4E] mt-1">${fmtNum(sroiRatio, 2)}x</div>
           <p class="text-[11px] text-emerald-900/80 mt-0.5">Equivalente em refeições: <strong>${fmtBRL(totSocial)}</strong></p>
         </div>
@@ -3112,7 +3674,7 @@
           </p>
         </div>
         <div class="px-4 py-2 rounded-xl bg-white/15 text-center shrink-0">
-          <div class="text-[10px] uppercase text-emerald-100 font-bold">Economia vs. Mercado</div>
+          <div class="text-[10px] uppercase text-emerald-100 font-bold">Economia vs. Mercado${infoBtn('economia_mercado', true)}</div>
           <div class="text-lg font-extrabold">${fmtBRL(Math.max(0, totSocial - totCash))}</div>
         </div>
       `;
@@ -3659,12 +4221,12 @@
           ${!resMQO.error ? `
             <!-- KPIs Econométricos MQO -->
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">R²</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.r2 * 100, 1)}%</div></div>
-              <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200"><div class="text-[10px] font-bold uppercase text-[#C85A32]">R² Ajustado</div><div class="text-lg font-extrabold text-[#C85A32]">${fmtNum(resMQO.r2Adj * 100, 1)}%</div></div>
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">Teste F (${resMQO.k}, ${resMQO.df})</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.fStat, 2)}</div></div>
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">p-valor Global (F)</div><div class="text-lg font-extrabold ${resMQO.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(resMQO.fPVal, 4)}</div></div>
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">AIC</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.aic, 1)}</div></div>
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">BIC</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.bic, 1)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">R²${infoBtn('r2_ajustado')}</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.r2 * 100, 1)}%</div></div>
+              <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-200"><div class="text-[10px] font-bold uppercase text-[#C85A32]">R² Ajustado${infoBtn('r2_ajustado')}</div><div class="text-lg font-extrabold text-[#C85A32]">${fmtNum(resMQO.r2Adj * 100, 1)}%</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">Teste F (${resMQO.k}, ${resMQO.df})${infoBtn('teste_f_pvalor')}</div><div class="text-lg font-extrabold text-stone-900">${fmtNum(resMQO.fStat, 2)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">p-valor Global (F)${infoBtn('teste_f_pvalor')}</div><div class="text-lg font-extrabold ${resMQO.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(resMQO.fPVal, 4)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">AIC${infoBtn('aic_bic')}</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.aic, 1)}</div></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[10px] font-bold uppercase text-stone-500">BIC${infoBtn('aic_bic')}</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(resMQO.bic, 1)}</div></div>
             </div>
 
             <!-- Tabela de Coeficientes e p-valores -->
@@ -3739,7 +4301,7 @@
         return `
           <button onclick="selectModel('${m.id}')" class="text-left p-4 rounded-2xl border-2 card-lift ${active ? 'bg-emerald-50/70 border-[#2F6F4E] shadow-md shadow-[#2F6F4E]/15' : 'bg-white border-stone-200 hover:border-[#2F6F4E]/50'}">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-sm font-extrabold ${active ? 'text-[#2F6F4E]' : 'text-stone-900'}">${m.name}</span>
+              <span class="text-sm font-extrabold ${active ? 'text-[#2F6F4E]' : 'text-stone-900'}">${m.name}${infoBtn(m.id, false, true)}</span>
               ${best ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-[#2F6F4E]">Campeão</span>' : ''}
             </div>
             <p class="text-xs text-stone-500 mb-3">${m.desc}</p>
@@ -3775,12 +4337,12 @@
         document.getElementById('pred-friendly-text').textContent = `Com 95% de confiança estatística, prepare a cozinha para ${activeRes.nextLower} a ${activeRes.nextUpper} pessoas.`;
 
         document.getElementById('pred-metrics-grid').innerHTML = `
-          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">RMSE ${state.predBurnIn > 0 ? `(sem BI ${state.predBurnIn})` : ''}</div><div class="text-lg font-extrabold text-[#2F6F4E]">${fmtNum(activeRes.rmseEval, 2)}</div></div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">RMSE ${state.predBurnIn > 0 ? `(sem BI ${state.predBurnIn})` : ''}${infoBtn('rmse')}</div><div class="text-lg font-extrabold text-[#2F6F4E]">${fmtNum(activeRes.rmseEval, 2)}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Erro Geral</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.se, 3)}</div></div>
-          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Graus de Liberdade</div><div class="text-lg font-extrabold text-stone-800">${activeRes.df}</div></div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Graus de Liberdade${infoBtn('graus_liberdade')}</div><div class="text-lg font-extrabold text-stone-800">${activeRes.df}</div></div>
           <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">Valor t (95%)</div><div class="text-lg font-extrabold text-stone-800">${fmtNum(activeRes.tVal, 2)}</div></div>
-          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">R² / R² Ajustado</div><div class="text-base font-extrabold text-[#C85A32]">${fmtNum(activeRes.r2 * 100, 1)}% <span class="text-xs text-stone-500">(${fmtNum(activeRes.r2Adj * 100, 1)}%)</span></div></div>` : ''}
-          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">p-valor Global (F)</div><div class="text-lg font-extrabold ${activeRes.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(activeRes.fPVal, 3)}</div></div>` : ''}
+          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">R² / R² Ajustado${infoBtn('r2_ajustado')}</div><div class="text-base font-extrabold text-[#C85A32]">${fmtNum(activeRes.r2 * 100, 1)}% <span class="text-xs text-stone-500">(${fmtNum(activeRes.r2Adj * 100, 1)}%)</span></div></div>` : ''}
+          ${state.activeModel === 'mqo' ? `<div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80"><div class="text-[11px] font-semibold text-stone-500">p-valor Global (F)${infoBtn('teste_f_pvalor')}</div><div class="text-lg font-extrabold ${activeRes.fPVal < 0.05 ? 'text-[#2F6F4E]' : 'text-stone-700'}">${fmtNum(activeRes.fPVal, 3)}</div></div>` : ''}
         `;
 
         if (state.activeModel === 'mqo') {
@@ -3883,7 +4445,7 @@
                         </div>
                       </th>
                     `).join('')}
-                    <th class="py-3 px-3 text-center">Quebra</th>
+                    <th class="py-3 px-3 text-center">Quebra${infoBtn('quebra_estrutural')}</th>
                     <th class="py-3 px-3 text-center">Previsão</th>
                     <th class="py-3 px-3 text-center">Erro²</th>
                     <th class="py-3 px-3 text-center">Lim. Sup.</th>
@@ -4326,7 +4888,7 @@
           <p class="text-[11px] text-stone-400 mt-0.5">${pending.length} pendente(s) · ${acquired.length} adquirido(s)</p>
         </div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:1">
-          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Valor para Comprar Pendentes</span><i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i></div>
+          <div class="flex items-center justify-between text-stone-500 mb-1"><span class="text-xs font-semibold">Valor para Comprar Pendentes${infoBtn('capex')}</span><i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i></div>
           <div class="text-2xl font-extrabold text-[#C85A32]">${fmtBRL(budgetPending)}</div>
           <p class="text-[11px] text-stone-400 mt-0.5">Estimativa para resolver todos os gargalos</p>
         </div>
@@ -4554,7 +5116,7 @@
 
       document.getElementById('audit-kpis').innerHTML = `
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Total de Eventos</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${all.length}</div></div>
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Inclusões (INSERT)</span><div class="text-2xl font-extrabold text-[#2F6F4E] mt-0.5">${nIns}</div></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Inclusões (INSERT)${infoBtn('auditoria')}</span><div class="text-2xl font-extrabold text-[#2F6F4E] mt-0.5">${nIns}</div></div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Edições (UPDATE)</span><div class="text-2xl font-extrabold text-blue-700 mt-0.5">${nUpd}</div></div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Exclusões (DELETE)</span><div class="text-2xl font-extrabold text-red-600 mt-0.5">${nDel}</div></div>
       `;
@@ -5445,7 +6007,7 @@
       document.getElementById('exp-kpis').innerHTML = `
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Externos Atendidos</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${st.total}</div><p class="text-[11px] text-stone-400">${st.padrao} padrão · ${st.veg} veg</p></div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Público Vegetariano</span><div class="text-2xl font-extrabold text-[#2F6F4E] mt-0.5">${fmtNum(st.vegPct, 1)}%</div><p class="text-[11px] text-stone-400">${st.veg} prato(s) veg</p></div>
-        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Horário de Pico (10m)</span><div class="text-2xl font-extrabold text-[#C85A32] mt-0.5">${st.peakTime || '–'}</div><p class="text-[11px] text-stone-400">${st.peakCount ? `${st.peakCount} pessoas na janela` : 'Aguardando atendimentos'}</p></div>
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Horário de Pico (10m)${infoBtn('horario_pico')}</span><div class="text-2xl font-extrabold text-[#C85A32] mt-0.5">${st.peakTime || '–'}</div><p class="text-[11px] text-stone-400">${st.peakCount ? `${st.peakCount} pessoas na janela` : 'Aguardando atendimentos'}</p></div>
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm"><span class="text-xs font-semibold text-stone-500">Tempo até o Pico</span><div class="text-2xl font-extrabold text-stone-900 mt-0.5">${st.minsAfterAnnounce !== null ? `+${st.minsAfterAnnounce} min` : '–'}</div><p class="text-[11px] text-stone-400">Após anúncio nos grupos</p></div>
       `;
 
