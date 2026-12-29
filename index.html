@@ -628,6 +628,7 @@
     /* Superfícies neutras (escopadas fora do PDF impresso/prévia A4) */
     html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .bg-white,
     html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) .bg-white\/90,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) .bg-white\/80,
     html[data-theme="dark"] #modal-card,
     html[data-theme="dark"] #pdf-preview-overlay > div:first-child {
       background-color: #15130F !important;
@@ -2287,11 +2288,11 @@
       </div>
     </section>
     <!-- ===================================================================== -->
-    <!-- ABA 9: ANÁLISE DE VARIAÇÕES & DESVIOS (NÍVEL 1, NÍVEL 2 E RESP.)      -->
+    <!-- ABA 9: ANÁLISE DE VARIAÇÕES & DESVIOS (PADRÃO HORNGREN / CMA)         -->
     <!-- ===================================================================== -->
     <section id="tab-variacoes" class="tab-section hidden space-y-6 animate-tab">
 
-      <!-- BLOCO 1: CABEÇALHO & PARÂMETROS DE CONTROLE GERENCIAL -->
+      <!-- BLOCO 1: CABEÇALHO & PARÂMETROS DE CONTROLE GERENCIAL (EX-ANTE) -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-100 pb-4">
           <div class="flex items-start gap-3">
@@ -2300,10 +2301,10 @@
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-base font-extrabold text-stone-900">Análise de Variações & Desvios (Nível 1 e Nível 2)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_estatica', event)" title="Entender Análise de Variações Nível 1 e Nível 2">i</button></h2>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Contabilidade Gerencial · Sem SKU</span>
+                <h2 class="text-base font-extrabold text-stone-900">Análise de Variações & Desvios (Horngren / Padrão CMA)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_estatica', event)" title="Entender Análise de Variações Nível 1, Nível 2 e Nível 3">i</button></h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Custeio Padrão · Flexível · Variável × Absorção</span>
               </div>
-              <p class="text-xs text-stone-500 mt-0.5">Decompõe cada edição e o acumulado global em <strong>Volume (VV)</strong>, <strong>Preço / Orçamento Flexível (VOF)</strong> e separa a responsabilidade entre <strong>Gestão Interna (Controlável)</strong> e <strong>Fornecedores / Mercado (Exógena)</strong>.</p>
+              <p class="text-xs text-stone-500 mt-0.5">Decompõe cada edição e o acumulado global em <strong>Volume de Atividade (VV)</strong>, <strong>Orçamento Flexível (VOF: Gasto, Preço, Mix e Eficiência Agregada)</strong>, <strong>Capacidade Ociosa do Fixo</strong>, <strong>Eficiência de MOD Flexível</strong> e <strong>Nível 3 opcional por insumo (SKU)</strong>.</p>
             </div>
           </div>
 
@@ -2317,21 +2318,22 @@
           </div>
         </div>
 
-        <!-- Controles Gerenciais -->
+        <!-- Linha 1 de Controles Gerenciais -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           <div class="lg:col-span-3">
-            <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Base do Orçamento Flexível<button type="button" class="info-i-btn" onclick="openGlossaryTerm('orcamento_flexivel', event)" title="O que é Orçamento Flexível?">i</button></label>
+            <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Método de Custeio / Orç. Flexível<button type="button" class="info-i-btn" onclick="openGlossaryTerm('orcamento_flexivel', event)" title="O que é Orçamento Flexível?">i</button></label>
             <select id="var-budget-mode" onchange="state.varParams.budget_mode = this.value; renderVariacoesTab();" class="w-full px-3 py-2 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-xl">
-              <option value="unit">Custo-Padrão Unitário (Pp · Q)</option>
-              <option value="mixed">Estrutura Mista Aba 2 (CF + CVu · Q)</option>
+              <option value="unit">Unitário / Absorção (Pp · Q)</option>
+              <option value="mixed">Misto / Variável CVP (CF + CVu · Q)</option>
             </select>
           </div>
 
           <div class="lg:col-span-3">
-            <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Origem do Custo-Padrão (Pp)</label>
+            <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Origem do Custo-Padrão Ex-Ante (Pp)</label>
             <select id="var-std-source" onchange="state.varParams.std_source = this.value; renderVariacoesTab();" class="w-full px-3 py-2 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-xl">
+              <option value="global">Benchmark Global Único Ex-Ante (R$/prato)</option>
+              <option value="bom">Ficha Técnica / BOM da Aba 7 (por Cardápio)</option>
               <option value="edition">Padrão Individual de cada Edição</option>
-              <option value="global">Benchmark Global Único (R$/prato)</option>
             </select>
           </div>
 
@@ -2342,40 +2344,87 @@
 
           <div class="lg:col-span-4">
             <div class="flex items-center justify-between mb-1">
-              <label class="text-[10px] font-bold uppercase text-stone-500">Pressão Fornecedores / Mercado (%)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_fornecedores', event)" title="Como funciona a Pressão de Fornecedores?">i</button></label>
+              <label class="text-[10px] font-bold uppercase text-stone-500">Simulador Ex-Post: Inflação Mercado (%)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_fornecedores', event)" title="Entender Simulador Ex-Post de Planejamento / Mercado">i</button></label>
               <div class="flex items-center gap-1">
                 <button type="button" onclick="setGlobalSupplierPct(0)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-stone-100 hover:bg-stone-200 text-stone-700">0%</button>
-                <button type="button" onclick="setGlobalSupplierPct(5)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 hover:bg-amber-200 text-amber-900">+5%</button>
-                <button type="button" onclick="setGlobalSupplierPct(10)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-orange-100 hover:bg-orange-200 text-[#C85A32]">+10%</button>
-                <button type="button" onclick="setGlobalSupplierPct(-5)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 hover:bg-emerald-200 text-[#2F6F4E]">-5%</button>
+                <button type="button" onclick="setGlobalSupplierPct(4)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 hover:bg-amber-200 text-amber-900">+4%</button>
+                <button type="button" onclick="setGlobalSupplierPct(8)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-orange-100 hover:bg-orange-200 text-[#C85A32]">+8%</button>
+                <button type="button" onclick="setGlobalSupplierPct(-4)" class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-100 hover:bg-emerald-200 text-[#2F6F4E]">-4%</button>
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <input type="number" id="var-supplier-pct" step="0.5" min="-50" max="100" value="5.0" oninput="state.varParams.inflacao_fornecedores_pct = parseFloat(this.value)||0; renderVariacoesTab();" class="w-24 px-3 py-2 text-xs font-extrabold bg-stone-50 border border-stone-300 rounded-xl" />
-              <span class="text-[11px] text-stone-500 leading-tight">Aplica-se às edições sem taxa individual.</span>
+              <input type="number" id="var-supplier-pct" step="0.5" min="-50" max="100" value="0.0" oninput="state.varParams.inflacao_fornecedores_pct = parseFloat(this.value)||0; renderVariacoesTab();" class="w-24 px-3 py-2 text-xs font-extrabold bg-stone-50 border border-stone-300 rounded-xl" />
+              <span id="var-supplier-hint" class="text-[11px] text-stone-500 leading-tight">0% padrão (sem imputação arbitrária).</span>
             </div>
           </div>
         </div>
 
-        <!-- Filtros secundários e convenção -->
+        <!-- Linha 2: Parâmetros Ex-Ante do Modo Misto / CVP & Reconciliação por Absorção -->
+        <div id="var-mixed-params-bar" class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-stone-800 flex items-center gap-1.5 flex-wrap">
+              <span>Parâmetros Ex-Ante: Custeio Variável (CVP) × Absorção</span>
+              <button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_capacidade_ociosa', event)" title="Entender Custeio Variável vs. Absorção e Capacidade Ociosa">i</button>
+              <span id="var-absorption-rate-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">t_CF = R$ 4,50/prato · P_abs = R$ 7,50</span>
+            </div>
+            <button type="button" onclick="pullOlsIntoVarianceStd()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors shrink-0">
+              <i data-lucide="activity" class="w-3.5 h-3.5"></i> Puxar estimativa da regressão (Aba 2)
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">CF Padrão Ex-Ante (R$)</label>
+              <input type="number" id="var-cf-std" min="0" step="2.50" value="157.50" oninput="state.varParams.cf_padrao = Math.max(0, parseFloat(this.value)||0); state.varParams.using_ols_mirror = false; renderVariacoesTab();" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">CVu Padrão Ex-Ante (R$/prato)</label>
+              <input type="number" id="var-cvu-std" min="0" step="0.10" value="3.00" oninput="state.varParams.cvu_padrao = Math.max(0, parseFloat(this.value)||0); state.varParams.using_ols_mirror = false; renderVariacoesTab();" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Capacidade Normal Q_cap (pratos)</label>
+              <input type="number" id="var-q-cap" min="1" step="1" value="35" oninput="state.varParams.q_capacidade = Math.max(1, parseInt(this.value,10)||35); renderVariacoesTab();" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[10px] font-bold uppercase text-stone-500">Meta MOD (min-pess./prato)</label>
+                <button type="button" onclick="setModStdFromHistory()" class="text-[10px] font-bold text-[#C85A32] hover:underline" title="Calibrar pela média ponderada histórica">Média hist.</button>
+              </div>
+              <input type="number" id="var-mod-min-std" min="5" max="120" step="1" value="30" oninput="state.varParams.min_padrao_por_prato = Math.max(1, parseFloat(this.value)||30); renderVariacoesTab();" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 3: Filtros, Regime Contábil (Caixa vs. Competência) e Convenções -->
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100 text-xs">
           <div class="flex flex-wrap items-center gap-3">
             <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 font-semibold text-stone-700 cursor-pointer select-none">
               <input type="checkbox" id="var-chk-exclude-low" onchange="state.varExcludeLowScale = this.checked; renderVariacoesTab();" class="rounded accent-[#C85A32]" />
               <span>Ignorar baixa escala (&lt; 20 pessoas)</span>
             </label>
-            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 font-semibold text-stone-700 cursor-pointer select-none">
-              <input type="checkbox" id="var-chk-vol-gestao" onchange="state.varParams.incluir_volume_na_gestao = this.checked; renderVariacoesTab();" class="rounded accent-[#2F6F4E]" />
-              <span>Somar erro de previsão (Volume) na esfera da Gestão</span>
-            </label>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200">
+              <span class="font-bold text-stone-600">Regime:<button type="button" class="info-i-btn" onclick="openGlossaryTerm('caixa_vs_competencia', event)" title="Entender Regime de Caixa vs. Regime de Competência (CMV)">i</button></span>
+              <select id="var-regime-select" onchange="state.varParams.regime_contabil = this.value; renderVariacoesTab();" class="text-xs font-bold bg-transparent focus:outline-none text-stone-900">
+                <option value="caixa">Caixa (Cupons Pagos)</option>
+                <option value="competencia">Competência (CMV Ajustado)</option>
+              </select>
+            </div>
           </div>
-          <div class="inline-flex items-center gap-2 text-[11px] text-stone-500">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-[#2F6F4E]">F = Favorável (Economia)</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-700">D = Desfavorável (Acima do Padrão)</span>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-[#2F6F4E]">F = Favorável (Custo &lt; Padrão)</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-red-100 text-red-700">D = Desfavorável (Custo &gt; Padrão)</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-sky-100 text-[#1E4E68]">+Q / −Q = Volume Social</span>
             <button type="button" class="info-i-btn" onclick="openGlossaryTerm('favoravel_desfavoravel', event)" title="Entender convenção Favorável vs. Desfavorável">i</button>
           </div>
         </div>
+
+        <!-- ALERTAS AUTOMÁTICOS CONTÁBEIS (CIRCULARIDADE, ENDOGENEIDADE MQO, SENSIBILIDADE) -->
+        <div id="var-methodology-alerts" class="space-y-2"></div>
       </div>
+
+      <!-- AVISO PERMANENTE: REGIME DE CAIXA VS. COMPETÊNCIA -->
+      <div id="var-accrual-banner" class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2"></div>
 
       <!-- BLOCO 2: KPIs GLOBAIS CONSOLIDADOS (SOMA DE TODAS AS EDIÇÕES) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="var-global-kpis"></div>
@@ -2387,14 +2436,14 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5">
           <h3 class="text-sm font-bold text-stone-900">Ponte Orçamentária Global (Estático → Realizado)</h3>
-          <p class="text-[11px] text-stone-500 mb-3">Conciliação acumulada: <strong>OE ± Volume ± Fornecedores ± Gestão = Real</strong>.</p>
+          <p class="text-[11px] text-stone-500 mb-3" id="var-waterfall-subtitle">Conciliação acumulada: <strong>OE ± Volume ± Planej. Mercado ± VOF Op. = Real</strong>.</p>
           <div class="relative h-72 w-full">
             <canvas id="chart-var-waterfall"></canvas>
           </div>
         </div>
 
         <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5">
-          <h3 class="text-sm font-bold text-stone-900">Decomposição por Edição: Volume × Fornecedores × Gestão (R$)</h3>
+          <h3 class="text-sm font-bold text-stone-900">Decomposição por Edição: Volume × VOF Operacional × Simulação Mercado (R$)</h3>
           <p class="text-[11px] text-stone-500 mb-3">Barras empilhadas por fator de variação + linha da Variação Total Estática (Nível 1).</p>
           <div class="relative h-72 w-full">
             <canvas id="chart-var-editions"></canvas>
@@ -2402,13 +2451,13 @@
         </div>
       </div>
 
-      <!-- BLOCO 4: QUADRO CONTÁBIL CONSOLIDADO NÍVEL 1 -> NÍVEL 2 -> RESPONSABILIDADE -->
+      <!-- BLOCO 4: QUADRO CONTÁBIL CONSOLIDADO + MATRIZ DE RESPONSABILIDADE (MAGNITUDE BRUTA) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-8 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
           <div class="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
             <div>
-              <h3 class="text-base font-extrabold text-stone-900">Demonstração Gerencial Consolidada (Nível 1 → Nível 2)</h3>
-              <p class="text-xs text-stone-500">Soma acumulada de todas as edições filtradas com caixa fechado, no formato clássico de Orçamento Flexível.</p>
+              <h3 class="text-base font-extrabold text-stone-900">Demonstração Gerencial Consolidada (Nível 1 → Nível 2 & Variável × Absorção)</h3>
+              <p class="text-xs text-stone-500">Soma acumulada das edições fechadas no formato Horngren, reconciliando Custeio Variável (CVP) e Absorção do Fixo.</p>
             </div>
             <span id="var-sample-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-700">11 edições</span>
           </div>
@@ -2418,16 +2467,20 @@
         <div class="lg:col-span-4 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 flex flex-col justify-between space-y-4">
           <div class="space-y-3">
             <div>
-              <h3 class="text-base font-extrabold text-stone-900">Matriz de Responsabilidade Global</h3>
-              <p class="text-xs text-stone-500">Participação de cada esfera nos desvios acumulados (Nível 2 sem SKU).</p>
+              <h3 class="text-base font-extrabold text-stone-900">Matriz de Responsabilidade (Magnitude Bruta)</h3>
+              <p class="text-xs text-stone-500">Pesos calculados sobre <strong>∑|Vᵢ| (dispersão real)</strong>, exibindo Magnitude Bruta e Saldo Líquido lado a lado.</p>
             </div>
             <div id="var-resp-summary" class="space-y-3"></div>
           </div>
-          <div id="var-time-efficiency-box" class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 text-xs"></div>
+
+          <div class="space-y-2.5">
+            <div id="var-forecast-accuracy-box" class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 text-xs"></div>
+            <div id="var-time-efficiency-box" class="p-3 rounded-xl bg-stone-50 border border-stone-200/80 text-xs"></div>
+          </div>
         </div>
       </div>
 
-      <!-- BLOCO 5: RAIO-X INDIVIDUAL DE UMA EDIÇÃO -->
+      <!-- BLOCO 5: RAIO-X INDIVIDUAL DA EDIÇÃO (CVP × ABSORÇÃO, COMPETÊNCIA, MOD & NÍVEL 3 SKU) -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
           <div class="flex items-center gap-2.5">
@@ -2435,11 +2488,11 @@
               <i data-lucide="scan-search" class="w-5 h-5"></i>
             </div>
             <div>
-              <h3 class="text-base font-extrabold text-stone-900">Raio-X Individual da Edição (Análise Nível 2)</h3>
-              <p class="text-xs text-stone-500">Selecione qualquer domingo abaixo ou clique em uma linha da tabela para ver o diagnóstico gerencial detalhado.</p>
+              <h3 class="text-base font-extrabold text-stone-900">Raio-X Individual da Edição (Nível 2, Absorção, MOD & Nível 3 SKU)</h3>
+              <p class="text-xs text-stone-500">Selecione qualquer domingo ou clique na tabela abaixo para auditar Gasto × Capacidade Ociosa, Competência e insumos Nível 3.</p>
             </div>
           </div>
-          <select id="var-edition-select" onchange="state.varSelectedEditionId = parseInt(this.value,10)||null; renderVariacoesTab();" class="px-3 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl min-w-[240px]"></select>
+          <select id="var-edition-select" onchange="state.varSelectedEditionId = parseInt(this.value,10)||null; renderVariacoesTab();" class="px-3 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl min-w-[260px]"></select>
         </div>
 
         <div id="var-individual-detail" class="space-y-4"></div>
@@ -2449,8 +2502,8 @@
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-stone-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-stone-50/50">
           <div>
-            <h3 class="text-base font-bold text-stone-900">Tabela de Variações por Edição & Soma Global</h3>
-            <p class="text-xs text-stone-500">Na Área da Gestão, ajuste <strong>Q Orç.</strong>, <strong>P Padrão</strong> e <strong>% Forn.</strong> diretamente na linha para recalcular e salvar.</p>
+            <h3 class="text-base font-bold text-stone-900">Tabela Analítica de Variações por Edição & Soma Global</h3>
+            <p class="text-xs text-stone-500">Na Área da Gestão, ajuste <strong>Q Orç.</strong>, <strong>P Padrão</strong> (no modo Individual) e <strong>% Sim. Mercado</strong> diretamente na linha.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div id="var-status-chips" class="flex items-center gap-1.5 text-xs"></div>
@@ -2467,15 +2520,15 @@
               <tr class="bg-stone-50 border-b border-stone-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600">
                 <th class="py-3 px-3">Edição & Cardápio</th>
                 <th class="py-3 px-2.5 text-center">Q Real / Orç.</th>
-                <th class="py-3 px-2.5 text-right">P Real / Padrão</th>
+                <th class="py-3 px-2.5 text-right">Custo / Padrão</th>
                 <th class="py-3 px-2.5 text-right">Estático (OE)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('orcamento_estatico', event)" title="O que é Orçamento Estático (OE)?">i</button></th>
                 <th class="py-3 px-2.5 text-right">Flexível (OF)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('orcamento_flexivel', event)" title="O que é Orçamento Flexível (OF)?">i</button></th>
-                <th class="py-3 px-2.5 text-right">Real (R)</th>
-                <th class="py-3 px-2.5 text-right">Var. Volume<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_volume', event)" title="O que é Variação de Volume (VV)?">i</button></th>
-                <th class="py-3 px-2.5 text-right">Var. Preço (VOF)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_flexivel', event)" title="O que é Variação do Orçamento Flexível (VOF)?">i</button></th>
-                <th class="py-3 px-2.5 text-right">Fornecedores<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_fornecedores', event)" title="O que é Responsabilidade dos Fornecedores?">i</button></th>
-                <th class="py-3 px-2.5 text-right"><span id="var-th-gestao-label">Resp. Gestão (Op.)</span><button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_gestao', event)" title="O que é Responsabilidade da Gestão?">i</button></th>
-                <th class="py-3 px-3 text-right">Var. Total (VOE)</th>
+                <th class="py-3 px-2.5 text-right"><span id="var-th-real-label">Real (Caixa)</span></th>
+                <th class="py-3 px-2.5 text-right">Volume (VV)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_volume', event)" title="O que é Variação de Volume (VV)?">i</button></th>
+                <th class="py-3 px-2.5 text-right">VOF Agregada<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_flexivel', event)" title="O que é Variação do Orçamento Flexível (VOF)?">i</button></th>
+                <th class="py-3 px-2.5 text-right">Sim. Mercado<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_fornecedores', event)" title="O que é Simulação Ex-Post de Mercado?">i</button></th>
+                <th class="py-3 px-2.5 text-right">VOF Op. (Gestão)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('variacao_gestao', event)" title="O que é VOF Operacional / Gestão Controlável?">i</button></th>
+                <th class="py-3 px-3 text-right">Total N1 (VOE)</th>
               </tr>
             </thead>
             <tbody id="var-table-body" class="divide-y divide-stone-100"></tbody>
@@ -2744,16 +2797,26 @@
     // =========================================================================
     // 1. DADOS REAIS PRÉ-CARREGADOS (FALLBACK / DEMO LOCAL)
     // =========================================================================
+    const REAL_CLOCKED_DURATIONS = {
+      '2026-08-23': 145,
+      '2026-08-30': 120,
+      '2026-09-07': 188,
+      '2026-09-13': 189,
+      '2026-09-27': 165,
+      '2026-10-12': 159,
+      '2026-11-02': 179
+    };
+
     const INITIAL_EDITIONS = [
-      { id: 1, data: "2026-08-23", local: "3° Andar do Bloco G", cardapio: "Arroz, estrogonofe de frango, salada de alface e estrogonofe de grão de bico", equipe: 7, externos: 33, custo_total: 152.65, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 2, data: "2026-08-30", local: "3° andar do Bloco G", cardapio: "Macarrão a bolonhesa e bolonhesa de soja", equipe: 7, externos: 24, custo_total: 399.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
-      { id: 3, data: "2026-09-07", local: "3° andar do Bloco G", cardapio: "Yakisoba", equipe: 7, externos: 25, custo_total: 315.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
-      { id: 4, data: "2026-09-13", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 4, externos: 36, custo_total: 332.95, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 1, data: "2026-08-23", local: "3° Andar do Bloco G", cardapio: "Arroz, estrogonofe de frango, salada de alface e estrogonofe de grão de bico", equipe: 7, externos: 33, custo_total: 152.65, tempo_operacao_min: 145, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 2, data: "2026-08-30", local: "3° andar do Bloco G", cardapio: "Macarrão a bolonhesa e bolonhesa de soja", equipe: 7, externos: 24, custo_total: 399.00, tempo_operacao_min: 120, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
+      { id: 3, data: "2026-09-07", local: "3° andar do Bloco G", cardapio: "Yakisoba", equipe: 7, externos: 25, custo_total: 315.00, tempo_operacao_min: 188, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
+      { id: 4, data: "2026-09-13", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 4, externos: 36, custo_total: 332.95, tempo_operacao_min: 189, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
       { id: 5, data: "2026-09-20", local: "3° andar do Bloco G", cardapio: "Feijoada", equipe: 7, externos: 33, custo_total: 335.49, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 6, data: "2026-09-27", local: "3° andar do Bloco G", cardapio: "Pernil desfiado com farofa", equipe: 8, externos: 35, custo_total: 345.85, tempo_operacao_min: 165, custo_padrao_unit: 9.35, demanda_orcada: 37, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
+      { id: 6, data: "2026-09-27", local: "3° andar do Bloco G", cardapio: "Pernil desfiado com farofa", equipe: 8, externos: 35, custo_total: 345.85, tempo_operacao_min: 165, custo_padrao_unit: 7.50, demanda_orcada: 37, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
       { id: 7, data: "2026-10-04", local: "3° andar do Bloco G", cardapio: "Cachorro Quente", equipe: 6, externos: 35, custo_total: 313.49, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 0 }, comprovante_url: null },
-      { id: 8, data: "2026-10-12", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 7, externos: 42, custo_total: 247.39, tempo_operacao_min: 159, custo_padrao_unit: 6.03, demanda_orcada: 41, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
-      { id: 9, data: "2026-11-02", local: "4° andar do Bloco F", cardapio: "Arroz, feijão com calabresa e salada", equipe: 7, externos: 21, custo_total: 121.11, tempo_operacao_min: 180, custo_padrao_unit: 3.78, demanda_orcada: 34, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
+      { id: 8, data: "2026-10-12", local: "3° andar do Bloco G", cardapio: "Arroz, feijão tropeiro e farofa", equipe: 7, externos: 42, custo_total: 247.39, tempo_operacao_min: 159, custo_padrao_unit: 7.50, demanda_orcada: 41, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
+      { id: 9, data: "2026-11-02", local: "4° andar do Bloco F", cardapio: "Arroz, feijão com calabresa e salada", equipe: 7, externos: 21, custo_total: 121.11, tempo_operacao_min: 179, custo_padrao_unit: 7.50, demanda_orcada: 34, variaveis_mqo: { prato_especial: 0, dia_atipico: 1 }, comprovante_url: null },
       { id: 10, data: "2026-11-15", local: "3° andar do Bloco G", cardapio: "Macarrão com linguiça e salada", equipe: 4, externos: 21, custo_total: 124.00, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 0, dia_atipico: 0 }, comprovante_url: null },
       { id: 11, data: "2026-12-22", local: "3° andar do Bloco G", cardapio: "Strogonoff de frango", equipe: 5, externos: 8, custo_total: 262.69, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null },
       { id: 12, data: "2026-12-27", local: "3° andar do Bloco G", cardapio: "Strogonoff de linguiça", equipe: 4, externos: 14, custo_total: null, tempo_operacao_min: 180, custo_padrao_unit: 7.50, demanda_orcada: 35, variaveis_mqo: { prato_especial: 1, dia_atipico: 1 }, comprovante_url: null }
@@ -2823,12 +2886,17 @@
       bomCheckedItems: {},
       opSubTab: 'bpmn',
       pendingOpData: null,
-      // Aba 9: Análise de Variações & Desvios (Nível 1, Nível 2 e Responsabilidade)
+      // Aba 9: Análise de Variações & Desvios (Padrão Horngren / CMA: Nível 1, 2 e 3 Opcional)
       varParams: {
         budget_mode: 'unit',
-        std_source: 'edition',
-        inflacao_fornecedores_pct: 5.0,
-        incluir_volume_na_gestao: false
+        std_source: 'global',
+        inflacao_fornecedores_pct: 0.0,
+        cf_padrao: 157.50,
+        cvu_padrao: 3.00,
+        q_capacidade: 35,
+        using_ols_mirror: false,
+        min_padrao_por_prato: 30.0,
+        regime_contabil: 'caixa'
       },
       varExcludeLowScale: false,
       varFilterStatus: 'Todas',
@@ -2910,7 +2978,7 @@
         ...e,
         custo_total: e.custo_total !== null && e.custo_total !== undefined ? Number(e.custo_total) : null,
         custo_padrao_unit: e.custo_padrao_unit !== null && e.custo_padrao_unit !== undefined ? Number(e.custo_padrao_unit) : 7.50,
-        tempo_operacao_min: e.tempo_operacao_min ? Number(e.tempo_operacao_min) : (e.data === '2026-09-27' ? 165 : (e.data === '2026-10-12' ? 159 : 180)),
+        tempo_operacao_min: e.tempo_operacao_min ? Number(e.tempo_operacao_min) : (REAL_CLOCKED_DURATIONS[e.data] || 180),
         quebra_estrutural: !!e.quebra_estrutural,
         pico_demanda: e.pico_demanda ?? (e.data === '2026-09-27' ? 18 : (e.data === '2026-10-12' ? 16 : (e.data === '2026-11-02' ? 11 : null))),
         horario_pico: e.horario_pico ?? (e.data === '2026-09-27' ? '20:35' : (e.data === '2026-10-12' ? '19:38' : (e.data === '2026-11-02' ? '20:51' : null))),
@@ -3294,7 +3362,8 @@
           mqo_variaveis: state.mqoVars,
           custo_padrao_default: state.custoPadraoDefault,
           sroi_params: state.sroiParams,
-          proporcao_aurea: state.goldenRatio
+          proporcao_aurea: state.goldenRatio,
+          variacoes_params: state.varParams
         }
       };
       triggerDownload(JSON.stringify(payload, null, 2), `cozinha-solidaria-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
@@ -3897,86 +3966,119 @@
       },
       orcamento_estatico: {
         term: 'Orçamento Estático (OE)',
-        full: 'Custo Planejado antes do Domingo (Nível 0 / Nível 1)',
+        full: 'Custo Planejado Ex-Ante antes do Domingo (Nível 0 / Nível 1)',
         category: 'custos',
-        summary: 'É o gasto total previsto no início da semana, antes de saber quantos moradores realmente apareceriam na fila. Usa tanto o custo-padrão por prato quanto o volume de pessoas planejado.',
-        formula: 'OE = Custo-Padrão (Pp) × Demanda Orçada (Qo)  [ou CF + CVu × Qo no modo misto]',
-        example: 'Se planejamos 35 pessoas a R$ 7,50/prato, o Orçamento Estático é R$ 262,50.',
+        summary: 'É o gasto total planejado antes do domingo usando premissas independentes do caixa realizado (ex-ante): custo-padrão unitário (ou CF + CVu padrão) multiplicado pela demanda orçada (Qo).',
+        formula: 'OE = Pp × Qo  [Modo Unitário]  |  OE = CF_padrão + CVu_padrão × Qo  [Modo Misto/CVP]',
+        example: 'Com padrão ex-ante de R$ 7,50/prato e demanda orçada de 35 pessoas, o Orçamento Estático é R$ 262,50. Nas 11 edições fechadas (392 pratos orçados), o OE acumulado é R$ 2.940,00.',
+        note: 'Nunca derive o Custo-Padrão (Pp) dividindo o custo real pela demanda prevista (circularidade ex-post), pois isso zera artificialmente a variação estática.',
         related: ['orcamento_flexivel', 'variacao_estatica', 'variacao_volume']
       },
       orcamento_flexivel: {
         term: 'Orçamento Flexível (OF)',
-        full: 'Quanto Deveria Ter Custado para o Público Real Atendido',
+        full: 'Quanto Deveria Ter Custado para o Volume Real Atendido (Qr)',
         category: 'custos',
-        summary: 'Ajusta o orçamento ao número real de pessoas que vieram comer naquele domingo. Elimina a distorção do volume para permitir uma avaliação justa do desempenho de custos.',
-        formula: 'OF = Custo-Padrão (Pp) × Demanda Real (Qr)  [ou CF + CVu × Qr no modo misto]',
-        example: 'Se vieram 43 pessoas (e não 37) com padrão de R$ 9,35, o Orçamento Flexível sobe de R$ 345,95 para R$ 402,05, mostrando que gastar R$ 345,85 foi na verdade uma grande economia!',
-        related: ['orcamento_estatico', 'variacao_flexivel', 'variacao_volume']
+        summary: 'Ajusta o orçamento ao número real de pessoas servidas naquele domingo, isolando o efeito do volume para avaliar o desempenho real de custos em bases comparáveis.',
+        formula: 'OF = Pp × Qr  [Absorção/Unitário]  |  OF = CF_padrão + CVu_padrão × Qr  [Variável/CVP]',
+        example: 'Na Edição #8 (12/10), vieram 49 pessoas (e não 41). A R$ 7,50/prato, o Orçamento Flexível sobe de R$ 307,50 para R$ 367,50. Como o gasto real foi R$ 247,39, houve economia real de −R$ 120,11 (F).',
+        related: ['orcamento_estatico', 'variacao_flexivel', 'variacao_capacidade_ociosa']
       },
       variacao_estatica: {
         term: 'Variação Total / Nível 1 (VOE)',
         full: 'Static Budget Variance (Realizado − Orçamento Estático)',
         category: 'custos',
-        summary: 'É a diferença bruta entre o dinheiro que saiu do caixa e o orçamento inicial da edição. Sozinha, ela pode enganar: uma edição pode parecer "na meta" apenas porque um ganho de volume anulou um estouro de preço.',
+        summary: 'Diferença bruta entre o custo realizado e o orçamento estático inicial. Sozinha, pode mascarar grandes desvios opostos (efeito compensação) entre volume e desempenho operacional.',
         formula: 'VOE = Realizado (R) − Orçamento Estático (OE) = Variação de Volume (VV) + Variação Flexível (VOF)',
-        example: 'Na edição de 22/12 (recesso), o caixa foi R$ 262,69 vs. OE de R$ 262,50 (VOE de apenas +R$ 0,19), mas no Nível 2 descobre-se −R$ 165,00 (F) de volume e +R$ 165,19 (D) de preço/escala!',
-        related: ['variacao_volume', 'variacao_flexivel', 'favoravel_desfavoravel']
+        example: 'Na Edição #11 (22/12, recesso), o caixa foi R$ 262,69 contra OE de R$ 262,50 (VOE de apenas +R$ 0,19 D), mas o Nível 2 revela −R$ 165,00 de retração de volume e +R$ 165,19 (D) de VOF!',
+        related: ['variacao_volume', 'variacao_flexivel', 'variacao_capacidade_ociosa']
       },
       variacao_volume: {
-        term: 'Variação de Volume (VV)',
-        full: 'Sales / Activity Volume Variance (Nível 2)',
+        term: 'Variação de Volume de Atividade (VV)',
+        full: 'Activity / Output Volume Variance (Centro de Custo Comunitário)',
         category: 'custos',
-        summary: 'Isola exatamente quanto do desvio orçamentário veio apenas da diferença entre o público real e o público previsto, mantendo o preço-padrão congelado.',
-        formula: 'VV = Orçamento Flexível (OF) − Orçamento Estático (OE) = Pp × (Qr − Qo)',
-        example: 'Se vieram 8 moradores acima dos 41 previstos (Edição #8, Pp = R$ 6,03), o volume maior explica +R$ 48,24 (D) de pressão de custo por maior atendimento.',
-        note: 'Em uma cozinha solidária, atender mais moradores gera variação de volume "Desfavorável" em reais de caixa, mas isso é socialmente positivo e esperado quando há maior procura.',
+        summary: 'Isola quanto do desvio orçamentário decorreu exclusivamente da diferença entre o público real atendido (Qr) e a previsão inicial (Qo), mantendo o custo-padrão congelado.',
+        formula: 'VV = OF − OE = Pp × (Qr − Qo)  [Unitário]  |  VV = CVu_padrão × (Qr − Qo)  [Variável/CVP]',
+        example: 'Na Edição #8 (12/10), vieram 49 moradores frente aos 41 previstos (+8 pratos). A R$ 7,50/prato, a expansão de atendimento explica +R$ 60,00 no orçamento flexível.',
+        note: 'Em um centro de custo social sem fins lucrativos, atender mais pessoas (+Q) aumenta o desembolso, mas é socialmente desejável. Por isso a VV é classificada como Expansão (+Q) ou Retração (−Q), e nunca como "ineficiência" vermelha.',
         related: ['orcamento_flexivel', 'variacao_flexivel', 'variacao_estatica']
       },
       variacao_flexivel: {
-        term: 'Variação Orçamento Flexível / Preço (VOF)',
-        full: 'Flexible Budget Variance (Nível 2 · Preço & Eficiência Agregada)',
+        term: 'Variação do Orçamento Flexível (VOF)',
+        full: 'Flexible Budget Variance (Gasto, Preço, Mix e Eficiência Agregada)',
         category: 'custos',
-        summary: 'Mede quanto o gasto real ficou acima ou abaixo do orçamento ajustado ao público real. Sem abrir por SKU, captura o efeito combinado do preço pago por refeição (fornecedores + gestão interna).',
-        formula: 'VOF = Realizado (R) − Orçamento Flexível (OF) = (Pr − Pp) × Qr',
-        example: 'Se o orçamento flexível para 49 pessoas era R$ 295,47 e o gasto real foi R$ 247,39, a VOF foi de −R$ 48,08 (F): economia real de quase R$ 1,00 por prato servido.',
-        related: ['variacao_fornecedores', 'variacao_gestao', 'orcamento_flexivel']
+        summary: 'Mede a diferença entre o custo efetivo e o orçamento flexível para o público real atendido. Sem abertura fiscal por SKU (Pa, Ps, Qa, Qs), captura o efeito conjunto de preço de fornecedores, quantidade/desperdício, mix do cardápio e variação de estoque (caixa vs. competência).',
+        formula: 'VOF = Realizado (R) − Orçamento Flexível (OF)',
+        example: 'Nas 11 edições fechadas (benchmark R$ 7,50), o Realizado (R$ 2.949,62) ficou +R$ 84,62 (D) acima do OF acumulado (R$ 2.865,00). Para abrir em Preço × Quantidade reais, use o lançador Nível 3 por insumo no Raio-X.',
+        note: 'Não chame a VOF agregada de "Variação de Preço" sem notas itemizadas por insumo: ela soma preço de compra, eficiência de uso, mix do prato e efeito de estocagem.',
+        related: ['variacao_fornecedores', 'variacao_gestao', 'variacao_capacidade_ociosa', 'nivel3_sku']
       },
       variacao_fornecedores: {
-        term: 'Responsabilidade dos Fornecedores (Exógena)',
-        full: 'Variação de Planejamento / Pressão de Preços de Mercado (Padrão Ex-Post)',
+        term: 'Simulador Ex-Post: Planejamento / Mercado',
+        full: 'Planning Variance (Análise de Sensibilidade de Inflação Externa)',
         category: 'custos',
-        summary: 'Estima a parcela da variação do orçamento flexível causada por reajustes externos de supermercados, açougues e atacarejos (inflação de alimentos), sem depender de planilhas por SKU.',
-        formula: 'V_forn = Orçamento Flexível (OF) × (% Pressão de Mercado / Fornecedores)',
-        example: 'Se a cesta de alimentos subiu +5% no mercado sobre um OF de R$ 2.768,36, cerca de +R$ 138,42 (D) do desvio é pressão exógena de fornecedores, e não falha operacional da cozinha.',
-        note: 'Você pode calibrar o percentual globalmente ou edição por edição conforme o comportamento real dos preços nas compras.',
-        related: ['variacao_gestao', 'variacao_flexivel']
+        summary: 'Simula, em análise de sensibilidade (padrão Ex-Post), qual parcela da VOF seria explicada por um choque externo de inflação de alimentos (ex: IPCA-Alimentos informado pela gestão), separando-a da parcela operacional controlável.',
+        formula: 'V_planej(sim) = OF_padrão × (% Inflação de Mercado simulada)',
+        example: 'O padrão inicia em 0,0% (sem imputação arbitrária). Se o usuário simular +4% de inflação de mercado sobre OF de R$ 2.865,00, testa-se o cenário em que +R$ 114,60 decorreriam de reajuste externo.',
+        note: 'Qualquer percentual diferente de 0% representa simulação de sensibilidade (Planning Variance), e não variação de preço medida em nota fiscal. Para medição exata de fornecedores, lance insumos no Nível 3.',
+        related: ['variacao_gestao', 'variacao_flexivel', 'nivel3_sku']
       },
       variacao_gestao: {
-        term: 'Responsabilidade da Gestão (Controlável)',
-        full: 'Variação Operacional Controlável da Coordenação',
+        term: 'VOF Operacional / Gestão Controlável',
+        full: 'Operational Variance (Desempenho Interno após Ajuste Ex-Post)',
         category: 'custos',
-        summary: 'É o resíduo da variação do orçamento flexível após descontar o choque externo de fornecedores. Mede o desempenho interno: escolha do cardápio, pesquisa de preços, reaproveitamento de estoque, porcionamento e controle de desperdícios.',
-        formula: 'V_gestão = Realizado (R) − OF × (1 + % Fornecedores) = VOF − V_forn',
-        example: 'Se a VOF foi +R$ 181,26 (D) e os fornecedores explicaram +R$ 138,42 (D), a parcela atribuível à Gestão Interna foi de +R$ 42,84 (D). Se negativa, representa ganho de eficiência da equipe!',
-        related: ['variacao_fornecedores', 'variacao_flexivel', 'variacao_volume']
+        summary: 'Mede o desempenho sob influência da coordenação da cozinha: escolha de cardápio, pesquisa de atacarejos, aproveitamento de estoque, porcionamento e controle de desperdícios. Quando a simulação de mercado está em 0%, coincide integralmente com a VOF.',
+        formula: 'V_gestão(op) = R − OF × (1 + % Simulação Mercado) = VOF − V_planej(sim)',
+        example: 'Na Edição #8 (12/10, 49 pessoas), com simulação em 0%, a VOF Operacional foi −R$ 120,11 (F): economia robusta graças ao cardápio de alto rendimento (feijão tropeiro) e ganho de escala.',
+        note: 'Não mistura o erro de previsão de público (Volume) com eficiência de compras: a acurácia de demanda é acompanhada separadamente via ΔQ, MAE, MAPE e RMSE.',
+        related: ['variacao_fornecedores', 'variacao_flexivel', 'caixa_vs_competencia']
       },
       favoravel_desfavoravel: {
         term: 'Favorável (F) vs. Desfavorável (D)',
-        full: 'Convenção Contábil de Sinal em Custos',
+        full: 'Convenção Contábil de Sinal em Custos (Horngren / CMA)',
         category: 'custos',
-        summary: 'Na contabilidade de custos, o sinal negativo (−) indica que o gasto real ficou abaixo do padrão/orçamento, sendo portanto Favorável (F). O sinal positivo (+) indica gasto acima do previsto, sendo Desfavorável (D).',
-        formula: 'Desvio < 0 → Favorável (F, verde)  |  Desvio > 0 → Desfavorável (D, vermelho)',
-        example: 'Gastar R$ 247,39 quando o orçamento flexível era R$ 295,47 resulta em −R$ 48,08 (F): economia favorável ao caixa da AMORCRUSP.',
+        summary: 'Aplicada estritamente a desvios de custo e eficiência (VOF, VOE, Gestão, Capacidade e MOD): sinal negativo (−) indica gasto/consumo abaixo do padrão, logo Favorável (F); sinal positivo (+) indica gasto acima do padrão, logo Desfavorável (D).',
+        formula: 'Custo Real < Padrão → Favorável (F, verde)  |  Custo Real > Padrão → Desfavorável (D, vermelho)',
+        example: 'Gastar R$ 247,39 quando o Orçamento Flexível era R$ 367,50 resulta em −R$ 120,11 (F). Já variações puras de público (VV) usam Expansão (+Q) ou Retração (−Q).',
         related: ['variacao_estatica', 'variacao_flexivel', 'variacao_volume']
       },
       variacao_eficiencia_tempo: {
-        term: 'Eficiência de Tempo (MOD Voluntária)',
-        full: 'Variação de Tempo de Cocção frente ao Padrão de 180 min',
+        term: 'Eficiência de MOD Voluntária (Flexível)',
+        full: 'Direct Labor Efficiency Variance vs. Lead Time (SLA 180 min)',
         category: 'operacao',
-        summary: 'Compara a duração real de preparo de cada domingo com a meta padrão de 180 minutos (3 horas), convertendo minutos economizados ou excedidos em horas-homem e valor econômico equivalente de MOD voluntária.',
-        formula: 'Var. Tempo = ((Minutos Reais − 180) ÷ 60) × Equipe × Taxa Hora MOD',
-        example: 'Na Edição #8 (159 min com 7 voluntários), a equipe economizou 21 minutos (−2,45 horas-homem), gerando uma variação de eficiência de tempo Favorável (F).',
+        summary: 'Avalia a produtividade da equipe comparando as Horas-Homem Reais trabalhadas (Hr) com as Horas-Homem Padrão Permitidas para o volume real de pratos servidos (Hp). Distingue-se do simples atraso/adiantamento de relógio (Lead Time frente à meta de 180 min).',
+        formula: 'Hr = (Tempo_min ÷ 60) × Equipe  |  Hp = Qr × (Min_padrão_prato ÷ 60)  |  Var. MOD = (Hr − Hp) × Taxa_h',
+        example: 'Na Edição #4 (13/09), a cocção levou 189 min (+9m acima do SLA), mas apenas 4 voluntários atenderam 40 pessoas (Hr = 12,60h vs. Hp = 20,00h a 30 min/prato): Var. MOD de −R$ 111,00 (F)!',
+        note: 'A duração de relógio (Tempo − 180 min) mede pontualidade do serviço (Lead Time / SLA); a eficiência de MOD flexível mede esforço por prato entregue.',
         related: ['mod_voluntaria', 'mise_en_place', 'variacao_gestao']
+      },
+      variacao_capacidade_ociosa: {
+        term: 'Variação de Capacidade Ociosa (Fixo)',
+        full: 'Production-Volume Variance (Sub ou Sobre-absorção do Custo Fixo)',
+        category: 'custos',
+        summary: 'Na reconciliação entre Custeio Variável (CVP) e Custeio por Absorção (Horngren, Cap. 8), mede quanto do custo fixo padrão de abrir a cozinha deixou de ser absorvido (ocioso) ou foi sobre-absorvido (ganho de escala) em relação à capacidade normal (Q_cap).',
+        formula: 't_CF = CF_padrão ÷ Q_cap  |  V_cap = CF_padrão − (t_CF × Qr)  |  VOF_Abs = V_gasto(CVP) + V_cap',
+        example: 'Com CF = R$ 157,50, CVu = R$ 3,00 e Q_cap = 35 (t_CF = R$ 4,50): na Edição #11 (22/12, Qr = 13), +R$ 99,00 (D) dos +R$ 165,19 de VOF vieram de capacidade ociosa. Já em 30/08 (Qr = 31, R$ 399), +R$ 148,50 (D) foram estouro de gasto puro!',
+        note: 'Evita culpar a cozinha por "gastar demais" quando o problema real foi baixa procura no recesso acadêmico.',
+        related: ['orcamento_flexivel', 'variacao_flexivel', 'curva_diluicao']
+      },
+      caixa_vs_competencia: {
+        term: 'Regime de Caixa vs. Competência (CMV)',
+        full: 'Ajuste de Estoque Consumido e Sobras Estocáveis',
+        category: 'custos',
+        summary: 'No Regime de Caixa, todo o cupom fiscal do domingo entra como custo daquela edição, mesmo quando se compram fardos ou temperos que durarão várias semanas. No Regime de Competência (CMV Ajustado), soma-se o estoque inicial consumido e desconta-se o que ficou guardado na dispensa.',
+        formula: 'CMV Ajustado (Competência) = Custo Caixa + Estoque Consumido − Sobra Estocável',
+        example: 'Se a Edição #2 (30/08) pagou R$ 399,00 em caixa mas deixou R$ 120,00 em insumos para os domingos seguintes, o CMV de Competência cai para R$ 279,00, eliminando a distorção artificial de custo unitário.',
+        note: 'Você pode lançar estimativas de estoque consumido e sobra estocável no Raio-X da edição sem alterar o valor oficial de caixa (cupons fiscais) da Aba 1.',
+        related: ['variacao_flexivel', 'variacao_gestao', 'custo_medio_ponderado']
+      },
+      nivel3_sku: {
+        term: 'Decomposição Nível 3 (Preço × Eficiência SKU)',
+        full: 'Price Variance & Efficiency (Quantity) Variance por Insumo',
+        category: 'custos',
+        summary: 'Abre a VOF em suas duas causas fundamentais para insumos-chave lançados opcionalmente por edição: quanto custou a mais no preço pago ao fornecedor (VP) e quanto foi usado a mais ou a menos na panela (VQ).',
+        formula: 'VP = (P_real − P_padrão) × Q_real  |  VQ = (Q_real − Q_padrão) × P_padrão',
+        example: 'Se a calabresa padrão era 3,0 kg a R$ 28/kg e compramos 3,2 kg a R$ 31/kg: VP (Fornecedores) = +R$ 9,60 (D) e VQ (Eficiência/Cozinha) = +R$ 5,60 (D), fechando exatamente em +R$ 15,20 (D).',
+        related: ['variacao_flexivel', 'variacao_fornecedores', 'variacao_gestao']
       }
     };
 
@@ -8241,7 +8343,7 @@
 
 
     // =========================================================================
-    // 14. ABA 9: ANÁLISE DE VARIAÇÕES & DESVIOS (NÍVEL 1, NÍVEL 2 E RESP.)
+    // 14. ABA 9: ANÁLISE DE VARIAÇÕES & DESVIOS (HORNGREN / PADRÃO CMA)
     // =========================================================================
     function getVarianceSignMeta(val) {
       if (val < -0.005) {
@@ -8253,10 +8355,65 @@
       return { code: 'N', label: 'Neutro', badge: 'bg-stone-100 text-stone-600 border-stone-200', text: 'text-stone-600' };
     }
 
+    function getVolumeMeta(deltaQ) {
+      if (deltaQ > 0) {
+        return { code: '+Q', label: 'Expansão de Atendimento', short: 'Expansão', badge: 'bg-sky-100 text-[#1E4E68] border-sky-200', text: 'text-[#1E4E68]' };
+      }
+      if (deltaQ < 0) {
+        return { code: '−Q', label: 'Retração de Atendimento', short: 'Retração', badge: 'bg-stone-100 text-stone-700 border-stone-300', text: 'text-stone-700' };
+      }
+      return { code: '=Q', label: 'Volume na Meta', short: 'Na Meta', badge: 'bg-stone-100 text-stone-600 border-stone-200', text: 'text-stone-600' };
+    }
+
     function fmtSignedBRL(v) {
       const n = Number(v) || 0;
       if (Math.abs(n) < 0.005) return fmtBRL(0);
       return (n > 0 ? '+' : '−') + fmtBRL(Math.abs(n));
+    }
+
+    function normalizeTextSimple(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function estimateBomUnitCostForEdition(cardapio) {
+      const txt = normalizeTextSimple(cardapio);
+      const recs = state.recipes || [];
+      let matched = null;
+
+      if (txt.includes('tropeiro') || txt.includes('baiao') || (txt.includes('feijao') && txt.includes('calabresa'))) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('tropeiro') || normalizeTextSimple(r.nome).includes('baiao'));
+      } else if (txt.includes('strogonoff') || txt.includes('estrogonofe')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('strogonoff') || normalizeTextSimple(r.nome).includes('estrogonofe'));
+      } else if (txt.includes('bolonhesa') || txt.includes('macarrao')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('macarrao') || normalizeTextSimple(r.nome).includes('bolonhesa'));
+      } else if (txt.includes('feijoada')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('feijoada'));
+      } else if (txt.includes('pernil')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('pernil'));
+      }
+
+      if (!matched) {
+        const words = txt.split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+        matched = recs.find(r => {
+          const rn = normalizeTextSimple(r.nome);
+          return words.some(w => rn.includes(w));
+        }) || null;
+      }
+
+      if (!matched || !Array.isArray(matched.ingredientes) || !matched.ingredientes.length) {
+        return { cost: state.custoPadraoDefault, matched: false, recipeName: null };
+      }
+
+      const gr = state.goldenRatio || DEFAULT_GOLDEN_RATIO;
+      const vegShare = Math.min(1, Math.max(0, (Number(gr.cota_veg_pct) || 15) / 100));
+      const marginMult = 1 + Math.max(0, (Number(gr.margem_seguranca_pct) || 10) / 100);
+      let sum = 0;
+      matched.ingredientes.forEach(ing => {
+        const w = ing.dieta === 'veg' ? vegShare : (ing.dieta === 'padrao' ? (1 - vegShare) : 1);
+        sum += (Number(ing.qtd_por_pessoa) || 0) * (Number(ing.custo_unit_ref) || 0) * w;
+      });
+      const unitCost = Number((sum * marginMult).toFixed(2));
+      return { cost: unitCost > 0 ? unitCost : state.custoPadraoDefault, matched: true, recipeName: matched.nome };
     }
 
     function computeVarianceModel() {
@@ -8264,31 +8421,61 @@
       const pending = state.editions.filter(e => e.custo_total === null || Number(e.custo_total) <= 0);
       const sample = state.varExcludeLowScale ? allValid.filter(e => getDemanda(e) >= 20) : allValid;
 
-      const mode = state.varParams.budget_mode || 'unit';
-      const stdSource = state.varParams.std_source || 'edition';
-      const globalSupplierPct = Number(state.varParams.inflacao_fornecedores_pct) || 0;
-      const includeVolInMgmt = !!state.varParams.incluir_volume_na_gestao;
+      const vp = state.varParams;
+      const mode = vp.budget_mode || 'unit';
+      const stdSource = vp.std_source || 'global';
+      const regime = vp.regime_contabil || 'caixa';
       const modRate = Number(state.sroiParams.taxa_hora_mod) || 15;
+      const minStdPerPlate = Math.max(1, Number(vp.min_padrao_por_prato) || 30);
 
-      // Regressão da estrutura mista (reaproveita computeCostRegression da Aba 2)
       const reg = computeCostRegression(sample);
+      const cfStd = Math.max(0, Number(vp.cf_padrao ?? 157.50));
+      const cvuStd = Math.max(0, Number(vp.cvu_padrao ?? 3.00));
+      const qCap = Math.max(1, Number(vp.q_capacidade ?? 35));
+      const tCf = cfStd / qCap;
+      const pAbs = cvuStd + tCf;
+
+      const isOlsMirror = !!vp.using_ols_mirror && mode === 'mixed';
+      const rawGlobalSupPct = Number(vp.inflacao_fornecedores_pct) || 0;
+      const globalSupplierPct = isOlsMirror ? 0 : rawGlobalSupPct;
+
+      const circularEditions = [];
 
       const rows = sample.map((e) => {
         const origIdx = state.editions.findIndex(x => x.id === e.id);
         const qr = getDemanda(e);
         const qo = Math.max(1, Number(e.demanda_orcada) || 35);
-        const r = Number(e.custo_total);
+        const rCaixa = Number(e.custo_total);
+
+        const estCons = Math.max(0, Number(e.dados_operacao?.estoque_consumido_est) || 0);
+        const sobraEst = Math.max(0, Number(e.dados_operacao?.sobra_estocavel_est) || 0);
+        const hasAccrual = estCons > 0 || sobraEst > 0;
+        const rCompetencia = Math.max(0, rCaixa + estCons - sobraEst);
+        const r = regime === 'competencia' ? rCompetencia : rCaixa;
         const pr = qr > 0 ? r / qr : 0;
 
         const ppEd = (e.custo_padrao_unit !== null && e.custo_padrao_unit !== undefined && Number(e.custo_padrao_unit) > 0)
           ? Number(e.custo_padrao_unit)
           : state.custoPadraoDefault;
-        const pp = stdSource === 'global' ? state.custoPadraoDefault : ppEd;
+        const bomInfo = estimateBomUnitCostForEdition(e.cardapio);
+
+        let pp = state.custoPadraoDefault;
+        let ppSourceTag = 'Global ex-ante';
+        if (stdSource === 'bom') {
+          pp = bomInfo.cost;
+          ppSourceTag = bomInfo.matched ? 'BOM Aba 7' : 'Fallback global';
+        } else if (stdSource === 'edition') {
+          pp = ppEd;
+          ppSourceTag = 'Edição';
+        }
+
+        const isCircular = stdSource === 'edition' && rCaixa > 0 && (Math.abs(ppEd * qo - rCaixa) / rCaixa < 0.02);
+        if (isCircular) circularEditions.push(`#${origIdx + 1} (${fmtDateShort(e.data)})`);
 
         let oe = 0, of = 0, vv = 0, vof = 0;
-        if (mode === 'mixed' && sample.length >= 2) {
-          oe = reg.cf + reg.cvu * qo;
-          of = reg.cf + reg.cvu * qr;
+        if (mode === 'mixed') {
+          oe = cfStd + cvuStd * qo;
+          of = cfStd + cvuStd * qr;
           vv = of - oe;
           vof = r - of;
         } else {
@@ -8299,30 +8486,54 @@
         }
         const voe = r - oe;
 
-        const hasCustomSup = e.dados_operacao && e.dados_operacao.var_fornecedor_pct !== undefined && e.dados_operacao.var_fornecedor_pct !== null && e.dados_operacao.var_fornecedor_pct !== '';
-        const supplierPct = hasCustomSup ? Number(e.dados_operacao.var_fornecedor_pct) : globalSupplierPct;
+        const ofCvp = cfStd + cvuStd * qr;
+        const ofAbs = pAbs * qr;
+        const vGastoCvp = r - ofCvp;
+        const vCapFixo = cfStd - (tCf * qr);
+        const vofAbs = r - ofAbs;
 
+        const hasCustomSup = e.dados_operacao && e.dados_operacao.var_fornecedor_pct !== undefined && e.dados_operacao.var_fornecedor_pct !== null && e.dados_operacao.var_fornecedor_pct !== '';
+        const supplierPct = isOlsMirror ? 0 : (hasCustomSup ? Number(e.dados_operacao.var_fornecedor_pct) : globalSupplierPct);
         const ofMerc = of * (1 + supplierPct / 100);
         const vForn = ofMerc - of;
         const vGestaoOp = r - ofMerc;
-        const vGestaoTotal = includeVolInMgmt ? (vGestaoOp + vv) : vGestaoOp;
 
         const tempoMin = Number(e.tempo_operacao_min) || 180;
-        const deltaMin = tempoMin - 180;
         const equipe = Number(e.equipe) || 0;
-        const deltaHorasEq = (deltaMin / 60) * equipe;
-        const varMod = deltaHorasEq * modRate;
+        const hrReal = (tempoMin / 60) * equipe;
+        const hpPadrao = qr * (minStdPerPlate / 60);
+        const deltaHorasMod = hrReal - hpPadrao;
+        const varMod = deltaHorasMod * modRate;
+        const leadTimeDeltaMin = tempoMin - 180;
+
+        const skus = Array.isArray(e.dados_operacao?.nivel3_skus) ? e.dados_operacao.nivel3_skus : [];
+        let skuRealTot = 0, skuStdTot = 0, skuVpTot = 0, skuVqTot = 0;
+        const skuRows = skus.map((s, idx) => {
+          const qrS = Number(s.q_real) || 0;
+          const qpS = Number(s.q_padrao) || 0;
+          const prS = Number(s.p_real) || 0;
+          const ppS = Number(s.p_padrao) || 0;
+          const vpS = (prS - ppS) * qrS;
+          const vqS = (qrS - qpS) * ppS;
+          const rS = prS * qrS;
+          const pS = ppS * qpS;
+          skuRealTot += rS; skuStdTot += pS; skuVpTot += vpS; skuVqTot += vqS;
+          return { ...s, idx, qrS, qpS, prS, ppS, vpS, vqS, totS: vpS + vqS, rS, pS };
+        });
 
         return {
           ed: e,
           edNum: origIdx + 1,
           qr, qo, deltaQ: qr - qo,
-          r, pr, pp, ppEd,
+          r, rCaixa, rCompetencia, estCons, sobraEst, hasAccrual,
+          pr, pp, ppEd, ppSourceTag, bomInfo, isCircular,
           oe, of, ofMerc,
           voe, vv, vof,
+          ofCvp, ofAbs, vGastoCvp, vCapFixo, vofAbs,
           supplierPct, hasCustomSup,
-          vForn, vGestaoOp, vGestaoTotal,
-          tempoMin, deltaMin, deltaHorasEq, varMod
+          vForn, vGestaoOp,
+          tempoMin, equipe, hrReal, hpPadrao, deltaHorasMod, varMod, leadTimeDeltaMin,
+          skuRows, skuRealTot, skuStdTot, skuVpTot, skuVqTot
         };
       });
 
@@ -8330,6 +8541,8 @@
         acc.qr += x.qr;
         acc.qo += x.qo;
         acc.r += x.r;
+        acc.rCaixa += x.rCaixa;
+        acc.rCompetencia += x.rCompetencia;
         acc.oe += x.oe;
         acc.of += x.of;
         acc.ofMerc += x.ofMerc;
@@ -8338,32 +8551,57 @@
         acc.vof += x.vof;
         acc.vForn += x.vForn;
         acc.vGestaoOp += x.vGestaoOp;
-        acc.vGestaoTotal += x.vGestaoTotal;
+        acc.ofCvp += x.ofCvp;
+        acc.ofAbs += x.ofAbs;
+        acc.vGastoCvp += x.vGastoCvp;
+        acc.vCapFixo += x.vCapFixo;
+        acc.vofAbs += x.vofAbs;
         acc.absVoe += Math.abs(x.voe);
         acc.absVv += Math.abs(x.vv);
         acc.absVof += Math.abs(x.vof);
         acc.absForn += Math.abs(x.vForn);
         acc.absGestaoOp += Math.abs(x.vGestaoOp);
-        acc.deltaMin += x.deltaMin;
-        acc.deltaHorasEq += x.deltaHorasEq;
+        acc.absErrQ += Math.abs(x.deltaQ);
+        acc.sqErrQ += x.deltaQ * x.deltaQ;
+        acc.apeSum += x.qr > 0 ? Math.abs(x.deltaQ) / x.qr : 0;
+        acc.hrReal += x.hrReal;
+        acc.hpPadrao += x.hpPadrao;
+        acc.deltaHorasMod += x.deltaHorasMod;
         acc.varMod += x.varMod;
+        acc.leadTimeDeltaMin += x.leadTimeDeltaMin;
+        if (x.hasAccrual) acc.accrualCount++;
+        if (x.skuRows.length) acc.skuEditionsCount++;
+        if (x.vof > 0.005) acc.countVofD++;
+        else if (x.vof < -0.005) acc.countVofF++;
         if (x.voe > 0.005) acc.countD++;
         else if (x.voe < -0.005) acc.countF++;
-        else acc.countN++;
         return acc;
       }, {
-        qr: 0, qo: 0, r: 0, oe: 0, of: 0, ofMerc: 0,
-        voe: 0, vv: 0, vof: 0, vForn: 0, vGestaoOp: 0, vGestaoTotal: 0,
+        qr: 0, qo: 0, r: 0, rCaixa: 0, rCompetencia: 0,
+        oe: 0, of: 0, ofMerc: 0,
+        voe: 0, vv: 0, vof: 0, vForn: 0, vGestaoOp: 0,
+        ofCvp: 0, ofAbs: 0, vGastoCvp: 0, vCapFixo: 0, vofAbs: 0,
         absVoe: 0, absVv: 0, absVof: 0, absForn: 0, absGestaoOp: 0,
-        deltaMin: 0, deltaHorasEq: 0, varMod: 0,
-        countD: 0, countF: 0, countN: 0
+        absErrQ: 0, sqErrQ: 0, apeSum: 0,
+        hrReal: 0, hpPadrao: 0, deltaHorasMod: 0, varMod: 0, leadTimeDeltaMin: 0,
+        accrualCount: 0, skuEditionsCount: 0, countVofD: 0, countVofF: 0, countD: 0, countF: 0
       });
 
+      const n = rows.length || 1;
       totals.prPond = totals.qr > 0 ? totals.r / totals.qr : 0;
       totals.ppPond = totals.qr > 0 ? totals.of / totals.qr : 0;
       totals.deltaQ = totals.qr - totals.qo;
+      totals.maeQ = totals.absErrQ / n;
+      totals.rmseQ = Math.sqrt(totals.sqErrQ / n);
+      totals.mapeQ = (totals.apeSum / n) * 100;
+      totals.histMinPerPlate = totals.qr > 0 ? (totals.hrReal * 60) / totals.qr : 30;
+      totals.avgLeadTimeMin = rows.length ? rows.reduce((s, x) => s + x.tempoMin, 0) / rows.length : 180;
 
-      return { rows, totals, pending, reg, mode, stdSource, globalSupplierPct, includeVolInMgmt };
+      return {
+        rows, totals, pending, reg, mode, stdSource, regime,
+        cfStd, cvuStd, qCap, tCf, pAbs, isOlsMirror,
+        globalSupplierPct, rawGlobalSupPct, minStdPerPlate, circularEditions
+      };
     }
 
     function setGlobalSupplierPct(pct) {
@@ -8371,6 +8609,28 @@
       const inp = document.getElementById('var-supplier-pct');
       if (inp) inp.value = pct.toFixed(1);
       renderVariacoesTab();
+    }
+
+    function pullOlsIntoVarianceStd() {
+      const m = computeVarianceModel();
+      if (!m.rows.length || m.rows.length < 2) {
+        showToast('É necessário ao menos 2 edições com custo fechado para estimar CF/CVu.', 'warning');
+        return;
+      }
+      state.varParams.budget_mode = 'mixed';
+      state.varParams.cf_padrao = Number(m.reg.cf.toFixed(2));
+      state.varParams.cvu_padrao = Number(m.reg.cvu.toFixed(2));
+      state.varParams.using_ols_mirror = true;
+      renderVariacoesTab();
+      showToast('CF e CVu puxados da regressão (Aba 2). Atenção: VOF líquida acumulada tenderá a zero por propriedade do MQO.', 'warning');
+    }
+
+    function setModStdFromHistory() {
+      const m = computeVarianceModel();
+      const val = Number(m.totals.histMinPerPlate.toFixed(1));
+      state.varParams.min_padrao_por_prato = val;
+      renderVariacoesTab();
+      showToast(`Meta MOD calibrada pela média ponderada histórica (${fmtNum(val, 1)} min-pessoa/prato).`, 'info');
     }
 
     async function saveVariacoesParams() {
@@ -8384,10 +8644,10 @@
           if (e1 || e2) throw (e1 || e2);
           setTimeout(() => refreshAuditLogs(true), 450);
         } else {
-          recordLocalAudit('configuracoes', 'UPDATE', 'variacoes_params', 'Premissas de Variações', null, { ...state.varParams, custo_padrao_default: state.custoPadraoDefault });
+          recordLocalAudit('configuracoes', 'UPDATE', 'variacoes_params', 'Premissas de Variações (CMA)', null, { ...state.varParams, custo_padrao_default: state.custoPadraoDefault });
           saveLocalData();
         }
-        showToast('Premissas de Variações & Benchmark Padrão salvas!', 'success');
+        showToast('Premissas de Variações & Padrões Ex-Ante salvos!', 'success');
       } catch (err) {
         console.error(err);
         showToast('Erro ao salvar premissas de variações.', 'error');
@@ -8416,9 +8676,13 @@
         } else {
           ed.dados_operacao.var_fornecedor_pct = Number(parseFloat(rawVal).toFixed(2));
         }
-        if (dbFlags.hasPhase3EditionCols || !isCloudMode) {
-          payload.dados_operacao = ed.dados_operacao;
-        }
+        if (dbFlags.hasPhase3EditionCols || !isCloudMode) payload.dados_operacao = ed.dados_operacao;
+      } else if (field === 'estoque_consumido_est' || field === 'sobra_estocavel_est') {
+        ed.dados_operacao = { ...(ed.dados_operacao || {}) };
+        const v = Math.max(0, parseFloat(rawVal) || 0);
+        if (v <= 0) delete ed.dados_operacao[field];
+        else ed.dados_operacao[field] = Number(v.toFixed(2));
+        if (dbFlags.hasPhase3EditionCols || !isCloudMode) payload.dados_operacao = ed.dados_operacao;
       }
 
       try {
@@ -8435,77 +8699,184 @@
       }
     }
 
-    function buildEditionDiagnosticText(row, mode) {
+    function openLevel3SkuModal(editionId) {
+      if (!isGestao()) return;
+      const ed = state.editions.find(x => x.id === editionId);
+      if (!ed) return;
+      openModal(
+        `Lançar Insumo-Chave (Nível 3 · ${fmtDateBR(ed.data)})`,
+        `<form id="lvl3-sku-form" onsubmit="submitLevel3Sku(event, ${editionId})" class="space-y-3">
+          <p class="text-xs text-stone-500">Informe a quantidade e o preço real vs. padrão do insumo para abrir a verdadeira decomposição <strong>Nível 3</strong>: <code>VP = (Pr − Pp) × Qr</code> e <code>VQ = (Qr − Qp) × Pp</code>.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-stone-700 mb-1">Insumo-Chave *</label>
+              <input type="text" id="sku-nome" required placeholder="Ex: Linguiça Calabresa, Peito de Frango, Arroz" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">Unidade</label>
+              <input type="text" id="sku-unid" value="kg" placeholder="kg, L, un" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">Q Real *</label>
+              <input type="number" id="sku-qr" step="0.01" min="0.01" required placeholder="3.20" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">Q Padrão *</label>
+              <input type="number" id="sku-qp" step="0.01" min="0.01" required placeholder="3.00" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">P Real (R$) *</label>
+              <input type="number" id="sku-pr" step="0.01" min="0.01" required placeholder="31.00" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-700 mb-1">P Padrão (R$) *</label>
+              <input type="number" id="sku-pp" step="0.01" min="0.01" required placeholder="28.00" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
+            <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl">Salvar Insumo Nível 3</button>
+          </div>
+        </form>`,
+        ''
+      );
+    }
+
+    async function submitLevel3Sku(e, editionId) {
+      e.preventDefault();
+      if (!isGestao()) return;
+      const ed = state.editions.find(x => x.id === editionId);
+      if (!ed) return;
+      const oldCopy = structuredClone(ed);
+      const item = {
+        insumo: document.getElementById('sku-nome').value.trim(),
+        unidade: document.getElementById('sku-unid').value.trim() || 'kg',
+        q_real: Number(parseFloat(document.getElementById('sku-qr').value) || 0),
+        q_padrao: Number(parseFloat(document.getElementById('sku-qp').value) || 0),
+        p_real: Number(parseFloat(document.getElementById('sku-pr').value) || 0),
+        p_padrao: Number(parseFloat(document.getElementById('sku-pp').value) || 0)
+      };
+      ed.dados_operacao = { ...(ed.dados_operacao || {}) };
+      const list = Array.isArray(ed.dados_operacao.nivel3_skus) ? [...ed.dados_operacao.nivel3_skus] : [];
+      list.push(item);
+      ed.dados_operacao.nivel3_skus = list;
+
+      try {
+        if (isCloudMode && dbFlags.hasPhase3EditionCols) {
+          await safeEditionWrite('update', { dados_operacao: ed.dados_operacao }, editionId);
+        }
+        recordLocalAudit('edicoes', 'UPDATE', editionId, `${ed.cardapio} (+SKU Nível 3: ${item.insumo})`, oldCopy, ed);
+        saveLocalData();
+        closeModal();
+        renderVariacoesTab();
+        showToast(`Insumo "${item.insumo}" adicionado à decomposição Nível 3!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar insumo Nível 3.', 'error');
+      }
+    }
+
+    async function removeLevel3Sku(editionId, skuIdx) {
+      if (!isGestao()) return;
+      const ed = state.editions.find(x => x.id === editionId);
+      if (!ed || !Array.isArray(ed.dados_operacao?.nivel3_skus)) return;
+      const oldCopy = structuredClone(ed);
+      const removed = ed.dados_operacao.nivel3_skus[skuIdx];
+      ed.dados_operacao = {
+        ...ed.dados_operacao,
+        nivel3_skus: ed.dados_operacao.nivel3_skus.filter((_, i) => i !== skuIdx)
+      };
+      try {
+        if (isCloudMode && dbFlags.hasPhase3EditionCols) {
+          await safeEditionWrite('update', { dados_operacao: ed.dados_operacao }, editionId);
+        }
+        recordLocalAudit('edicoes', 'UPDATE', editionId, `${ed.cardapio} (-SKU Nível 3: ${removed?.insumo || skuIdx})`, oldCopy, ed);
+        saveLocalData();
+        renderVariacoesTab();
+        showToast('Insumo Nível 3 removido.', 'info');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao remover insumo Nível 3.', 'error');
+      }
+    }
+
+    function buildEditionDiagnosticText(row, m) {
       const mVoe = getVarianceSignMeta(row.voe);
-      const mVv = getVarianceSignMeta(row.vv);
+      const mVol = getVolumeMeta(row.deltaQ);
       const mVof = getVarianceSignMeta(row.vof);
       const mG = getVarianceSignMeta(row.vGestaoOp);
+      const mCap = getVarianceSignMeta(row.vCapFixo);
+      const mGasto = getVarianceSignMeta(row.vGastoCvp);
+      const mMod = getVarianceSignMeta(row.varMod);
 
       const parts = [];
       if (Math.abs(row.voe) < 15 && (Math.abs(row.vv) > 35 || Math.abs(row.vof) > 35)) {
-        parts.push(`<strong>Alerta de Compensação Oculta:</strong> no Nível 1 o gasto pareceu colado no orçamento (${fmtSignedBRL(row.voe)}), mas o Nível 2 revela dois vetores opostos relevantes: <strong>Volume ${fmtSignedBRL(row.vv)} (${mVv.code})</strong> e <strong>Preço/Flexível ${fmtSignedBRL(row.vof)} (${mVof.code})</strong>.`);
+        parts.push(`<strong>Alerta de Compensação Oculta (Nível 1 vs. Nível 2):</strong> o saldo estático pareceu neutro (${fmtSignedBRL(row.voe)}), mas esconde dois vetores opostos relevantes: <strong>Volume ${fmtSignedBRL(row.vv)} (${mVol.short})</strong> e <strong>VOF Agregada ${fmtSignedBRL(row.vof)} (${mVof.code})</strong>.`);
       } else {
-        parts.push(`O gasto real (${fmtBRL(row.r)}) fechou <strong>${fmtSignedBRL(row.voe)} (${mVoe.label})</strong> frente ao orçamento estático (${fmtBRL(row.oe)}).`);
+        parts.push(`O custo ${m.regime === 'competencia' ? 'ajustado (Competência)' : 'realizado (Caixa)'} (${fmtBRL(row.r)}) fechou <strong>${fmtSignedBRL(row.voe)} (${mVoe.label})</strong> frente ao Orçamento Estático (${fmtBRL(row.oe)}).`);
       }
 
       if (row.deltaQ > 0) {
-        parts.push(`Vieram <strong>+${row.deltaQ} pessoas</strong> acima do previsto (${row.qr} vs. ${row.qo}), gerando <strong>${fmtSignedBRL(row.vv)} (${mVv.code})</strong> por efeito volume.`);
+        parts.push(`Foram atendidas <strong>+${row.deltaQ} pessoas</strong> acima da previsão (${row.qr} vs. ${row.qo}), gerando <strong>${fmtSignedBRL(row.vv)}</strong> de <strong>${mVol.label}</strong>.`);
       } else if (row.deltaQ < 0) {
-        parts.push(`O público ficou <strong>${row.deltaQ} pessoas</strong> abaixo do previsto (${row.qr} vs. ${row.qo}), o que deveria reduzir o gasto em <strong>${fmtSignedBRL(row.vv)} (${mVv.code})</strong>.`);
+        parts.push(`O público ficou <strong>${row.deltaQ} pessoas</strong> abaixo da previsão (${row.qr} vs. ${row.qo}), gerando <strong>${fmtSignedBRL(row.vv)}</strong> de <strong>${mVol.label}</strong>.`);
       } else {
-        parts.push(`O público real igualou exatamente o orçado (${row.qr} pessoas), zerando a variação de volume.`);
+        parts.push(`O volume real igualou exatamente a demanda orçada (${row.qr} pessoas).`);
       }
+
+      parts.push(`Na reconciliação <strong>Variável × Absorção</strong>, a VOF de Absorção (${fmtSignedBRL(row.vofAbs)}) divide-se em <strong>Variação de Gasto CVP ${fmtSignedBRL(row.vGastoCvp)} (${mGasto.code})</strong> e <strong>Capacidade Ociosa/Fixo ${fmtSignedBRL(row.vCapFixo)} (${mCap.code})</strong>.`);
 
       if (Math.abs(row.vForn) > 0.01) {
-        parts.push(`Com choque externo de fornecedores calibrado em <strong>${fmtNum(row.supplierPct, 1)}%</strong> (${fmtSignedBRL(row.vForn)}), a parcela atribuível à <strong>Gestão Interna Controlável</strong> foi de <strong>${fmtSignedBRL(row.vGestaoOp)} (${mG.label})</strong>.`);
-      } else {
-        parts.push(`Sem choque externo de mercado (0%), toda a variação do orçamento flexível (<strong>${fmtSignedBRL(row.vGestaoOp)} · ${mG.label}</strong>) recai sobre a gestão interna (cardápio, compras, estoque e escala).`);
+        parts.push(`Com simulação Ex-Post de mercado em <strong>${fmtNum(row.supplierPct, 1)}%</strong> (${fmtSignedBRL(row.vForn)}), a <strong>VOF Operacional (Gestão)</strong> resulta em <strong>${fmtSignedBRL(row.vGestaoOp)} (${mG.label})</strong>.`);
       }
 
-      if (row.deltaMin < 0) {
-        parts.push(`Na cocção, a equipe ganhou <strong>${Math.abs(row.deltaMin)} min</strong> frente à meta de 180 min (${fmtSignedBRL(row.varMod)} em MOD voluntária · Favorável).`);
-      } else if (row.deltaMin > 0) {
-        parts.push(`Na cocção, o preparo excedeu a meta de 180 min em <strong>+${row.deltaMin} min</strong> (${fmtSignedBRL(row.varMod)} em MOD voluntária · Desfavorável).`);
-      }
-
-      if (mode === 'mixed') {
-        parts.push(`<em>Modo Misto ativo: custos fixos de abertura permanecem constantes entre OE e OF.</em>`);
-      }
+      parts.push(`Em mão de obra voluntária, a equipe usou <strong>${fmtNum(row.hrReal, 2)} h</strong> frente a <strong>${fmtNum(row.hpPadrao, 2)} h</strong> permitidas para ${row.qr} pratos: <strong>Eficiência MOD ${fmtSignedBRL(row.varMod)} (${mMod.code})</strong> · Lead Time ${row.tempoMin} min (${row.leadTimeDeltaMin >= 0 ? '+' : ''}${row.leadTimeDeltaMin}m vs. SLA 180m).`);
       return parts.join(' ');
     }
 
     function downloadVariacoesCSV() {
       const m = computeVarianceModel();
       const header = [
-        'Edicao', 'Data', 'Cardapio', 'Q_Real', 'Q_Orcada', 'Delta_Q',
-        'P_Real', 'P_Padrao', 'Orcamento_Estatico', 'Orcamento_Flexivel', 'Realizado',
-        'Var_Volume_VV', 'Var_Flexivel_Preco_VOF', 'Pressao_Fornecedores_Pct',
-        'Resp_Fornecedores', 'Resp_Gestao_Operacional', 'Var_Total_VOE', 'Classificacao_VOE',
-        'Tempo_Min', 'Var_Tempo_MOD'
+        'Edicao', 'Data', 'Cardapio', 'Regime', 'Q_Real', 'Q_Orcada', 'Delta_Q',
+        'P_Real', 'P_Padrao', 'Origem_Padrao', 'Orcamento_Estatico_OE', 'Orcamento_Flexivel_OF',
+        'Realizado_Caixa', 'CMV_Competencia', 'Realizado_Analisado',
+        'Var_Volume_VV', 'Classificacao_Volume', 'VOF_Agregada',
+        'Simulacao_Mercado_Pct', 'V_Planejamento_Simulado', 'VOF_Operacional_Gestao',
+        'Var_Total_VOE', 'Classificacao_VOE',
+        'CVP_Var_Gasto', 'Absorcao_Var_Capacidade_Fixo', 'Absorcao_VOF_Total',
+        'Tempo_Min', 'SLA_Delta_Min', 'MOD_Horas_Reais', 'MOD_Horas_Padrao', 'MOD_Var_Eficiencia'
       ];
       const csvRows = m.rows.map(x => [
-        `#${x.edNum}`, x.ed.data, x.ed.cardapio, x.qr, x.qo, x.deltaQ,
-        x.pr.toFixed(2), x.pp.toFixed(2), x.oe.toFixed(2), x.of.toFixed(2), x.r.toFixed(2),
-        x.vv.toFixed(2), x.vof.toFixed(2), x.supplierPct.toFixed(2),
-        x.vForn.toFixed(2), x.vGestaoOp.toFixed(2), x.voe.toFixed(2), getVarianceSignMeta(x.voe).label,
-        x.tempoMin, x.varMod.toFixed(2)
+        `#${x.edNum}`, x.ed.data, x.ed.cardapio, m.regime, x.qr, x.qo, x.deltaQ,
+        x.pr.toFixed(2), x.pp.toFixed(2), x.ppSourceTag, x.oe.toFixed(2), x.of.toFixed(2),
+        x.rCaixa.toFixed(2), x.rCompetencia.toFixed(2), x.r.toFixed(2),
+        x.vv.toFixed(2), getVolumeMeta(x.deltaQ).label, x.vof.toFixed(2),
+        x.supplierPct.toFixed(2), x.vForn.toFixed(2), x.vGestaoOp.toFixed(2),
+        x.voe.toFixed(2), getVarianceSignMeta(x.voe).label,
+        x.vGastoCvp.toFixed(2), x.vCapFixo.toFixed(2), x.vofAbs.toFixed(2),
+        x.tempoMin, x.leadTimeDeltaMin, x.hrReal.toFixed(2), x.hpPadrao.toFixed(2), x.varMod.toFixed(2)
       ].map(csvEscape).join(';'));
 
       const t = m.totals;
       const totalRow = [
-        'TOTAL GLOBAL', `${m.rows.length} edicoes`, 'Consolidado', t.qr, t.qo, t.deltaQ,
-        t.prPond.toFixed(2), t.ppPond.toFixed(2), t.oe.toFixed(2), t.of.toFixed(2), t.r.toFixed(2),
-        t.vv.toFixed(2), t.vof.toFixed(2), m.globalSupplierPct.toFixed(2),
-        t.vForn.toFixed(2), t.vGestaoOp.toFixed(2), t.voe.toFixed(2), getVarianceSignMeta(t.voe).label,
-        '', t.varMod.toFixed(2)
+        'TOTAL GLOBAL', `${m.rows.length} edicoes`, 'Consolidado', m.regime, t.qr, t.qo, t.deltaQ,
+        t.prPond.toFixed(2), t.ppPond.toFixed(2), m.stdSource, t.oe.toFixed(2), t.of.toFixed(2),
+        t.rCaixa.toFixed(2), t.rCompetencia.toFixed(2), t.r.toFixed(2),
+        t.vv.toFixed(2), getVolumeMeta(t.deltaQ).label, t.vof.toFixed(2),
+        m.globalSupplierPct.toFixed(2), t.vForn.toFixed(2), t.vGestaoOp.toFixed(2),
+        t.voe.toFixed(2), getVarianceSignMeta(t.voe).label,
+        t.vGastoCvp.toFixed(2), t.vCapFixo.toFixed(2), t.vofAbs.toFixed(2),
+        '', t.leadTimeDeltaMin, t.hrReal.toFixed(2), t.hpPadrao.toFixed(2), t.varMod.toFixed(2)
       ].map(csvEscape).join(';');
 
       triggerDownload(
         '\uFEFF' + [header.join(';'), ...csvRows, totalRow].join('\n'),
-        `cozinha-variacoes-desvios-${new Date().toISOString().slice(0, 10)}.csv`,
+        `cozinha-variacoes-cma-${new Date().toISOString().slice(0, 10)}.csv`,
         'text/csv;charset=utf-8;'
       );
-      showToast('CSV de Análise de Variações & Desvios baixado!', 'success');
+      showToast('CSV de Análise de Variações (Padrão CMA) baixado!', 'success');
     }
 
     function selectVarianceEdition(id) {
@@ -8521,15 +8892,24 @@
       if (saveBtn) saveBtn.classList.toggle('hidden', !gestao);
 
       const m = computeVarianceModel();
-      const { rows, totals, pending, mode, stdSource, globalSupplierPct, includeVolInMgmt } = m;
+      const {
+        rows, totals, pending, mode, stdSource, regime,
+        cfStd, cvuStd, qCap, tCf, pAbs, isOlsMirror,
+        globalSupplierPct, rawGlobalSupPct, minStdPerPlate, circularEditions
+      } = m;
 
-      // Sincroniza controles de formulário
       const selMode = document.getElementById('var-budget-mode');
       const selStd = document.getElementById('var-std-source');
       const inpGlobalPp = document.getElementById('var-global-pp');
       const inpSup = document.getElementById('var-supplier-pct');
+      const supHint = document.getElementById('var-supplier-hint');
+      const inpCf = document.getElementById('var-cf-std');
+      const inpCvu = document.getElementById('var-cvu-std');
+      const inpQcap = document.getElementById('var-q-cap');
+      const inpModMin = document.getElementById('var-mod-min-std');
       const chkLow = document.getElementById('var-chk-exclude-low');
-      const chkVol = document.getElementById('var-chk-vol-gestao');
+      const selRegime = document.getElementById('var-regime-select');
+      const absPill = document.getElementById('var-absorption-rate-pill');
 
       if (selMode) selMode.value = mode;
       if (selStd) { selStd.value = stdSource; selStd.disabled = mode === 'mixed'; }
@@ -8537,71 +8917,135 @@
         if (document.activeElement !== inpGlobalPp) inpGlobalPp.value = Number(state.custoPadraoDefault || 7.5).toFixed(2);
         inpGlobalPp.disabled = mode === 'mixed';
       }
-      if (inpSup && document.activeElement !== inpSup) inpSup.value = Number(globalSupplierPct).toFixed(1);
+      if (inpSup) {
+        if (document.activeElement !== inpSup) inpSup.value = Number(globalSupplierPct).toFixed(1);
+        inpSup.disabled = isOlsMirror;
+      }
+      if (supHint) {
+        if (isOlsMirror) supHint.textContent = 'Bloqueado (0%) enquanto espelha MQO da Aba 2.';
+        else if (Math.abs(globalSupplierPct) > 0.001) supHint.textContent = 'Análise de sensibilidade ativa (não medida em nota fiscal).';
+        else supHint.textContent = '0% padrão (sem imputação arbitrária aos fornecedores).';
+      }
+      if (inpCf && document.activeElement !== inpCf) inpCf.value = cfStd.toFixed(2);
+      if (inpCvu && document.activeElement !== inpCvu) inpCvu.value = cvuStd.toFixed(2);
+      if (inpQcap && document.activeElement !== inpQcap) inpQcap.value = String(qCap);
+      if (inpModMin && document.activeElement !== inpModMin) inpModMin.value = Number(minStdPerPlate).toFixed(1);
       if (chkLow) chkLow.checked = state.varExcludeLowScale;
-      if (chkVol) chkVol.checked = includeVolInMgmt;
+      if (selRegime) selRegime.value = regime;
+      if (absPill) absPill.textContent = `t_CF = ${fmtBRL(tCf)}/prato · P_abs = ${fmtBRL(pAbs)}/prato`;
 
       const samplePill = document.getElementById('var-sample-pill');
       if (samplePill) samplePill.textContent = `${rows.length} ${rows.length === 1 ? 'edição fechada' : 'edições fechadas'}`;
 
-      // 1. 4 BIG KPIs GLOBAIS
-      const mVoe = getVarianceSignMeta(totals.voe);
-      const mVv = getVarianceSignMeta(totals.vv);
-      const mVof = getVarianceSignMeta(totals.vof);
-      const mForn = getVarianceSignMeta(totals.vForn);
-      const mGest = getVarianceSignMeta(totals.vGestaoTotal);
+      const thReal = document.getElementById('var-th-real-label');
+      if (thReal) thReal.textContent = regime === 'competencia' ? 'CMV (Comp.)' : 'Real (Caixa)';
 
-      const kpiContainer = document.getElementById('var-global-kpis');
-      kpiContainer.innerHTML = `
+      const alerts = [];
+      if (circularEditions.length > 0) {
+        alerts.push(`
+          <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2.5">
+            <i data-lucide="alert-octagon" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+            <div>
+              <strong>Alerta de Circularidade Ex-Post detectada (${circularEditions.join(', ')}):</strong> nestas edições, <code>|Pp × Qo − R| / R &lt; 2%</code>. Um padrão derivado do gasto realizado zera artificialmente a VOE e cria desvios espelhados de volume e VOF. Prefira <strong>Benchmark Global Ex-Ante</strong> ou <strong>Ficha Técnica (BOM)</strong>.
+            </div>
+          </div>
+        `);
+      }
+      if (isOlsMirror) {
+        alerts.push(`
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+              <strong>Aviso de Endogeneidade do MQO (Aba 2):</strong> CF (${fmtBRL(cfStd)}) e CVu (${fmtBRL(cvuStd)}) foram puxados da regressão sobre a própria amostra realizada. Por propriedade algébrica do MQO, <code>∑VOF = R$ 0,00</code> (mascarando o saldo líquido real). A simulação de mercado foi travada em 0% para evitar créditos artificiais; digite valores <strong>ex-ante</strong> acima para controle independente.
+            </div>
+          </div>
+        `);
+      }
+      if (!isOlsMirror && Math.abs(rawGlobalSupPct) > 0.001) {
+        alerts.push(`
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-start gap-2.5">
+            <i data-lucide="sliders" class="w-4 h-4 text-[#1E4E68] shrink-0 mt-0.5"></i>
+            <div>
+              <strong>Simulador Ex-Post Ativo (${fmtNum(rawGlobalSupPct, 1)}% · Planning vs. Operational Variance):</strong> os valores de <em>Sim. Mercado</em> representam <strong>análise de sensibilidade</strong> (ex: IPCA-Alimentos informado), não variação de preço medida em nota fiscal. Para decomposição fiscal real de Preço × Quantidade, lance insumos no <strong>Nível 3</strong> dentro do Raio-X da edição.
+            </div>
+          </div>
+        `);
+      }
+      document.getElementById('var-methodology-alerts').innerHTML = alerts.join('');
+
+      const diffRegime = totals.rCompetencia - totals.rCaixa;
+      document.getElementById('var-accrual-banner').innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <i data-lucide="scale" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+          <div>
+            <strong>Regime de Caixa vs. Competência${infoBtn('caixa_vs_competencia')}:</strong>
+            ${regime === 'competencia'
+              ? `Exibindo <strong>Regime de Competência (CMV Ajustado)</strong>. ${totals.accrualCount} edição(ões) possuem ajustes de estoque lançados (diferença acumulada vs. caixa: <strong>${fmtSignedBRL(diffRegime)}</strong>).`
+              : `Exibindo <strong>Regime de Caixa (Cupons Pagos)</strong>. Compras de reposição pesada (como 30/08) elevam o custo da semana da compra e reduzem semanas seguintes que consomem estoque. Você pode lançar ajustes de estoque/sobra no Raio-X da edição para alternar para Competência.`
+            }
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/80 border border-amber-300 text-amber-900 whitespace-nowrap shrink-0">
+          ${regime === 'competencia' ? 'CMV Ajustado Ativo' : 'Base Caixa Oficial'}
+        </span>
+      `;
+
+      const mVoe = getVarianceSignMeta(totals.voe);
+      const mVol = getVolumeMeta(totals.deltaQ);
+      const mVof = getVarianceSignMeta(totals.vof);
+      const mCap = getVarianceSignMeta(totals.vCapFixo);
+      const mGasto = getVarianceSignMeta(totals.vGastoCvp);
+
+      document.getElementById('var-global-kpis').innerHTML = `
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:0">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-semibold text-stone-500">Variação Total · Nível 1${infoBtn('variacao_estatica')}</span>
+            <span class="text-xs font-semibold text-stone-500">Variação Estática · Nível 1${infoBtn('variacao_estatica')}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mVoe.badge}">${mVoe.code} · ${mVoe.label}</span>
           </div>
           <div class="text-2xl font-extrabold ${mVoe.text}">${fmtSignedBRL(totals.voe)}</div>
-          <p class="text-[11px] text-stone-500 mt-1">Real ${fmtBRL(totals.r)} vs. Estático ${fmtBRL(totals.oe)}</p>
+          <p class="text-[11px] text-stone-500 mt-1">${regime === 'competencia' ? 'CMV' : 'Real'} ${fmtBRL(totals.r)} vs. OE ${fmtBRL(totals.oe)}</p>
         </div>
 
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:1">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-semibold text-stone-500">Variação de Volume (VV)${infoBtn('variacao_volume')}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mVv.badge}">${mVv.code}</span>
+            <span class="text-xs font-semibold text-stone-500">Volume de Atividade (VV)${infoBtn('variacao_volume')}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mVol.badge}">${mVol.code} · ${mVol.short}</span>
           </div>
-          <div class="text-2xl font-extrabold ${mVv.text}">${fmtSignedBRL(totals.vv)}</div>
-          <p class="text-[11px] text-stone-500 mt-1">Público: ${totals.qr} real vs. ${totals.qo} orç. (${totals.deltaQ >= 0 ? '+' : ''}${totals.deltaQ} pess.)</p>
+          <div class="text-2xl font-extrabold ${mVol.text}">${fmtSignedBRL(totals.vv)}</div>
+          <p class="text-[11px] text-stone-500 mt-1">Público: ${totals.qr} real vs. ${totals.qo} orç. (${totals.deltaQ >= 0 ? '+' : ''}${totals.deltaQ} pratos)</p>
         </div>
 
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:2">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-semibold text-stone-500">Var. Preço / Flexível (VOF)${infoBtn('variacao_flexivel')}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mVof.badge}">${mVof.code}</span>
+            <span class="text-xs font-semibold text-stone-500">Var. Orç. Flexível (VOF)${infoBtn('variacao_flexivel')}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mVof.badge}">${mVof.code} · ${mVof.label}</span>
           </div>
           <div class="text-2xl font-extrabold ${mVof.text}">${fmtSignedBRL(totals.vof)}</div>
-          <p class="text-[11px] text-stone-500 mt-1">Prato: ${fmtBRL(totals.prPond)} real vs. ${fmtBRL(totals.ppPond)} padrão</p>
+          <p class="text-[11px] text-stone-500 mt-1">Gasto, preço, mix e eficiência · ${fmtBRL(totals.prPond)} vs. ${fmtBRL(totals.ppPond)}/p</p>
         </div>
 
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm card-lift stagger-item" style="--stagger:3">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-semibold text-stone-500">Gestão × Fornecedores${infoBtn('variacao_gestao')}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">Resp. N2</span>
+            <span class="text-xs font-semibold text-stone-500">CVP × Capacidade Fixo${infoBtn('variacao_capacidade_ociosa')}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">Horngren C8</span>
           </div>
           <div class="flex items-baseline justify-between gap-2 mt-0.5">
             <div>
-              <div class="text-[10px] font-bold uppercase text-stone-400">${includeVolInMgmt ? 'Gestão Total' : 'Gestão Op.'}</div>
-              <div class="text-base font-extrabold ${mGest.text}">${fmtSignedBRL(totals.vGestaoTotal)}</div>
+              <div class="text-[10px] font-bold uppercase text-stone-400">Gasto (CVP)</div>
+              <div class="text-base font-extrabold ${mGasto.text}">${fmtSignedBRL(totals.vGastoCvp)}</div>
             </div>
             <div class="text-right">
-              <div class="text-[10px] font-bold uppercase text-stone-400">Fornecedores</div>
-              <div class="text-base font-extrabold ${mForn.text}">${fmtSignedBRL(totals.vForn)}</div>
+              <div class="text-[10px] font-bold uppercase text-stone-400">Cap. Ociosa</div>
+              <div class="text-base font-extrabold ${mCap.text}">${fmtSignedBRL(totals.vCapFixo)}</div>
             </div>
           </div>
-          <p class="text-[10px] text-stone-400 mt-1">${totals.countF} ed. favoráveis · ${totals.countD} desfavoráveis</p>
+          <p class="text-[10px] text-stone-400 mt-1">Soma exata = VOF Absorção (${fmtSignedBRL(totals.vofAbs)})</p>
         </div>
       `;
 
-      // 2. BANNER DE RECONCILIAÇÃO CONTÁBIL GLOBAL
       const closureDiff = Math.abs((totals.vv + totals.vForn + totals.vGestaoOp) - totals.voe);
       const compEffect = totals.absVoe - Math.abs(totals.voe);
+      const hasSupSim = totals.absForn > 0.005;
       document.getElementById('var-reconciliation-banner').innerHTML = `
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="space-y-1">
@@ -8609,36 +9053,35 @@
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-[#2F6F4E]">
                 <i data-lucide="check-check" class="w-3 h-3"></i> Fechamento Contábil Exato (erro ${fmtBRL(closureDiff)})
               </span>
-              <span class="text-xs font-bold text-stone-700">Equação Global Nível 2:</span>
+              <span class="text-xs font-bold text-stone-700">Equação Global (${mode === 'mixed' ? 'Custeio Variável CVP' : 'Unitário / Absorção'}):</span>
             </div>
             <div class="text-xs sm:text-sm font-mono font-bold text-stone-800 flex flex-wrap items-center gap-1.5">
-              <span class="px-2 py-0.5 rounded bg-stone-100">Volume ${fmtSignedBRL(totals.vv)}</span>
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-[#1E4E68]">Volume ${fmtSignedBRL(totals.vv)} (${mVol.code})</span>
               <span>+</span>
-              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900">Fornecedores ${fmtSignedBRL(totals.vForn)}</span>
-              <span>+</span>
-              <span class="px-2 py-0.5 rounded bg-sky-50 text-[#1E4E68]">Gestão Op. ${fmtSignedBRL(totals.vGestaoOp)}</span>
+              ${hasSupSim ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900">Sim. Mercado ${fmtSignedBRL(totals.vForn)}</span><span>+</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-stone-100 text-stone-900">${hasSupSim ? 'VOF Op. (Gestão)' : 'VOF Agregada'} ${fmtSignedBRL(totals.vGestaoOp)} (${getVarianceSignMeta(totals.vGestaoOp).code})</span>
               <span>=</span>
               <span class="px-2 py-0.5 rounded ${mVoe.badge} border">VOE ${fmtSignedBRL(totals.voe)} (${mVoe.code})</span>
             </div>
           </div>
           <div class="px-3.5 py-2 rounded-xl bg-white border border-stone-200 text-xs shrink-0">
             <div class="text-[10px] font-bold uppercase text-stone-400">Efeito Compensação entre Edições</div>
-            <div class="font-extrabold text-stone-900 mt-0.5">Desvio Bruto Absoluto: ${fmtBRL(totals.absVoe)}</div>
-            <div class="text-[11px] text-stone-500">${fmtBRL(compEffect)} de desvios se anularam no acumulado líquido</div>
+            <div class="font-extrabold text-stone-900 mt-0.5">Magnitude Bruta ∑|VOE|: ${fmtBRL(totals.absVoe)}</div>
+            <div class="text-[11px] text-stone-500">${fmtBRL(compEffect)} se compensaram no saldo líquido</div>
           </div>
         </div>
       `;
 
-      // 3. DEMONSTRAÇÃO CONTÁBIL CONSOLIDADA (ESTILO HORNGREN NÍVEL 1 -> NÍVEL 2)
+      const absClosureErr = Math.abs((totals.vGastoCvp + totals.vCapFixo) - totals.vofAbs);
       document.getElementById('var-global-statement').innerHTML = `
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
             <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase tracking-wider text-stone-500">
               <th class="py-2.5 px-3">Componente Contábil</th>
-              <th class="py-2.5 px-3 text-right">Realizado (R)</th>
-              <th class="py-2.5 px-3 text-right">Var. Flexível (VOF)</th>
+              <th class="py-2.5 px-3 text-right">${regime === 'competencia' ? 'CMV Ajustado (R)' : 'Realizado Caixa (R)'}</th>
+              <th class="py-2.5 px-3 text-right">VOF Agregada</th>
               <th class="py-2.5 px-3 text-right">Orç. Flexível (OF)</th>
-              <th class="py-2.5 px-3 text-right">Var. Volume (VV)</th>
+              <th class="py-2.5 px-3 text-right">Volume (VV)</th>
               <th class="py-2.5 px-3 text-right">Orç. Estático (OE)</th>
             </tr>
           </thead>
@@ -8648,7 +9091,7 @@
               <td class="py-2.5 px-3 text-right">${totals.qr} pratos</td>
               <td class="py-2.5 px-3 text-right text-stone-400">0 (mesmo Q)</td>
               <td class="py-2.5 px-3 text-right">${totals.qr} pratos</td>
-              <td class="py-2.5 px-3 text-right font-bold">${totals.deltaQ >= 0 ? '+' : ''}${totals.deltaQ} pratos</td>
+              <td class="py-2.5 px-3 text-right font-bold ${mVol.text}">${totals.deltaQ >= 0 ? '+' : ''}${totals.deltaQ} (${mVol.code})</td>
               <td class="py-2.5 px-3 text-right">${totals.qo} pratos</td>
             </tr>
             <tr>
@@ -8664,115 +9107,168 @@
               <td class="py-3 px-3 text-right text-stone-900">${fmtBRL(totals.r)}</td>
               <td class="py-3 px-3 text-right ${mVof.text}">${fmtSignedBRL(totals.vof)} (${mVof.code})</td>
               <td class="py-3 px-3 text-right text-stone-900">${fmtBRL(totals.of)}</td>
-              <td class="py-3 px-3 text-right ${mVv.text}">${fmtSignedBRL(totals.vv)} (${mVv.code})</td>
+              <td class="py-3 px-3 text-right ${mVol.text}">${fmtSignedBRL(totals.vv)} (${mVol.code})</td>
               <td class="py-3 px-3 text-right text-stone-900">${fmtBRL(totals.oe)}</td>
             </tr>
           </tbody>
         </table>
-        <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80">
-            <div class="text-[10px] font-bold uppercase text-stone-400">Nível 1 · Desvio Estático Total</div>
-            <div class="text-sm font-extrabold ${mVoe.text} mt-0.5">${fmtSignedBRL(totals.voe)} (${mVoe.label})</div>
-            <div class="text-[11px] text-stone-500">${totals.oe > 0 ? fmtNum((totals.voe / totals.oe) * 100, 1) : '0,0'}% sobre o orçamento estático</div>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-stone-800">Reconciliação Global: Custeio Variável (CVP) × Custeio por Absorção${infoBtn('variacao_capacidade_ociosa')}</span>
+            <span class="text-[10px] font-bold text-[#2F6F4E]">Identidade exata: V_gasto + V_cap = VOF_Abs (erro ${fmtBRL(absClosureErr)})</span>
           </div>
-          <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
-            <div class="text-[10px] font-bold uppercase text-amber-800">Sub-abertura VOF · Fornecedores</div>
-            <div class="text-sm font-extrabold ${mForn.text} mt-0.5">${fmtSignedBRL(totals.vForn)} (${mForn.code})</div>
-            <div class="text-[11px] text-stone-600">Orç. Flexível Ajustado Mercado: ${fmtBRL(totals.ofMerc)}</div>
-          </div>
-          <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200/80">
-            <div class="text-[10px] font-bold uppercase text-[#1E4E68]">Sub-abertura VOF · Gestão Interna</div>
-            <div class="text-sm font-extrabold ${getVarianceSignMeta(totals.vGestaoOp).text} mt-0.5">${fmtSignedBRL(totals.vGestaoOp)} (${getVarianceSignMeta(totals.vGestaoOp).code})</div>
-            <div class="text-[11px] text-stone-600">Eficiência de compra, cardápio e escala</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="p-2.5 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-400">1. Variação de Gasto (CVP)</div>
+              <div class="text-sm font-extrabold ${mGasto.text} mt-0.5">${fmtSignedBRL(totals.vGastoCvp)} (${mGasto.code})</div>
+              <div class="text-[10px] text-stone-500">R − (CF + CVu·Qr) = ${fmtBRL(totals.r)} − ${fmtBRL(totals.ofCvp)}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-400">2. Capacidade Ociosa (Fixo)</div>
+              <div class="text-sm font-extrabold ${mCap.text} mt-0.5">${fmtSignedBRL(totals.vCapFixo)} (${mCap.code})</div>
+              <div class="text-[10px] text-stone-500">CF − (t_CF·Qr) · t_CF = ${fmtBRL(tCf)}/p</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-400">3. VOF Total por Absorção</div>
+              <div class="text-sm font-extrabold ${getVarianceSignMeta(totals.vofAbs).text} mt-0.5">${fmtSignedBRL(totals.vofAbs)} (${getVarianceSignMeta(totals.vofAbs).code})</div>
+              <div class="text-[10px] text-stone-500">R − (${fmtBRL(pAbs)} · Qr) = ${fmtBRL(totals.r)} − ${fmtBRL(totals.ofAbs)}</div>
+            </div>
           </div>
         </div>
       `;
 
-      // 4. MATRIZ DE RESPONSABILIDADE GLOBAL + EFICIÊNCIA DE TEMPO (MOD VOLUNTÁRIA)
-      const magVol = Math.abs(totals.vv);
-      const magForn = Math.abs(totals.vForn);
-      const magGest = Math.abs(totals.vGestaoOp);
-      const sumMag = (includeVolInMgmt ? (Math.abs(totals.vGestaoTotal) + magForn) : (magVol + magForn + magGest)) || 1;
-
-      const spheres = includeVolInMgmt
-        ? [
-            { label: 'Gestão Interna (Operacional + Previsão Volume)', val: totals.vGestaoTotal, pct: (Math.abs(totals.vGestaoTotal) / sumMag) * 100, bar: 'bg-sky-600', desc: 'Controlável: compras, cardápio, estoque e acerto de demanda' },
-            { label: 'Fornecedores / Mercado (Exógeno)', val: totals.vForn, pct: (magForn / sumMag) * 100, bar: 'bg-amber-500', desc: 'Não controlável: inflação e reajustes de atacarejo/supermercado' }
-          ]
-        : [
-            { label: 'Gestão Interna (Operacional Controlável)', val: totals.vGestaoOp, pct: (magGest / sumMag) * 100, bar: 'bg-sky-600', desc: 'Escolha de cardápio, cotação, estoque e desperdícios' },
-            { label: 'Fornecedores / Mercado (Exógeno)', val: totals.vForn, pct: (magForn / sumMag) * 100, bar: 'bg-amber-500', desc: 'Choque de preços de mercado sobre o Orçamento Flexível' },
-            { label: 'Volume / Demanda de Moradores', val: totals.vv, pct: (magVol / sumMag) * 100, bar: 'bg-[#C85A32]', desc: 'Diferença de público atendido vs. previsão inicial' }
-          ];
+      const sumMag = (totals.absVv + totals.absForn + totals.absGestaoOp) || 1;
+      const spheres = [
+        {
+          label: hasSupSim ? 'VOF Operacional (Gestão Controlável)' : 'VOF Agregada (Gasto, Preço, Mix e Eficiência)',
+          net: totals.vGestaoOp,
+          gross: totals.absGestaoOp,
+          pct: (totals.absGestaoOp / sumMag) * 100,
+          bar: 'bg-sky-600',
+          isVol: false,
+          desc: hasSupSim ? 'Resíduo controlável após simulação de mercado' : 'Compras, cardápio, estoque e eficiência operacional'
+        },
+        {
+          label: 'Volume de Atividade (Demanda Social)',
+          net: totals.vv,
+          gross: totals.absVv,
+          pct: (totals.absVv / sumMag) * 100,
+          bar: 'bg-[#C85A32]',
+          isVol: true,
+          desc: 'Oscilação de público atendido vs. previsão inicial (centro de custo)'
+        }
+      ];
+      if (hasSupSim) {
+        spheres.splice(1, 0, {
+          label: 'Simulador Ex-Post (Mercado / Planejamento)',
+          net: totals.vForn,
+          gross: totals.absForn,
+          pct: (totals.absForn / sumMag) * 100,
+          bar: 'bg-amber-500',
+          isVol: false,
+          desc: `Sensibilidade informada (${fmtNum(globalSupplierPct, 1)}% sobre OF)`
+        });
+      }
 
       document.getElementById('var-resp-summary').innerHTML = spheres.map(s => {
-        const sm = getVarianceSignMeta(s.val);
+        const sm = s.isVol ? getVolumeMeta(totals.deltaQ) : getVarianceSignMeta(s.net);
         return `
           <div class="space-y-1">
             <div class="flex items-center justify-between text-xs gap-2">
               <span class="font-bold text-stone-800">${s.label}</span>
-              <span class="font-extrabold ${sm.text} whitespace-nowrap">${fmtSignedBRL(s.val)} (${sm.code})</span>
+              <span class="font-extrabold text-stone-900 whitespace-nowrap">${fmtNum(s.pct, 1)}% bruto</span>
             </div>
             <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
               <div class="h-full ${s.bar} rounded-full transition-all duration-500" style="width:${Math.min(100, s.pct).toFixed(1)}%"></div>
             </div>
-            <div class="flex items-center justify-between text-[10px] text-stone-500">
-              <span>${s.desc}</span>
-              <span class="font-bold">${fmtNum(s.pct, 1)}% do peso</span>
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+              <span class="text-stone-500">Bruto ∑|V|: <strong class="text-stone-700">${fmtBRL(s.gross)}</strong></span>
+              <span class="font-bold ${sm.text}">Saldo Líq.: ${fmtSignedBRL(s.net)} (${sm.code})</span>
             </div>
           </div>
         `;
       }).join('');
 
+      document.getElementById('var-forecast-accuracy-box').innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-extrabold text-[#1E4E68]">Acurácia de Previsão de Demanda (Separada)</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-sky-200 text-[#1E4E68]">ΔQ: ${totals.deltaQ >= 0 ? '+' : ''}${totals.deltaQ} pess.</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center mt-1.5">
+          <div class="bg-white/80 rounded-lg p-1.5 border border-sky-200/70">
+            <div class="text-[9px] font-bold uppercase text-stone-400">MAE</div>
+            <div class="text-xs font-extrabold text-stone-900">${fmtNum(totals.maeQ, 1)} p.</div>
+          </div>
+          <div class="bg-white/80 rounded-lg p-1.5 border border-sky-200/70">
+            <div class="text-[9px] font-bold uppercase text-stone-400">RMSE</div>
+            <div class="text-xs font-extrabold text-stone-900">${fmtNum(totals.rmseQ, 1)} p.</div>
+          </div>
+          <div class="bg-white/80 rounded-lg p-1.5 border border-sky-200/70">
+            <div class="text-[9px] font-bold uppercase text-stone-400">MAPE</div>
+            <div class="text-xs font-extrabold text-stone-900">${fmtNum(totals.mapeQ, 1)}%</div>
+          </div>
+        </div>
+      `;
+
       const mMod = getVarianceSignMeta(totals.varMod);
+      const mSla = getVarianceSignMeta(totals.leadTimeDeltaMin);
       document.getElementById('var-time-efficiency-box').innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-1">
-          <span class="font-extrabold text-stone-800">Eficiência de Tempo (MOD Voluntária)${infoBtn('variacao_eficiencia_tempo')}</span>
+          <span class="font-extrabold text-stone-800">Eficiência MOD Flexível${infoBtn('variacao_eficiencia_tempo')}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${mMod.badge}">${mMod.code}</span>
         </div>
         <div class="flex items-baseline justify-between gap-2">
           <span class="text-sm font-extrabold ${mMod.text}">${fmtSignedBRL(totals.varMod)}</span>
-          <span class="text-[11px] font-semibold text-stone-600">${totals.deltaMin >= 0 ? '+' : ''}${totals.deltaMin} min (${totals.deltaHorasEq >= 0 ? '+' : ''}${fmtNum(totals.deltaHorasEq, 1)} h-equipe)</span>
+          <span class="text-[11px] font-semibold text-stone-600">${fmtNum(totals.hrReal, 1)}h real vs. ${fmtNum(totals.hpPadrao, 1)}h padrão</span>
         </div>
-        <p class="text-[10px] text-stone-500 mt-1">Comparado à meta de 180 min/edição (taxa MOD ${fmtBRL(state.sroiParams.taxa_hora_mod)}/h da Aba 2).</p>
+        <div class="mt-1.5 pt-1.5 border-t border-stone-200/70 flex items-center justify-between text-[10px] text-stone-500">
+          <span><strong>Lead Time / SLA (180m):</strong> média ${fmtNum(totals.avgLeadTimeMin, 0)}m</span>
+          <span class="font-bold ${mSla.text}">${totals.leadTimeDeltaMin >= 0 ? '+' : ''}${totals.leadTimeDeltaMin}m acum. (${mSla.code})</span>
+        </div>
       `;
 
-      // 5. GRÁFICOS CHART.JS (ADAPTADOS AO MODO DIA/NOITE VIA getChartTheme())
       const ctV = getChartTheme();
       const favColor = ctV.dark ? '#34D399' : '#2F6F4E';
       const desfavColor = ctV.dark ? '#F87171' : '#DC2626';
+      const volExpColor = ctV.dark ? '#38BDF8' : '#0284C7';
+      const volRetColor = ctV.dark ? '#9B917F' : '#78716C';
       const baseColor = ctV.dark ? '#FBD908' : '#57534E';
-      const realColor = ctV.dark ? '#38BDF8' : '#1E4E68';
+      const realColor = ctV.dark ? '#60A5FA' : '#1E4E68';
 
-      // Gráfico 1: Ponte Orçamentária Global (Waterfall flutuante [inicio, fim])
       const w0 = totals.oe;
       const w1 = w0 + totals.vv;
       const w2 = w1 + totals.vForn;
       const w3 = w2 + totals.vGestaoOp;
-      const wfData = [
-        [0, w0],
-        [Math.min(w0, w1), Math.max(w0, w1)],
-        [0, w1],
-        [Math.min(w1, w2), Math.max(w1, w2)],
-        [Math.min(w2, w3), Math.max(w2, w3)],
-        [0, w3]
-      ];
-      const wfVals = [w0, totals.vv, w1, totals.vForn, totals.vGestaoOp, w3];
-      const wfColors = [
-        baseColor,
-        totals.vv > 0 ? desfavColor : favColor,
-        ctV.dark ? 'rgba(251, 217, 8, 0.55)' : '#78716C',
-        totals.vForn > 0 ? '#D97706' : favColor,
-        totals.vGestaoOp > 0 ? desfavColor : favColor,
-        realColor
-      ];
+
+      let wfLabels, wfData, wfVals, wfColors, wfIsTotal;
+      if (hasSupSim) {
+        wfLabels = ['Estático (OE)', '± Volume', 'Flexível (OF)', '± Sim. Merc.', '± VOF Op.', 'Real (R)'];
+        wfData = [[0, w0], [Math.min(w0, w1), Math.max(w0, w1)], [0, w1], [Math.min(w1, w2), Math.max(w1, w2)], [Math.min(w2, w3), Math.max(w2, w3)], [0, w3]];
+        wfVals = [w0, totals.vv, w1, totals.vForn, totals.vGestaoOp, w3];
+        wfColors = [baseColor, totals.deltaQ >= 0 ? volExpColor : volRetColor, ctV.dark ? 'rgba(251,217,8,0.55)' : '#A8A29E', totals.vForn > 0 ? '#D97706' : favColor, totals.vGestaoOp > 0 ? desfavColor : favColor, realColor];
+        wfIsTotal = [true, false, true, false, false, true];
+      } else {
+        wfLabels = ['Estático (OE)', '± Volume (VV)', 'Flexível (OF)', '± VOF Agreg.', 'Real (R)'];
+        wfData = [[0, w0], [Math.min(w0, w1), Math.max(w0, w1)], [0, w1], [Math.min(w1, w3), Math.max(w1, w3)], [0, w3]];
+        wfVals = [w0, totals.vv, w1, totals.vof, w3];
+        wfColors = [baseColor, totals.deltaQ >= 0 ? volExpColor : volRetColor, ctV.dark ? 'rgba(251,217,8,0.55)' : '#A8A29E', totals.vof > 0 ? desfavColor : favColor, realColor];
+        wfIsTotal = [true, false, true, false, true];
+      }
+
+      const wfSub = document.getElementById('var-waterfall-subtitle');
+      if (wfSub) {
+        wfSub.innerHTML = hasSupSim
+          ? 'Conciliação acumulada: <strong>OE ± Volume ± Sim. Mercado ± VOF Op. = Real</strong>.'
+          : 'Conciliação acumulada: <strong>OE ± Volume (VV) ± VOF Agregada = Real</strong>.';
+      }
 
       const ctxWf = document.getElementById('chart-var-waterfall').getContext('2d');
       if (charts.varWaterfall) charts.varWaterfall.destroy();
       charts.varWaterfall = new Chart(ctxWf, {
         type: 'bar',
         data: {
-          labels: ['Estático (OE)', '± Volume', 'Flexível (OF)', '± Fornec.', '± Gestão', 'Real (R)'],
+          labels: wfLabels,
           datasets: [{
             label: 'Conciliação (R$)',
             data: wfData,
@@ -8792,7 +9288,8 @@
                 label: (c) => {
                   const i = c.dataIndex;
                   const v = wfVals[i];
-                  if (i === 0 || i === 2 || i === 5) return `${c.label}: ${fmtBRL(v)}`;
+                  if (wfIsTotal[i]) return `${c.label}: ${fmtBRL(v)}`;
+                  if (i === 1) return `${c.label}: ${fmtSignedBRL(v)} (${getVolumeMeta(totals.deltaQ).label})`;
                   return `${c.label}: ${fmtSignedBRL(v)} (${getVarianceSignMeta(v).label})`;
                 }
               }
@@ -8805,46 +9302,49 @@
         }
       });
 
-      // Gráfico 2: Decomposição por Edição (Barras Empilhadas + Linha VOE)
+      const edDatasets = [
+        {
+          label: 'Volume de Atividade (VV)',
+          data: rows.map(x => Number(x.vv.toFixed(2))),
+          backgroundColor: ctV.dark ? 'rgba(56, 189, 248, 0.72)' : 'rgba(2, 132, 199, 0.68)',
+          borderRadius: 4,
+          stack: 's1'
+        },
+        {
+          label: hasSupSim ? 'VOF Operacional (Gestão)' : 'VOF Agregada (Gasto/Preço/Mix/Ef.)',
+          data: rows.map(x => Number(x.vGestaoOp.toFixed(2))),
+          backgroundColor: ctV.primarySoft,
+          borderRadius: 4,
+          stack: 's1'
+        }
+      ];
+      if (hasSupSim) {
+        edDatasets.splice(1, 0, {
+          label: 'Sim. Ex-Post Mercado',
+          data: rows.map(x => Number(x.vForn.toFixed(2))),
+          backgroundColor: ctV.accentSoft,
+          borderRadius: 4,
+          stack: 's1'
+        });
+      }
+      edDatasets.push({
+        label: 'Variação Estática Total (VOE)',
+        data: rows.map(x => Number(x.voe.toFixed(2))),
+        type: 'line',
+        borderColor: ctV.dark ? '#FAF5E8' : '#1C1917',
+        backgroundColor: ctV.dark ? '#FAF5E8' : '#1C1917',
+        borderWidth: 2.2,
+        tension: 0.25,
+        pointRadius: 4
+      });
+
       const ctxEd = document.getElementById('chart-var-editions').getContext('2d');
       if (charts.varEditions) charts.varEditions.destroy();
       charts.varEditions = new Chart(ctxEd, {
         type: 'bar',
         data: {
           labels: rows.map(x => `#${x.edNum} (${fmtDateShort(x.ed.data)})`),
-          datasets: [
-            {
-              label: 'Var. Volume (VV)',
-              data: rows.map(x => Number(x.vv.toFixed(2))),
-              backgroundColor: ctV.primarySoft,
-              borderRadius: 4,
-              stack: 's1'
-            },
-            {
-              label: 'Resp. Fornecedores (Mercado)',
-              data: rows.map(x => Number(x.vForn.toFixed(2))),
-              backgroundColor: ctV.accentSoft,
-              borderRadius: 4,
-              stack: 's1'
-            },
-            {
-              label: 'Resp. Gestão Interna (Op.)',
-              data: rows.map(x => Number(x.vGestaoOp.toFixed(2))),
-              backgroundColor: ctV.dark ? 'rgba(56, 189, 248, 0.78)' : 'rgba(30, 78, 104, 0.78)',
-              borderRadius: 4,
-              stack: 's1'
-            },
-            {
-              label: 'Variação Total (VOE)',
-              data: rows.map(x => Number(x.voe.toFixed(2))),
-              type: 'line',
-              borderColor: ctV.dark ? '#FAF5E8' : '#1C1917',
-              backgroundColor: ctV.dark ? '#FAF5E8' : '#1C1917',
-              borderWidth: 2.2,
-              tension: 0.25,
-              pointRadius: 4
-            }
-          ]
+          datasets: edDatasets
         },
         options: {
           responsive: true,
@@ -8855,18 +9355,21 @@
             legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 }, color: ctV.text } },
             tooltip: {
               callbacks: {
-                label: (c) => `${c.dataset.label}: ${fmtSignedBRL(c.parsed.y)} (${getVarianceSignMeta(c.parsed.y).code})`
+                label: (c) => {
+                  const row = rows[c.dataIndex];
+                  if (c.datasetIndex === 0) return `${c.dataset.label}: ${fmtSignedBRL(c.parsed.y)} (${getVolumeMeta(row.deltaQ).short})`;
+                  return `${c.dataset.label}: ${fmtSignedBRL(c.parsed.y)} (${getVarianceSignMeta(c.parsed.y).code})`;
+                }
               }
             }
           },
           scales: {
             x: { stacked: true, ticks: { color: ctV.text, font: { size: 10 } }, grid: { color: ctV.grid } },
-            y: { stacked: true, ticks: { color: ctV.text, callback: (v) => 'R$ ' + Math.round(v) }, title: { display: true, text: '(−) Favorável / (+) Desfavorável', color: ctV.text }, grid: { color: ctV.grid } }
+            y: { stacked: true, ticks: { color: ctV.text, callback: (v) => 'R$ ' + Math.round(v) }, title: { display: true, text: '(−) Menor Gasto / (+) Maior Gasto', color: ctV.text }, grid: { color: ctV.grid } }
           }
         }
       });
 
-      // 6. RAIO-X INDIVIDUAL DA EDIÇÃO SELECIONADA
       const selEd = document.getElementById('var-edition-select');
       if (rows.length) {
         if (!state.varSelectedEditionId || !rows.some(r => r.ed.id === state.varSelectedEditionId)) {
@@ -8877,18 +9380,99 @@
 
         const cur = rows.find(r => r.ed.id === state.varSelectedEditionId) || rows[0];
         const cVoe = getVarianceSignMeta(cur.voe);
-        const cVv = getVarianceSignMeta(cur.vv);
+        const cVol = getVolumeMeta(cur.deltaQ);
         const cVof = getVarianceSignMeta(cur.vof);
-        const cForn = getVarianceSignMeta(cur.vForn);
         const cGest = getVarianceSignMeta(cur.vGestaoOp);
+        const cGasto = getVarianceSignMeta(cur.vGastoCvp);
+        const cCap = getVarianceSignMeta(cur.vCapFixo);
+        const cVofAbs = getVarianceSignMeta(cur.vofAbs);
         const cMod = getVarianceSignMeta(cur.varMod);
+        const cSla = getVarianceSignMeta(cur.leadTimeDeltaMin);
+
+        const skuSectionHTML = `
+          <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-stone-900">Decomposição Nível 3 por Insumos-Chave (Opcional · SKU)${infoBtn('nivel3_sku')}</div>
+                <p class="text-[11px] text-stone-500">Quando há nota fiscal itemizada: <code>VP = (Pr − Pp) × Qr</code> (Fornecedores) e <code>VQ = (Qr − Qp) × Pp</code> (Eficiência/Cozinha).</p>
+              </div>
+              ${gestao ? `<button type="button" onclick="openLevel3SkuModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Lançar Insumo (Nível 3)</button>` : ''}
+            </div>
+            ${cur.skuRows.length ? `
+              <div class="overflow-x-auto bg-white rounded-xl border border-stone-200/80">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-500">
+                      <th class="py-2 px-3">Insumo</th>
+                      <th class="py-2 px-2 text-center">Q Real / Pad.</th>
+                      <th class="py-2 px-2 text-right">P Real / Pad.</th>
+                      <th class="py-2 px-2 text-right">Var. Preço (VP)</th>
+                      <th class="py-2 px-2 text-right">Var. Eficiência (VQ)</th>
+                      <th class="py-2 px-3 text-right">Total SKU</th>
+                      ${gestao ? '<th class="py-2 px-2 text-center">Rem.</th>' : ''}
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-stone-100">
+                    ${cur.skuRows.map(s => {
+                      const msVp = getVarianceSignMeta(s.vpS);
+                      const msVq = getVarianceSignMeta(s.vqS);
+                      const msTot = getVarianceSignMeta(s.totS);
+                      return `
+                        <tr>
+                          <td class="py-2 px-3 font-bold text-stone-800">${escHTML(s.insumo)} <span class="text-[10px] font-normal text-stone-400">(${escHTML(s.unidade)})</span></td>
+                          <td class="py-2 px-2 text-center">${fmtNum(s.qrS, 2)} / ${fmtNum(s.qpS, 2)}</td>
+                          <td class="py-2 px-2 text-right">${fmtBRL(s.prS)} / ${fmtBRL(s.ppS)}</td>
+                          <td class="py-2 px-2 text-right font-bold ${msVp.text}">${fmtSignedBRL(s.vpS)} (${msVp.code})</td>
+                          <td class="py-2 px-2 text-right font-bold ${msVq.text}">${fmtSignedBRL(s.vqS)} (${msVq.code})</td>
+                          <td class="py-2 px-3 text-right font-extrabold ${msTot.text}">${fmtSignedBRL(s.totS)} (${msTot.code})</td>
+                          ${gestao ? `<td class="py-2 px-2 text-center"><button type="button" onclick="removeLevel3Sku(${cur.ed.id}, ${s.idx})" class="text-red-600 hover:underline font-bold">✕</button></td>` : ''}
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                  <tfoot class="bg-stone-50 border-t border-stone-200 font-extrabold">
+                    <tr>
+                      <td class="py-2 px-3">Total Insumos Lançados</td>
+                      <td class="py-2 px-2 text-center text-stone-500">Real ${fmtBRL(cur.skuRealTot)}</td>
+                      <td class="py-2 px-2 text-right text-stone-500">Pad. ${fmtBRL(cur.skuStdTot)}</td>
+                      <td class="py-2 px-2 text-right ${getVarianceSignMeta(cur.skuVpTot).text}">${fmtSignedBRL(cur.skuVpTot)} (${getVarianceSignMeta(cur.skuVpTot).code})</td>
+                      <td class="py-2 px-2 text-right ${getVarianceSignMeta(cur.skuVqTot).text}">${fmtSignedBRL(cur.skuVqTot)} (${getVarianceSignMeta(cur.skuVqTot).code})</td>
+                      <td class="py-2 px-3 text-right ${getVarianceSignMeta(cur.skuVpTot + cur.skuVqTot).text}">${fmtSignedBRL(cur.skuVpTot + cur.skuVqTot)}</td>
+                      ${gestao ? '<td></td>' : ''}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="text-[11px] text-stone-500">Cobertura dos insumos Nível 3 sobre o gasto da edição: <strong>${cur.r > 0 ? fmtNum((cur.skuRealTot / cur.r) * 100, 1) : '0,0'}%</strong> (resíduo não itemizado: ${fmtBRL(Math.max(0, cur.r - cur.skuRealTot))}).</div>
+            ` : `<p class="text-[11px] text-stone-500">Nenhum insumo Nível 3 lançado para esta edição. Sem SKU itemizado, a análise opera rigorosamente no <strong>Nível 2 (VOF Agregada)</strong>.</p>`}
+          </div>
+        `;
+
+        const accrualEditorHTML = `
+          <div class="p-3.5 rounded-2xl bg-amber-50/50 border border-amber-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+            <div>
+              <div class="font-extrabold text-amber-950">Ajuste Opcional de Competência (CMV da Edição #${cur.edNum})</div>
+              <div class="text-[11px] text-amber-900/80">Caixa pago: <strong>${fmtBRL(cur.rCaixa)}</strong> → CMV Ajustado: <strong>${fmtBRL(cur.rCompetencia)}</strong> (${fmtBRL(cur.rCompetencia / cur.qr)}/prato)</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-stone-600">+ Estoque consumido (R$):</span>
+                <input type="number" step="1" min="0" value="${cur.estCons || ''}" placeholder="0.00" ${gestao ? '' : 'disabled'} onchange="updateEditionVarianceField(${cur.ed.id}, 'estoque_consumido_est', this.value)" class="w-20 px-2 py-1 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+              </label>
+              <label class="inline-flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-stone-600">− Sobra estocável (R$):</span>
+                <input type="number" step="1" min="0" value="${cur.sobraEst || ''}" placeholder="0.00" ${gestao ? '' : 'disabled'} onchange="updateEditionVarianceField(${cur.ed.id}, 'sobra_estocavel_est', this.value)" class="w-20 px-2 py-1 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+              </label>
+            </div>
+          </div>
+        `;
 
         document.getElementById('var-individual-detail').innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80">
               <div class="text-[10px] font-bold uppercase text-stone-400">Estático (OE)</div>
               <div class="text-base font-extrabold text-stone-900 mt-0.5">${fmtBRL(cur.oe)}</div>
-              <div class="text-[11px] text-stone-500">${cur.qo} pess. · ${fmtBRL(cur.pp)}/p</div>
+              <div class="text-[11px] text-stone-500">${cur.qo} pess. · ${mode === 'mixed' ? 'CVP' : fmtBRL(cur.pp) + '/p'}</div>
             </div>
             <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80">
               <div class="text-[10px] font-bold uppercase text-stone-400">Flexível (OF)</div>
@@ -8896,48 +9480,69 @@
               <div class="text-[11px] text-stone-500">${cur.qr} pess. reais</div>
             </div>
             <div class="p-3 rounded-xl bg-stone-50 border border-stone-200/80">
-              <div class="text-[10px] font-bold uppercase text-stone-400">Realizado (R)</div>
+              <div class="text-[10px] font-bold uppercase text-stone-400">${regime === 'competencia' ? 'CMV (Comp.)' : 'Real (Caixa)'}</div>
               <div class="text-base font-extrabold text-stone-900 mt-0.5">${fmtBRL(cur.r)}</div>
-              <div class="text-[11px] text-stone-500">${fmtBRL(cur.pr)}/prato real</div>
+              <div class="text-[11px] text-stone-500">${fmtBRL(cur.pr)}/prato</div>
             </div>
-            <div class="p-3 rounded-xl border ${cVv.badge}">
+            <div class="p-3 rounded-xl border ${cVol.badge}">
               <div class="text-[10px] font-bold uppercase">Volume (VV)</div>
               <div class="text-base font-extrabold mt-0.5">${fmtSignedBRL(cur.vv)}</div>
-              <div class="text-[11px] font-semibold">${cur.deltaQ >= 0 ? '+' : ''}${cur.deltaQ} pess. (${cVv.code})</div>
+              <div class="text-[11px] font-semibold">${cur.deltaQ >= 0 ? '+' : ''}${cur.deltaQ} pess. (${cVol.short})</div>
             </div>
-            <div class="p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-950">
-              <div class="text-[10px] font-bold uppercase">Fornecedores (${fmtNum(cur.supplierPct, 1)}%)</div>
-              <div class="text-base font-extrabold ${cForn.text} mt-0.5">${fmtSignedBRL(cur.vForn)}</div>
-              <div class="text-[11px] text-stone-600">Choque exógeno (${cForn.code})</div>
+            <div class="p-3 rounded-xl border ${cVof.badge}">
+              <div class="text-[10px] font-bold uppercase">VOF Agregada</div>
+              <div class="text-base font-extrabold mt-0.5">${fmtSignedBRL(cur.vof)}</div>
+              <div class="text-[11px] font-semibold">Sim. Merc.: ${fmtSignedBRL(cur.vForn)} (${fmtNum(cur.supplierPct, 1)}%)</div>
             </div>
             <div class="p-3 rounded-xl border ${cGest.badge}">
-              <div class="text-[10px] font-bold uppercase">Gestão Controlável</div>
+              <div class="text-[10px] font-bold uppercase">VOF Op. (Gestão)</div>
               <div class="text-base font-extrabold mt-0.5">${fmtSignedBRL(cur.vGestaoOp)}</div>
-              <div class="text-[11px] font-semibold">VOF ${fmtSignedBRL(cur.vof)} (${cVof.code})</div>
+              <div class="text-[11px] font-semibold">VOE: ${fmtSignedBRL(cur.voe)} (${cVoe.code})</div>
             </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs sm:text-[13px] text-stone-800 leading-relaxed flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E4E68] mb-1">
-                Diagnóstico Gerencial · Edição #${cur.edNum} (${fmtDateBR(cur.ed.data)}) · ${escHTML(cur.ed.cardapio)}
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5">
+              <div class="font-extrabold text-stone-900">Reconciliação Variável (CVP) × Absorção (Horngren, Cap. 8)</div>
+              <div class="font-mono text-[11px] flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded bg-white border border-stone-200 ${cGasto.text} font-bold">Gasto CVP: ${fmtSignedBRL(cur.vGastoCvp)} (${cGasto.code})</span>
+                <span>+</span>
+                <span class="px-2 py-0.5 rounded bg-white border border-stone-200 ${cCap.text} font-bold">Cap. Ociosa: ${fmtSignedBRL(cur.vCapFixo)} (${cCap.code})</span>
+                <span>=</span>
+                <span class="px-2 py-0.5 rounded border ${cVofAbs.badge} font-extrabold">VOF Abs.: ${fmtSignedBRL(cur.vofAbs)} (${cVofAbs.code})</span>
               </div>
-              <p>${buildEditionDiagnosticText(cur, mode)}</p>
+              <p class="text-[11px] text-stone-500">CF padrão ${fmtBRL(cfStd)} | t_CF = ${fmtBRL(tCf)}/prato (Q_cap = ${qCap}) | CVu = ${fmtBRL(cvuStd)}/prato.</p>
             </div>
-            <div class="shrink-0 flex flex-col items-start lg:items-end gap-1">
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold border ${cVoe.badge}">VOE: ${fmtSignedBRL(cur.voe)} (${cVoe.label})</span>
-              <span class="text-[11px] font-semibold ${cMod.text}">Tempo: ${cur.tempoMin} min (${cur.deltaMin >= 0 ? '+' : ''}${cur.deltaMin}m · ${cMod.code})</span>
+
+            <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 space-y-1.5">
+              <div class="font-extrabold text-stone-900">Eficiência de MOD Voluntária Flexível vs. Lead Time (SLA 180m)</div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded border ${cMod.badge} font-extrabold">Eficiência MOD: ${fmtSignedBRL(cur.varMod)} (${cMod.code})</span>
+                <span class="text-[11px] text-stone-600">Hr ${fmtNum(cur.hrReal, 2)}h vs. Hp ${fmtNum(cur.hpPadrao, 2)}h</span>
+              </div>
+              <div class="text-[11px] text-stone-500">
+                <strong>Lead Time de Relógio:</strong> ${cur.tempoMin} min (<span class="font-bold ${cSla.text}">${cur.leadTimeDeltaMin >= 0 ? '+' : ''}${cur.leadTimeDeltaMin} min vs. 180m · ${cSla.code}</span>) com ${cur.equipe} voluntários.
+              </div>
             </div>
           </div>
+
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200 text-xs sm:text-[13px] text-stone-800 leading-relaxed">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E4E68] mb-1">
+              Diagnóstico Gerencial · Edição #${cur.edNum} (${fmtDateBR(cur.ed.data)}) · ${escHTML(cur.ed.cardapio)}
+            </div>
+            <p>${buildEditionDiagnosticText(cur, m)}</p>
+          </div>
+
+          ${accrualEditorHTML}
+          ${skuSectionHTML}
         `;
       } else {
         selEd.innerHTML = '<option value="">Sem edições com caixa fechado</option>';
         document.getElementById('var-individual-detail').innerHTML = '<p class="text-xs text-stone-400">Nenhuma edição com custo registrado disponível para o filtro atual.</p>';
       }
 
-      // 7. CHIPS DE FILTRO & TABELA ANALÍTICA INDIVIDUAL + TOTAIS GLOBAIS
       const chipsEl = document.getElementById('var-status-chips');
-      const statuses = ['Todas', 'Desfavorável', 'Favorável'];
+      const statuses = ['Todas', 'VOF Desfavorável', 'VOF Favorável'];
       chipsEl.innerHTML = statuses.map(st => {
         const active = state.varFilterStatus === st;
         return `<button type="button" onclick="state.varFilterStatus='${st}'; renderVariacoesTab();" class="px-2.5 py-1 rounded-lg font-bold border transition-colors ${active ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'}">${st}</button>`;
@@ -8945,8 +9550,8 @@
 
       const q = (document.getElementById('var-search')?.value || '').toLowerCase().trim();
       const filteredRows = rows.filter(x => {
-        if (state.varFilterStatus === 'Desfavorável' && x.voe <= 0.005) return false;
-        if (state.varFilterStatus === 'Favorável' && x.voe >= -0.005) return false;
+        if (state.varFilterStatus === 'VOF Desfavorável' && x.vof <= 0.005) return false;
+        if (state.varFilterStatus === 'VOF Favorável' && x.vof >= -0.005) return false;
         if (q && !x.ed.cardapio.toLowerCase().includes(q) && !fmtDateBR(x.ed.data).includes(q)) return false;
         return true;
       });
@@ -8954,10 +9559,10 @@
       const tbody = document.getElementById('var-table-body');
       tbody.innerHTML = filteredRows.length ? filteredRows.map(x => {
         const isSel = x.ed.id === state.varSelectedEditionId;
-        const mV = getVarianceSignMeta(x.vv);
+        const mV = getVolumeMeta(x.deltaQ);
         const mF = getVarianceSignMeta(x.vof);
         const mS = getVarianceSignMeta(x.vForn);
-        const mG = getVarianceSignMeta(x.vGestaoTotal);
+        const mG = getVarianceSignMeta(x.vGestaoOp);
         const mT = getVarianceSignMeta(x.voe);
 
         const qoCell = gestao
@@ -8966,13 +9571,13 @@
 
         const ppCell = (gestao && mode === 'unit' && stdSource === 'edition')
           ? `<input type="number" min="0.5" step="0.05" value="${x.ppEd.toFixed(2)}" onclick="event.stopPropagation()" onchange="updateEditionVarianceField(${x.ed.id}, 'custo_padrao_unit', this.value)" title="Custo-Padrão Unitário (R$)" class="w-16 px-1.5 py-0.5 text-right text-xs font-bold bg-stone-50 border border-stone-300 rounded-lg" />`
-          : `<span class="text-stone-500">${fmtBRL(x.pp)}</span>`;
+          : `<span class="text-stone-500">${mode === 'mixed' ? fmtBRL(x.of / x.qr) : fmtBRL(x.pp)}</span>`;
 
-        const supCell = gestao
+        const supCell = (gestao && !isOlsMirror)
           ? `<div class="flex flex-col items-end gap-0.5">
                <span class="font-bold ${mS.text}">${fmtSignedBRL(x.vForn)}</span>
                <div class="inline-flex items-center gap-1" onclick="event.stopPropagation()">
-                 <input type="number" step="0.5" min="-50" max="100" value="${x.hasCustomSup ? x.supplierPct : ''}" placeholder="${fmtNum(globalSupplierPct, 1)}" onchange="updateEditionVarianceField(${x.ed.id}, 'var_fornecedor_pct', this.value)" title="Pressão de Fornecedores (%) específica desta edição (vazio = padrão global)" class="w-14 px-1 py-0.5 text-right text-[10px] font-bold bg-stone-50 border border-stone-300 rounded" />
+                 <input type="number" step="0.5" min="-50" max="100" value="${x.hasCustomSup ? x.supplierPct : ''}" placeholder="${fmtNum(globalSupplierPct, 1)}" onchange="updateEditionVarianceField(${x.ed.id}, 'var_fornecedor_pct', this.value)" title="Simulação de Mercado (%) específica desta edição (vazio = padrão global)" class="w-14 px-1 py-0.5 text-right text-[10px] font-bold bg-stone-50 border border-stone-300 rounded" />
                  <span class="text-[10px] text-stone-400">%</span>
                </div>
              </div>`
@@ -8981,7 +9586,11 @@
         return `
           <tr onclick="selectVarianceEdition(${x.ed.id})" class="cursor-pointer transition-colors ${isSel ? 'bg-orange-50/60' : 'hover:bg-orange-50/30'}">
             <td class="py-2.5 px-3">
-              <div class="font-bold text-stone-900">#${x.edNum} · ${fmtDateBR(x.ed.data)}</div>
+              <div class="font-bold text-stone-900 flex items-center gap-1.5">
+                <span>#${x.edNum} · ${fmtDateBR(x.ed.data)}</span>
+                ${x.isCircular ? '<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-extrabold" title="Possível padrão circular ex-post">CIRC</span>' : ''}
+                ${x.skuRows.length ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-[#2F6F4E] text-[9px] font-extrabold">N3:${x.skuRows.length}</span>` : ''}
+              </div>
               <div class="text-[11px] text-stone-500 truncate max-w-[200px]" title="${escHTML(x.ed.cardapio)}">${escHTML(x.ed.cardapio)}</div>
             </td>
             <td class="py-2.5 px-2.5 text-center whitespace-nowrap">
@@ -8994,7 +9603,10 @@
             </td>
             <td class="py-2.5 px-2.5 text-right font-semibold text-stone-700 whitespace-nowrap">${fmtBRL(x.oe)}</td>
             <td class="py-2.5 px-2.5 text-right font-semibold text-stone-700 whitespace-nowrap">${fmtBRL(x.of)}</td>
-            <td class="py-2.5 px-2.5 text-right font-bold text-stone-900 whitespace-nowrap">${fmtBRL(x.r)}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold text-stone-900 whitespace-nowrap">
+              ${fmtBRL(x.r)}
+              ${x.hasAccrual && regime === 'competencia' ? '<div class="text-[9px] text-amber-700 font-bold">CMV ajust.</div>' : ''}
+            </td>
             <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
               <div class="font-bold ${mV.text}">${fmtSignedBRL(x.vv)}</div>
               <div class="text-[10px] font-bold ${mV.text}">${mV.code} (${x.deltaQ >= 0 ? '+' : ''}${x.deltaQ})</div>
@@ -9005,7 +9617,7 @@
             </td>
             <td class="py-2.5 px-2.5 text-right whitespace-nowrap">${supCell}</td>
             <td class="py-2.5 px-2.5 text-right whitespace-nowrap">
-              <div class="font-extrabold ${mG.text}">${fmtSignedBRL(x.vGestaoTotal)}</div>
+              <div class="font-extrabold ${mG.text}">${fmtSignedBRL(x.vGestaoOp)}</div>
               <div class="text-[10px] font-bold ${mG.text}">${mG.code}</div>
             </td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap">
@@ -9015,26 +9627,22 @@
         `;
       }).join('') : `<tr><td colspan="11" class="py-8 text-center text-stone-400 text-xs">Nenhuma edição corresponde aos filtros selecionados.</td></tr>`;
 
-      // Rodapé com SOMA GLOBAL exata das linhas exibidas
       const fTot = filteredRows.reduce((a, x) => {
         a.qr += x.qr; a.qo += x.qo; a.oe += x.oe; a.of += x.of; a.r += x.r;
-        a.vv += x.vv; a.vof += x.vof; a.vForn += x.vForn; a.vGestaoTotal += x.vGestaoTotal; a.voe += x.voe;
+        a.vv += x.vv; a.vof += x.vof; a.vForn += x.vForn; a.vGestaoOp += x.vGestaoOp; a.voe += x.voe;
         return a;
-      }, { qr: 0, qo: 0, oe: 0, of: 0, r: 0, vv: 0, vof: 0, vForn: 0, vGestaoTotal: 0, voe: 0 });
-      const ftVv = getVarianceSignMeta(fTot.vv);
+      }, { qr: 0, qo: 0, oe: 0, of: 0, r: 0, vv: 0, vof: 0, vForn: 0, vGestaoOp: 0, voe: 0 });
+      const ftVol = getVolumeMeta(fTot.qr - fTot.qo);
       const ftVof = getVarianceSignMeta(fTot.vof);
       const ftForn = getVarianceSignMeta(fTot.vForn);
-      const ftGest = getVarianceSignMeta(fTot.vGestaoTotal);
+      const ftGest = getVarianceSignMeta(fTot.vGestaoOp);
       const ftVoe = getVarianceSignMeta(fTot.voe);
-
-      const thGest = document.getElementById('var-th-gestao-label');
-      if (thGest) thGest.textContent = includeVolInMgmt ? 'Resp. Gestão (Total)' : 'Resp. Gestão (Op.)';
 
       document.getElementById('var-table-foot').innerHTML = filteredRows.length ? `
         <tr>
           <td class="py-3 px-3 text-stone-900">
             <div>TOTAL GLOBAL (${filteredRows.length} ${filteredRows.length === 1 ? 'edição' : 'edições'})</div>
-            <div class="text-[10px] font-semibold text-stone-500">${includeVolInMgmt ? 'Soma exata (2 esferas): Forn. + Gestão Total = VOE' : 'Soma exata (3 esferas): VV + Forn. + Gestão Op. = VOE'}</div>
+            <div class="text-[10px] font-semibold text-stone-500">Fechamento exato: VV + Sim. Merc. + VOF Op. = VOE</div>
           </td>
           <td class="py-3 px-2.5 text-center whitespace-nowrap">
             <div>${fTot.qr}</div>
@@ -9047,10 +9655,10 @@
           <td class="py-3 px-2.5 text-right whitespace-nowrap">${fmtBRL(fTot.oe)}</td>
           <td class="py-3 px-2.5 text-right whitespace-nowrap">${fmtBRL(fTot.of)}</td>
           <td class="py-3 px-2.5 text-right whitespace-nowrap">${fmtBRL(fTot.r)}</td>
-          <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftVv.text}">${fmtSignedBRL(fTot.vv)} (${ftVv.code})</td>
+          <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftVol.text}">${fmtSignedBRL(fTot.vv)} (${ftVol.code})</td>
           <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftVof.text}">${fmtSignedBRL(fTot.vof)} (${ftVof.code})</td>
           <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftForn.text}">${fmtSignedBRL(fTot.vForn)} (${ftForn.code})</td>
-          <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftGest.text}">${fmtSignedBRL(fTot.vGestaoTotal)} (${ftGest.code})</td>
+          <td class="py-3 px-2.5 text-right whitespace-nowrap ${ftGest.text}">${fmtSignedBRL(fTot.vGestaoOp)} (${ftGest.code})</td>
           <td class="py-3 px-3 text-right whitespace-nowrap">
             <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-extrabold border ${ftVoe.badge}">${fmtSignedBRL(fTot.voe)} ${ftVoe.code}</span>
           </td>
