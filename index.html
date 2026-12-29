@@ -304,6 +304,164 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
     }
 
+    /* =========================================================================
+       ANIMAÇÃO DE ABERTURA (CONVITE VETORIAL DO BOI EM HTML + CSS)
+       ========================================================================= */
+    #bull-intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 50% 42%, #26211D 0%, #141210 64%, #090807 100%);
+      color: #FAF8F5;
+      cursor: pointer;
+      overflow: hidden;
+      transition: opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1), transform 0.52s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.52s ease;
+    }
+    #bull-intro-splash.is-leaving {
+      opacity: 0;
+      transform: scale(1.035);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .bull-splash-aura {
+      position: absolute;
+      width: min(560px, 88vw);
+      height: min(380px, 60vw);
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251, 217, 8, 0.16) 0%, rgba(200, 90, 50, 0.08) 45%, transparent 72%);
+      filter: blur(26px);
+      opacity: 0;
+      pointer-events: none;
+      animation: bullAuraIn 1.4s ease-out 0.35s forwards;
+    }
+    @keyframes bullAuraIn {
+      0% { opacity: 0; transform: scale(0.72); }
+      65% { opacity: 1; transform: scale(1.05); }
+      100% { opacity: 0.85; transform: scale(1); }
+    }
+    .bull-svg-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(440px, 84vw);
+      max-height: 44vh;
+      filter: drop-shadow(0 0 18px rgba(251, 217, 8, 0.16));
+      animation: bullWrapFloat 1.9s var(--ease-smooth) forwards;
+    }
+    @keyframes bullWrapFloat {
+      0% { transform: scale(0.95) translateY(8px); }
+      60% { transform: scale(1.01) translateY(0); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    .bull-stroke-main {
+      fill: none;
+      stroke: #FBD908;
+      stroke-width: 16;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: bullDrawStroke 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .bull-stroke-beam {
+      fill: none;
+      stroke: #FBD908;
+      stroke-width: 15;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: bullDrawStroke 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0.28s) forwards;
+    }
+    .bull-stroke-grid {
+      fill: none;
+      stroke: #FBD908;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      opacity: 0.92;
+      animation: bullDrawStroke 0.58s ease-out var(--d, 0.52s) forwards;
+    }
+    .bull-poly-fill {
+      fill: #C2B97F;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: bullFillIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.78s) forwards;
+    }
+    .bull-tail-tuft {
+      fill: #FBD908;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: right top;
+      animation: bullFillIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.72s forwards;
+    }
+    @keyframes bullDrawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes bullFillIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .bull-invite-text {
+      position: relative;
+      z-index: 2;
+      margin-top: 1.25rem;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: bullTextUp 0.55s var(--ease-smooth) 0.65s forwards;
+    }
+    @keyframes bullTextUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bull-progress-track {
+      width: 168px;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin: 0.95rem auto 0;
+    }
+    .bull-progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #C85A32 0%, #FBD908 100%);
+      transform-origin: left center;
+      transform: scaleX(0);
+      animation: bullProgressBar 2.15s cubic-bezier(0.25, 0.8, 0.25, 1) 0.15s forwards;
+    }
+    @keyframes bullProgressBar {
+      to { transform: scaleX(1); }
+    }
+    .bull-skip-hint {
+      position: absolute;
+      bottom: 1.5rem;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(250, 248, 245, 0.56);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      opacity: 0;
+      animation: bullTextUp 0.45s ease-out 0.85s forwards;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .bull-skip-hint:hover {
+      color: #FBD908;
+      background: rgba(251, 217, 8, 0.12);
+      border-color: rgba(251, 217, 8, 0.35);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -373,7 +531,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      #institutional-top-bar, header, main, footer, #toast-container, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
+      #bull-intro-splash, #institutional-top-bar, header, main, footer, #toast-container, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
         display: none !important;
       }
       #print-report-root {
@@ -403,6 +561,91 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-stone-900">
 
+  <!-- ANIMAÇÃO DE CONVITE INICIAL: BOI VETORIAL (HTML + CSS) -->
+  <div id="bull-intro-splash" onclick="dismissBullSplash()" role="dialog" aria-label="Boas-vindas à Cozinha Solidária AMORCRUSP">
+    <div class="bull-splash-aura" aria-hidden="true"></div>
+
+    <div class="bull-svg-wrap" aria-hidden="true">
+      <svg id="bull-intro-svg" viewBox="0 0 1024 724" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+        <!-- 1. Preenchimentos geométricos (3 polígonos caqui/dourado nos quartos traseiros) -->
+        <g>
+          <polygon class="bull-poly-fill" style="--d:0.74s" points="285,244 364,213 476,255 410,319" />
+          <polygon class="bull-poly-fill" style="--d:0.84s" points="246,268 373,355 250,491 210,331" />
+          <polygon class="bull-poly-fill" style="--d:0.94s" points="366,429 399,442 370,526 368,561 317,483" />
+        </g>
+
+        <!-- 2. Grade vetorial fina (linhas arquitetônicas internas) -->
+        <g>
+          <!-- Leque sob a haste do cupim -->
+          <path class="bull-stroke-grid" style="--d:0.46s" pathLength="100" d="M530 215 L498 229 M534 218 L522 238 M539 218 L543 246" />
+          <!-- Grade do dorso/ventre central -->
+          <path class="bull-stroke-grid" style="--d:0.48s" pathLength="100" d="M494 284 L550 285 M472 305 L550 303 M447 333 L549 334 M423 358 L548 368 M400 381 L548 393 M382 401 L548 416 M460 434 L548 442" />
+          <path class="bull-stroke-grid" style="--d:0.54s" pathLength="100" d="M518 259 L507 451 M487 290 L473 438 M453 324 L438 424 M418 363 L414 415" />
+          <!-- Grade da perna dianteira esquerda -->
+          <path class="bull-stroke-grid" style="--d:0.56s" pathLength="100" d="M571 304 L612 290 M570 343 L640 318 M569 390 L637 368 M568 426 L634 407 M568 460 L631 445 M567 498 L628 492 M567 526 L624 517 M567 562 L616 561 M567 587 L609 581" />
+          <path class="bull-stroke-grid" style="--d:0.62s" pathLength="100" d="M609 291 L583 622" />
+          <!-- Grade do pescoço e peito -->
+          <path class="bull-stroke-grid" style="--d:0.58s" pathLength="100" d="M663 265 L758 269 M662 301 L751 301 M661 332 L746 332 M660 364 L750 369 M659 395 L736 392 M658 425 L712 425" />
+          <path class="bull-stroke-grid" style="--d:0.64s" pathLength="100" d="M719 154 L703 436" />
+          <!-- Grade da cabeça -->
+          <path class="bull-stroke-grid" style="--d:0.60s" pathLength="100" d="M766 272 L820 276 M763 305 L943 316 M763 331 L940 344 M801 370 L908 377 M833 393 L903 396 M838 427 L901 429" />
+          <path class="bull-stroke-grid" style="--d:0.66s" pathLength="100" d="M825 228 L809 376 M906 339 L896 446" />
+          <!-- Grade da perna dianteira direita -->
+          <path class="bull-stroke-grid" style="--d:0.66s" pathLength="100" d="M679 496 L712 495 M653 530 L728 530 M681 567 L746 569 M704 597 L759 596" />
+          <path class="bull-stroke-grid" style="--d:0.70s" pathLength="100" d="M677 498 L673 558 M701 473 L696 588 M723 520 L719 610 M748 575 L749 609" />
+        </g>
+
+        <!-- 3. Tufo da cauda -->
+        <path class="bull-tail-tuft" d="M78 340 L44 374 Q22 394 12 411 Q12 420 24 416 Q56 398 76 376 L83 346 Z" />
+
+        <!-- 4. Traçado vetorial principal (silhueta e vigas estruturais amarelas) -->
+        <g>
+          <path class="bull-stroke-main" pathLength="100" d="M74 348 L85 229 L244 232 L366 187 L636 84 L824 213 L955 223 L941 421 L897 456 L821 431 L824 395 L760 368 L705 453 L776 619 L704 619 L640 537 L604 631 L558 633 L556 479 L425 431 L393 528 L419 629 L369 628 L291 488 L238 531 L226 644 L145 646 L150 520 L217 462 L186 326 L244 232" />
+          <!-- Chifres -->
+          <path class="bull-stroke-beam" style="--d:0.22s" pathLength="100" d="M824 213 L896 155" />
+          <path class="bull-stroke-beam" style="--d:0.28s" pathLength="100" d="M955 223 L1002 193" />
+          <!-- Contorno interno do pescoço/cabeça -->
+          <path class="bull-stroke-beam" style="--d:0.32s" pathLength="100" d="M824 213 L756 267 L750 362" />
+          <!-- Eixo vertical principal do cupim até a bifurcação dianteira -->
+          <path class="bull-stroke-beam" style="--d:0.24s" pathLength="100" d="M656 97 L642 537" />
+          <!-- Viga diagonal do dorso ao peito -->
+          <path class="bull-stroke-beam" style="--d:0.30s" pathLength="100" d="M366 187 L649 294" />
+          <!-- Haste interna do cupim -->
+          <path class="bull-stroke-beam" style="--d:0.36s" pathLength="100" d="M628 92 L534 214" />
+          <!-- Divisória vertical do ventre -->
+          <path class="bull-stroke-beam" style="--d:0.38s" pathLength="100" d="M558 260 L556 479" />
+          <!-- Diagonal longa da anca ao joelho traseiro -->
+          <path class="bull-stroke-beam" style="--d:0.34s" pathLength="100" d="M511 246 L291 488" />
+          <!-- Divisória entre os polígonos traseiros -->
+          <path class="bull-stroke-beam" style="--d:0.42s" pathLength="100" d="M244 232 L409 349" />
+          <!-- Ligação traseira inferior e peito/perna dianteira -->
+          <path class="bull-stroke-beam" style="--d:0.44s" pathLength="100" d="M367 408 L425 431 M705 453 L642 537" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="bull-invite-text">
+      <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300/90 mb-1.5">
+        <span>Gestão Bumba Meu Boi</span>
+        <span class="text-stone-600">•</span>
+        <span>CRUSP</span>
+      </div>
+      <div class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FAF8F5]">
+        Cozinha Solidária <span class="text-[#C85A32]">AMORCRUSP</span>
+      </div>
+      <p class="text-xs sm:text-sm text-stone-400 mt-1 font-medium">
+        Bem-vindo(a) ao painel comunitário de transparência e gestão
+      </p>
+      <div class="bull-progress-track" aria-hidden="true">
+        <div class="bull-progress-fill"></div>
+      </div>
+    </div>
+
+    <button type="button" onclick="dismissBullSplash(event)" class="bull-skip-hint">
+      Entrar agora →
+    </button>
+  </div>
+
   <!-- FAIXA INSTITUCIONAL HARMONIZADA (3 LOGOS NO TOPO) -->
   <div id="institutional-top-bar" class="bg-[#1C1917] text-stone-200 border-b-2 border-[#C85A32]">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -411,7 +654,7 @@
         <span class="h-5 w-px bg-white/20" aria-hidden="true"></span>
         <img id="top-logo-amorcrusp" alt="AMORCRUSP: Associação de Moradores do CRUSP" title="AMORCRUSP: Associação de Moradores do CRUSP" class="h-7 sm:h-8 w-auto object-contain shrink-0 transition-transform hover:scale-105" />
         <span class="h-5 w-px bg-white/20" aria-hidden="true"></span>
-        <img id="top-logo-pessoal" alt="Patente e Autoria do Sistema" title="Logo Pessoal · Patente & Autoria" class="h-7 sm:h-8 w-auto object-contain shrink-0 transition-transform hover:scale-105" />
+        <img id="top-logo-pessoal" onclick="replayBullSplash()" alt="Patente e Autoria do Sistema" title="Logo Pessoal · Clique para rever a abertura vetorial" class="h-7 sm:h-8 w-auto object-contain shrink-0 cursor-pointer transition-transform hover:scale-105" />
       </div>
       <div class="hidden md:flex items-center gap-2 text-[11px] font-medium text-stone-400 tracking-wide">
         <span class="text-amber-300/90 font-semibold">Gestão Bumba Meu Boi</span>
@@ -1647,6 +1890,43 @@
     applyBrandLogos();
 
     // =========================================================================
+    // 0B. CONTROLE DA ANIMAÇÃO DE CONVITE VETORIAL (AUTO-ENTRADA RÁPIDA)
+    // =========================================================================
+    let bullSplashTimer = null;
+
+    function startBullSplashTimer() {
+      clearTimeout(bullSplashTimer);
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      bullSplashTimer = setTimeout(dismissBullSplash, reduced ? 700 : 2350);
+    }
+
+    function dismissBullSplash(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      clearTimeout(bullSplashTimer);
+      const splash = document.getElementById('bull-intro-splash');
+      if (!splash || splash.classList.contains('is-leaving')) return;
+      splash.classList.add('is-leaving');
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        requestAnimationFrame(() => moveNavIndicator(false));
+      }, 540);
+    }
+
+    function replayBullSplash() {
+      const splash = document.getElementById('bull-intro-splash');
+      if (!splash) return;
+      splash.classList.remove('hidden', 'is-leaving');
+      // Reinicia animações CSS nativamente clonando o conteúdo interno
+      const content = splash.innerHTML;
+      splash.innerHTML = '';
+      void splash.offsetWidth;
+      splash.innerHTML = content;
+      startBullSplashTimer();
+    }
+
+    startBullSplashTimer();
+
+    // =========================================================================
     // 0. CREDENCIAIS SUPABASE (SUPORTA config.js E FALLBACK DIRETO DE PRODUÇÃO)
     // =========================================================================
     const PROD_SUPABASE_URL = 'https://eyxdlqepqiaagvrkahcj.supabase.co';
@@ -2293,9 +2573,11 @@
         setTimeout(() => wave.remove(), 600);
       }, { passive: true });
 
-      // Fechamento de dicionário, modais e overlays com tecla ESC
+      // Fechamento de abertura, dicionário, modais e overlays com tecla ESC
       document.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Escape') return;
+        const splashEl = document.getElementById('bull-intro-splash');
+        if (splashEl && !splashEl.classList.contains('is-leaving') && !splashEl.classList.contains('hidden')) { dismissBullSplash(); return; }
         const glossOv = document.getElementById('glossary-overlay');
         if (glossOv && !glossOv.classList.contains('hidden')) { closeGlossary(); return; }
         const pdfOv = document.getElementById('pdf-preview-overlay');

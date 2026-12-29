@@ -3,7 +3,7 @@
 > **Última atualização:** 28 de dezembro de 2026  
 > **Produção (GitHub Pages):** `https://cozinha-solidaria.github.io`  
 > **Repositório:** `cozinha-solidaria/cozinha-solidaria.github.io`  
-> **Arquitetura:** Single-File App (`index.html` autocontido com HTML + CSS/Tailwind + JS + Logos em Base64) conectado ao **Supabase** (PostgreSQL + Auth + Storage), com fallback automático para **Demo Local** (`localStorage`).
+> **Arquitetura:** Single-File App (`index.html` autocontido com HTML + CSS/Tailwind + JS + Logos em Base64 + SVG inline) conectado ao **Supabase** (PostgreSQL + Auth + Storage), com fallback automático para **Demo Local** (`localStorage`).
 
 ---
 
@@ -12,6 +12,7 @@
 O sistema centraliza a gestão operacional, financeira, estatística e de prestação de contas da **Cozinha Solidária da AMORCRUSP** (Associação de Moradores do CRUSP — USP Butantã).
 
 * **Identidade visual:** paleta *cream* (`#FAF8F5`), *terracotta* (`#C85A32`) e *olive* (`#2F6F4E`), tipografia *Plus Jakarta Sans* + *Inter*.
+* **Animação Vetorial de Abertura (`#bull-intro-splash`):** tela de convite rápida (~2,35s) em HTML + SVG inline (`#bull-intro-svg`) + CSS puro (`stroke-dashoffset` + `pathLength="100"`), desenhando o boi geométrico em amarelo (`#FBD908`) e polígonos cáqui-dourados (`#C2B97F`) enquanto o Supabase carrega em paralelo. Pode ser dispensada com clique, tecla `Esc` ou botão *"Entrar agora →"*, revista ao clicar na logo pessoal no topo (`#top-logo-pessoal`), respeita `prefers-reduced-motion` e é oculta no `@media print`.
 * **3 Logos Institucionais embutidas (`BRAND_LOGOS` em Base64):**
   1. **Gestão Bumba Meu Boi**
   2. **AMORCRUSP**
@@ -60,19 +61,14 @@ O sistema centraliza a gestão operacional, financeira, estatística e de presta
 
 ---
 
-## 4. Sistema de Dicionário Interativo (Glossário) — *Adicionado em 28/12/2026*
+## 4. Sistema de Dicionário Interativo (Glossário)
 
 Implementado integralmente no front-end (`index.html`), **sem necessidade de alteração no banco Supabase**:
 
 * **Botões `"i"` contextuais (46 pontos nas 8 abas):** ícone circular `.info-i-btn` (e variante `.info-i-btn--light` para fundos escuros/coloridos) ao lado de siglas e termos técnicos, contábeis, estatísticos e operacionais.
-* **Overlay com fundo embaçado + card temático colorido (`#glossary-overlay`):**
-  * **Verde Oliva (`social`):** Impacto Social & SROI.
-  * **Terracota (`custos`):** Contabilidade & Custos.
-  * **Azul-Petróleo (`estatistica`):** Estatística & Previsão.
-  * **Âmbar Escuro (`operacao`):** Operação, Compras & Governança.
-* **Estrutura de cada verbete (31 termos em `GLOSSARY_TERMS`):** nome por extenso, explicação em linguagem acessível, fórmula, exemplo prático com números reais da Cozinha Solidária, bloco de *Ponto de atenção* (quando aplicável, ex.: diferença entre SROI em caixa, Multiplicador e SROI Econômico) e chips clicáveis de termos relacionados.
-* **Índice Pesquisável:** botão **`Dicionário`** no cabeçalho principal e atalho *"Ver dicionário completo (31)"* dentro de cada card, com busca em tempo real e filtro por categoria.
-* **Acessibilidade e Impressão:** fechamento por `Esc`, clique no fundo ou botão *"Entendi"*; oculto automaticamente no `@media print`.
+* **Overlay com fundo embaçado + card temático colorido (`#glossary-overlay`):** Verde Oliva (`social`), Terracota (`custos`), Azul-Petróleo (`estatistica`) e Âmbar Escuro (`operacao`).
+* **Estrutura de cada verbete (31 termos em `GLOSSARY_TERMS`):** nome por extenso, explicação acessível, fórmula, exemplo prático com números da Cozinha Solidária, *Ponto de atenção* e chips de termos relacionados.
+* **Índice Pesquisável:** botão **`Dicionário`** no cabeçalho e atalho *"Ver dicionário completo (31)"* nos cards; oculto no `@media print`.
 
 ---
 
@@ -88,8 +84,32 @@ Implementado integralmente no front-end (`index.html`), **sem necessidade de alt
 
 ---
 
-## 6. Diretrizes para Próximas Evoluções
+## 6. Prompt Completo de Proteção (Copiar e Colar ao Pedir Alterações ao Gemini)
 
-* Manter a regra de **arquivo único (`index.html`)** para deploy direto no GitHub Pages sem etapa de build.
-* Preservar as credenciais e o comportamento híbrido (Supabase + Demo Local) e nunca expor `service_role` no front-end.
-* Ao adicionar novas siglas ou indicadores, registrar o verbete correspondente em `GLOSSARY_TERMS` e inserir o botão `infoBtn('chave')` no rótulo.
+> **Como usar:** ao iniciar uma nova conversa com o Gemini, anexe o `index.html` atual em produção, este `CONTEXTO.md` e copie o bloco abaixo substituindo apenas o trecho `[DESCREVA AQUI A SUA SOLICITAÇÃO]`.
+
+```text
+Estou anexando o index.html atual em produção e o CONTEXTO.md do Painel da Cozinha Solidária (AMORCRUSP).
+
+SOLICITAÇÃO:
+[DESCREVA AQUI A SUA SOLICITAÇÃO]
+
+REGRAS OBRIGATÓRIAS E INEGOCIÁVEIS (NÃO QUEBRAR NADA DO QUE JÁ EXISTE):
+1. ARQUIVO ÚNICO: Entregue o código completo em um único arquivo `index.html` autocontido (HTML + CSS/Tailwind + JS), pronto para deploy direto no GitHub Pages sem etapa de build, sem remover, resumir ou usar comentários do tipo "// resto do código aqui".
+2. PRESERVAÇÃO TOTAL DAS 8 ABAS: NÃO altere, NÃO remova e NÃO quebre nenhuma das 8 abas existentes nem seus funcionamentos internos:
+   - Aba 1: Controle Global (KPIs, formulário, prévia ao vivo, CSV, gráfico combinado, tabela, cupons e atalho PDF)
+   - Aba 2: Custos & SROI (regressão CT = CF + CVu·Q, filtro < 20 pessoas, gráficos, simulador de escala, parâmetros MOD/Refeição, SROI, Multiplicador e tabela editável de duração)
+   - Aba 3: Modelos Preditivos (Auto-Forecast Campeão MQO/SES/Holt, burn-in, janela temporal, dummy de quebra estrutural, diagnósticos econométricos com p-valores exatos t/F, AIC/BIC, simulador MQO e matriz 0/1)
+   - Aba 4: Ficha de Estoque (Dispensa/Geladeira, 78 itens iniciais, filtros, ordenação, alertas de validade e ajuste rápido +/-)
+   - Aba 5: Equipamentos & CAPEX (Score = Frequência × Impacto, botão +1 Gargalo, gráfico de bolhas, Top 3 e status)
+   - Aba 6: Auditoria (trilha somente leitura, filtros e modal de diff Antes × Depois)
+   - Aba 7: Receitas & Compras (BOM integrado à previsão campeã, Proporção Áurea, cruzamento com estoque ignorando alho triturado e cópia p/ WhatsApp)
+   - Aba 8: Operação & BPMN (Checklist 5 etapas/19 tarefas, cronômetro 180 min em localStorage, Contador de Expedição +1 Prato/+1 Veg, tela cheia, Horário de Pico 10 min e sincronização com Controle Global)
+3. INFRAESTRUTURA E SEGURANÇA: Preserve integralmente as credenciais de produção do Supabase (PROD_SUPABASE_URL e PROD_SUPABASE_ANON_KEY), o suporte a `config.js`, o modo híbrido (Nuvem Supabase + fallback Demo Local em localStorage), as flags `dbFlags` e a separação RBAC (Transparência Pública somente leitura vs. Área da Gestão autenticada). NUNCA exponha `service_role` no front-end.
+4. IDENTIDADE, ANIMAÇÃO, GLOSSÁRIO, PDF E BACKUP: Mantenha intactos:
+   - As 3 logos institucionais em Base64 (`BRAND_LOGOS`: Gestão Bumba Meu Boi, AMORCRUSP e Patente/Autoria) no topo e na pág. 05 do PDF;
+   - A animação vetorial de abertura do boi (`#bull-intro-splash` e `#bull-intro-svg`) com replay ao clicar na logo pessoal e oculta no `@media print`;
+   - O Dicionário Interativo (`GLOSSARY_TERMS` + botões `.info-i-btn`) — se adicionar qualquer nova sigla ou indicador, registre o verbete correspondente em `GLOSSARY_TERMS` e insira `infoBtn('chave')` no rótulo;
+   - O gerador de Relatório Executivo PDF de 5 páginas A4 com gráficos SVG vetoriais e o modal de Backup Completo (.JSON e 4 .CSVs).
+5. BANCO DE DADOS: Faça alterações exclusivamente no front-end sempre que possível. Se for estritamente necessário alterar o banco Supabase, entregue um script SQL incremental separado (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS` / `CREATE TABLE IF NOT EXISTS`) sem apagar ou sobrescrever dados existentes, e mantenha degradação graciosa via `dbFlags`.
+```
