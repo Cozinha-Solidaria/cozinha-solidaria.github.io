@@ -625,9 +625,33 @@
 
     /* Superfícies neutras (escopadas fora do PDF impresso/prévia A4) */
     html[data-theme="dark"] :is(header, main, footer, #modal-overlay, #exp-fullscreen-overlay, #glossary-overlay, #pdf-preview-overlay > div:first-child) .bg-white,
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) .bg-white\/90,
     html[data-theme="dark"] #modal-card,
     html[data-theme="dark"] #pdf-preview-overlay > div:first-child {
       background-color: #15130F !important;
+    }
+    html[data-theme="dark"] :is(main, #modal-overlay, #glossary-overlay) .hover\:bg-white:hover {
+      background-color: #201C15 !important;
+    }
+
+    /* Checklist BPMN (Aba 8): alto contraste no Modo Noite */
+    html[data-theme="dark"] #bpmn-lanes-container label {
+      background-color: #161410 !important;
+      border-color: #30281D !important;
+    }
+    html[data-theme="dark"] #bpmn-lanes-container label:hover {
+      background-color: #211C15 !important;
+      border-color: rgba(251, 217, 8, 0.42) !important;
+    }
+    html[data-theme="dark"] #bpmn-lanes-container label.border-emerald-200 {
+      background-color: rgba(52, 211, 153, 0.13) !important;
+      border-color: rgba(52, 211, 153, 0.36) !important;
+    }
+    html[data-theme="dark"] #bpmn-lanes-container label .text-stone-900 {
+      color: #FAF5E8 !important;
+    }
+    html[data-theme="dark"] #bpmn-lanes-container label .text-stone-500 {
+      color: #C7BEA9 !important;
     }
     html[data-theme="dark"] #exp-fullscreen-overlay,
     html[data-theme="dark"] #glossary-card.bg-\[\#FAF8F5\] {
@@ -830,9 +854,33 @@
     html[data-theme="dark"] :is(main) .bg-indigo-100 {
       background-color: rgba(192, 132, 252, 0.16) !important;
     }
+    html[data-theme="dark"] :is(main) .border-purple-200,
+    html[data-theme="dark"] :is(main) .border-purple-300,
+    html[data-theme="dark"] :is(main) .border-indigo-200 {
+      border-color: rgba(192, 132, 252, 0.34) !important;
+    }
     html[data-theme="dark"] :is(main) .text-purple-900,
     html[data-theme="dark"] :is(main) .text-indigo-900 {
       color: #D8B4FE !important;
+    }
+
+    /* Hovers escuros harmonizados (evitam flash claro em botões e chips no Modo Noite) */
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-orange-"]:hover,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-amber-"]:hover {
+      background-color: rgba(251, 217, 8, 0.22) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-emerald-"]:hover {
+      background-color: rgba(52, 211, 153, 0.22) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-sky-"]:hover,
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-blue-"]:hover {
+      background-color: rgba(56, 189, 248, 0.22) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) [class*="hover:bg-red-"]:hover {
+      background-color: rgba(248, 113, 113, 0.24) !important;
+    }
+    html[data-theme="dark"] :is(header, main, #modal-overlay, #exp-fullscreen-overlay) .hover\:bg-stone-300:hover {
+      background-color: #3E3528 !important;
     }
     html[data-theme="dark"] :is(main) .bg-lime-100 {
       background-color: rgba(163, 230, 53, 0.16) !important;
