@@ -1036,45 +1036,58 @@
     }
 
     /* =========================================================================
-       ASSISTENTE DE COMANDO DE VOZ (WEB SPEECH API · CANTO INFERIOR ESQUERDO)
+       MUMU — ASSISTENTE DE VOZ IMERSIVO (TELA CHEIA BORRADA + ONDAS DE VOZ)
        ========================================================================= */
     #voice-assistant-dock {
       position: fixed;
-      bottom: 1.25rem;
-      left: 1.25rem;
+      bottom: 1.35rem;
+      left: 1.35rem;
       z-index: 60;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       gap: 0.75rem;
       pointer-events: none;
+      transition: opacity 0.36s var(--ease-smooth), transform 0.36s var(--ease-spring), visibility 0.36s ease;
     }
     #voice-assistant-dock > * {
       pointer-events: auto;
     }
+    /* Quando o usuário dispensa o Mumu ("vai embora"), ele some da tela até ser chamado de novo */
+    #voice-assistant-dock.is-vanished {
+      opacity: 0 !important;
+      transform: translateY(28px) scale(0.72) !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
     @keyframes voiceFloat {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-4px); }
     }
     @keyframes voiceAmbientRing {
-      0% { transform: scale(0.95); opacity: 0.55; }
+      0% { transform: scale(0.95); opacity: 0.58; }
       70% { transform: scale(1.42); opacity: 0; }
       100% { transform: scale(1.42); opacity: 0; }
     }
     @keyframes voicePulseWave {
-      0% { transform: scale(1); opacity: 0.72; }
+      0% { transform: scale(1); opacity: 0.74; }
       100% { transform: scale(1.95); opacity: 0; }
     }
     @keyframes voiceEqDance {
-      0%, 100% { transform: scaleY(0.35); }
+      0%, 100% { transform: scaleY(0.32); }
       50% { transform: scaleY(1); }
     }
     @keyframes voiceShimmerSweep {
       0% { transform: translateX(-140%) skewX(-22deg); }
       35%, 100% { transform: translateX(240%) skewX(-22deg); }
     }
-    @keyframes voicePanelIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+    @keyframes mumuStageIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes mumuCardIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.92); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes voiceFieldFlashAnim {
@@ -1096,11 +1109,12 @@
       100% { box-shadow: 0 0 0 0 rgba(251, 217, 8, 0); }
     }
 
+    /* Botão Flutuante MAIOR e fácil de tocar na tela */
     .voice-fab-row {
       position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.7rem;
       animation: voiceFloat 3.6s ease-in-out infinite;
     }
     .voice-fab-row:hover,
@@ -1109,23 +1123,26 @@
     }
     .voice-fab-btn {
       position: relative;
-      width: 56px;
-      height: 56px;
+      min-width: 72px;
+      height: 72px;
+      padding: 0 22px 0 18px;
       border-radius: 9999px;
       background: linear-gradient(135deg, #C85A32 0%, #9E3E1C 100%);
       color: #FFFFFF;
-      border: 2px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 12px 26px -6px rgba(200, 90, 50, 0.52), 0 4px 10px rgba(28, 25, 23, 0.16);
+      border: 2.5px solid rgba(255, 255, 255, 0.80);
+      box-shadow: 0 14px 32px -6px rgba(200, 90, 50, 0.56), 0 6px 14px rgba(28, 25, 23, 0.20);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 0.6rem;
       cursor: pointer;
       overflow: visible !important;
+      touch-action: manipulation;
       transition: transform 0.28s var(--ease-spring), box-shadow 0.28s ease, background 0.28s ease;
     }
     .voice-fab-btn:hover {
-      transform: scale(1.1) translateY(-2px);
-      box-shadow: 0 16px 32px -6px rgba(200, 90, 50, 0.62), 0 6px 14px rgba(28, 25, 23, 0.20);
+      transform: scale(1.06) translateY(-2px);
+      box-shadow: 0 18px 36px -6px rgba(200, 90, 50, 0.66), 0 8px 18px rgba(28, 25, 23, 0.24);
     }
     .voice-fab-btn .voice-shimmer-clip {
       position: absolute;
@@ -1145,15 +1162,15 @@
     }
     .voice-ambient-ring {
       position: absolute;
-      inset: -4px;
+      inset: -5px;
       border-radius: 9999px;
-      border: 2px solid rgba(200, 90, 50, 0.45);
+      border: 2px solid rgba(200, 90, 50, 0.48);
       pointer-events: none;
       animation: voiceAmbientRing 2.8s ease-out infinite;
     }
     .voice-radar-wave {
       position: absolute;
-      inset: -2px;
+      inset: -3px;
       border-radius: 9999px;
       border: 2.5px solid #EF4444;
       opacity: 0;
@@ -1161,8 +1178,7 @@
     }
     .voice-fab-btn.is-listening {
       background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
-      box-shadow: 0 14px 32px -4px rgba(220, 38, 38, 0.58);
-      transform: scale(1.06);
+      box-shadow: 0 14px 34px -4px rgba(220, 38, 38, 0.60);
     }
     .voice-fab-btn.is-listening .voice-ambient-ring {
       display: none;
@@ -1173,152 +1189,165 @@
     .voice-fab-btn.is-listening .voice-radar-wave--2 {
       animation-delay: 0.72s;
     }
-    .voice-fab-btn.is-handsfree:not(.is-listening) {
+    .voice-fab-btn.is-standby:not(.is-listening) {
       background: linear-gradient(135deg, #2F6F4E 0%, #1F5137 100%);
-      box-shadow: 0 12px 26px -6px rgba(47, 111, 78, 0.52);
+      box-shadow: 0 14px 30px -6px rgba(47, 111, 78, 0.56);
     }
 
-    /* Mini equalizador sobre o botão (ganha vida no hover e ao ouvir) */
+    /* Mini equalizador sobre o botão */
     .voice-eq-bars {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      height: 14px;
-      margin-left: 2px;
+      gap: 2.5px;
+      height: 18px;
     }
     .voice-eq-bar {
-      width: 2.5px;
+      width: 3px;
       height: 100%;
       border-radius: 9999px;
       background: currentColor;
       transform: scaleY(0.38);
-      opacity: 0.85;
+      opacity: 0.88;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
     .voice-fab-btn:hover .voice-eq-bar,
-    .voice-fab-btn.is-listening .voice-eq-bar {
+    .voice-fab-btn.is-listening .voice-eq-bar,
+    .voice-fab-btn.is-standby .voice-eq-bar {
       opacity: 1;
       animation: voiceEqDance 0.65s ease-in-out infinite;
     }
     .voice-fab-btn:hover .voice-eq-bar:nth-child(2),
-    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(2) {
+    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(2),
+    .voice-fab-btn.is-standby .voice-eq-bar:nth-child(2) {
       animation-delay: 0.16s;
     }
     .voice-fab-btn:hover .voice-eq-bar:nth-child(3),
-    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(3) {
+    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(3),
+    .voice-fab-btn.is-standby .voice-eq-bar:nth-child(3) {
       animation-delay: 0.32s;
     }
     .voice-fab-btn.is-listening .voice-eq-bar {
-      animation-duration: 0.42s;
+      animation-duration: 0.40s;
     }
 
-    /* Etiqueta deslizante no hover */
-    .voice-hover-label {
+    /* Overlay em TELA CHEIA com fundo borrado e painel do Mumu centralizado */
+    #voice-fullscreen-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: rgba(18, 15, 12, 0.56);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+      animation: mumuStageIn 0.26s ease-out forwards;
+    }
+    #voice-fullscreen-stage.hidden {
+      display: none !important;
+    }
+    #voice-panel {
+      width: min(560px, calc(100vw - 1.75rem));
+      max-height: calc(100vh - 2.25rem);
+      border-radius: 1.75rem;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(214, 211, 209, 0.95);
+      box-shadow: 0 32px 70px -16px rgba(18, 15, 12, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      animation: mumuCardIn 0.34s var(--ease-spring) forwards;
+    }
+
+    /* Palco das ondas da voz ao vivo */
+    .mumu-wave-stage {
+      position: relative;
+      height: 112px;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1E1915 0%, #2C211B 55%, #17271F 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.45);
+    }
+    #mumu-wave-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .mumu-wave-pill {
+      position: absolute;
+      top: 10px;
+      left: 12px;
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.45rem 0.85rem;
+      gap: 6px;
+      padding: 4px 10px;
       border-radius: 9999px;
-      background: rgba(28, 25, 23, 0.92);
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(6px);
       color: #FAF8F5;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      box-shadow: 0 10px 24px rgba(28, 25, 23, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      opacity: 0;
-      transform: translateX(-10px) scale(0.96);
-      pointer-events: none;
-      transition: opacity 0.24s var(--ease-smooth), transform 0.28s var(--ease-spring);
-    }
-    .voice-fab-row:hover .voice-hover-label,
-    .voice-fab-row:focus-within .voice-hover-label,
-    .voice-fab-row.is-listening .voice-hover-label {
-      opacity: 1;
-      transform: translateX(0) scale(1);
-    }
-
-    /* Botão discreto de abrir painel/ajuda acoplado no canto superior direito do FAB */
-    .voice-help-badge {
-      position: absolute;
-      top: -4px;
-      right: -4px;
-      width: 22px;
-      height: 22px;
-      border-radius: 9999px;
-      background: #1C1917;
-      color: #FBD908;
-      border: 1.5px solid #FFFFFF;
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .mumu-mic-hero-btn {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 54px;
+      height: 54px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #C85A32 0%, #A64422 100%);
+      color: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-      transition: transform 0.22s var(--ease-spring), background-color 0.2s ease;
-      z-index: 3;
+      touch-action: manipulation;
     }
-    .voice-help-badge:hover {
-      transform: scale(1.16);
-      background: #2F6F4E;
-      color: #FFFFFF;
-    }
-
-    /* Painel flutuante de transcrição e comandos */
-    #voice-panel {
-      width: min(368px, calc(100vw - 2.5rem));
-      border-radius: 1.25rem;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(214, 211, 209, 0.95);
-      box-shadow: 0 22px 46px -14px rgba(28, 25, 23, 0.28);
-      overflow: hidden;
-      animation: voicePanelIn 0.28s var(--ease-spring) forwards;
+    .mumu-mic-hero-btn.is-listening {
+      background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.28), 0 8px 24px rgba(220, 38, 38, 0.52);
     }
 
     /* Adaptação total ao Modo Noite (Preto Obsidiana + Amarelo Ouro #FBD908) */
     html[data-theme="dark"] .voice-fab-btn {
       background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%);
       color: #110F0B;
-      border-color: rgba(255, 255, 255, 0.28);
-      box-shadow: 0 12px 28px -6px rgba(251, 217, 8, 0.44), 0 4px 12px rgba(0, 0, 0, 0.55);
+      border-color: rgba(255, 255, 255, 0.30);
+      box-shadow: 0 14px 32px -6px rgba(251, 217, 8, 0.46), 0 6px 14px rgba(0, 0, 0, 0.60);
     }
     html[data-theme="dark"] .voice-fab-btn:hover {
-      box-shadow: 0 16px 34px -6px rgba(251, 217, 8, 0.60), 0 6px 16px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 36px -6px rgba(251, 217, 8, 0.64), 0 8px 18px rgba(0, 0, 0, 0.70);
     }
     html[data-theme="dark"] .voice-ambient-ring {
-      border-color: rgba(251, 217, 8, 0.48);
+      border-color: rgba(251, 217, 8, 0.50);
     }
     html[data-theme="dark"] .voice-fab-btn.is-listening {
       background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
       color: #FFFFFF;
-      box-shadow: 0 14px 34px -4px rgba(239, 68, 68, 0.60);
+      box-shadow: 0 14px 34px -4px rgba(239, 68, 68, 0.62);
     }
-    html[data-theme="dark"] .voice-fab-btn.is-handsfree:not(.is-listening) {
+    html[data-theme="dark"] .voice-fab-btn.is-standby:not(.is-listening) {
       background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
       color: #0B0A08;
     }
-    html[data-theme="dark"] .voice-hover-label {
-      background: rgba(16, 14, 11, 0.96);
-      color: #FBD908;
-      border-color: rgba(251, 217, 8, 0.36);
-    }
-    html[data-theme="dark"] .voice-help-badge {
-      background: #14120E;
-      color: #FBD908;
-      border-color: rgba(251, 217, 8, 0.65);
+    html[data-theme="dark"] #voice-fullscreen-stage {
+      background: rgba(5, 5, 4, 0.72);
     }
     html[data-theme="dark"] #voice-panel {
-      background: rgba(20, 18, 14, 0.96);
-      border-color: rgba(251, 217, 8, 0.30);
-      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.78);
+      background: rgba(19, 17, 13, 0.97);
+      border-color: rgba(251, 217, 8, 0.34);
+      box-shadow: 0 34px 74px -14px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(251, 217, 8, 0.14) inset;
       color: #FAF5E8;
     }
     html[data-theme="dark"] #voice-panel .voice-panel-sub {
-      background-color: #1C1813 !important;
+      background-color: #1B1712 !important;
       border-color: #2E271E !important;
     }
     html[data-theme="dark"] #voice-panel .voice-chip {
@@ -1332,12 +1361,21 @@
       color: #FBD908 !important;
     }
     html[data-theme="dark"] #voice-panel .text-stone-900 { color: #FAF5E8 !important; }
+    html[data-theme="dark"] #voice-panel .text-stone-800 { color: #EDE6D6 !important; }
     html[data-theme="dark"] #voice-panel .text-stone-700 { color: #D8CFC0 !important; }
     html[data-theme="dark"] #voice-panel .text-stone-500 { color: #9D9380 !important; }
     html[data-theme="dark"] #voice-panel input {
       background-color: #1E1A14 !important;
       border-color: #3D3324 !important;
       color: #FAF5E8 !important;
+    }
+    html[data-theme="dark"] .mumu-wave-stage {
+      background: linear-gradient(135deg, #090806 0%, #1B1609 55%, #0A1D14 100%);
+      border-color: rgba(251, 217, 8, 0.30);
+    }
+    html[data-theme="dark"] .mumu-mic-hero-btn:not(.is-listening) {
+      background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%);
+      color: #110F0B;
     }
 
     @media print {
@@ -1350,7 +1388,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      #bull-intro-splash, #institutional-top-bar, header, main, footer, #toast-container, #voice-assistant-dock, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
+      #bull-intro-splash, #institutional-top-bar, header, main, footer, #toast-container, #voice-assistant-dock, #voice-fullscreen-stage, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
         display: none !important;
       }
       #print-report-root {
@@ -2884,119 +2922,143 @@
   <!-- TOASTS -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- ASSISTENTE DE COMANDO DE VOZ FLUTUANTE (CANTO INFERIOR ESQUERDO · WEB SPEECH API) -->
+  <!-- MUMU — ASSISTENTE DE VOZ FLUTUANTE (BOTÃO GRANDE DE TOQUE FÁCIL) -->
   <div id="voice-assistant-dock" aria-live="polite">
-    <!-- Painel de Transcrição, Controles e Guia Rápido -->
-    <div id="voice-panel" class="hidden">
-      <div class="px-4 py-3 border-b border-stone-200/80 voice-panel-sub bg-stone-50/90 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-stone-400 shrink-0"></span>
+    <div id="voice-fab-row" class="voice-fab-row">
+      <button type="button" id="voice-fab-btn" onclick="openMumuAndListen()" aria-label="Chamar o Mumu (Alt+V)" title="Chamar o Mumu por toque ou diga 'Mumu' (Alt+V)" class="voice-fab-btn">
+        <span class="voice-ambient-ring" aria-hidden="true"></span>
+        <span class="voice-radar-wave" aria-hidden="true"></span>
+        <span class="voice-radar-wave voice-radar-wave--2" aria-hidden="true"></span>
+        <span class="voice-shimmer-clip" aria-hidden="true"><span class="voice-shimmer-bar"></span></span>
+        <span class="relative z-10 inline-flex items-center gap-2.5">
+          <i id="voice-fab-icon" data-lucide="mic" class="w-6 h-6 shrink-0"></i>
+          <span class="flex flex-col items-start leading-tight text-left">
+            <span class="text-sm font-extrabold tracking-tight">Mumu</span>
+            <span id="voice-fab-sub" class="text-[10px] font-semibold opacity-90">Toque ou chame</span>
+          </span>
+          <span class="voice-eq-bars" aria-hidden="true">
+            <span class="voice-eq-bar"></span>
+            <span class="voice-eq-bar"></span>
+            <span class="voice-eq-bar"></span>
+          </span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MUMU — OVERLAY CENTRALIZADO EM TELA CHEIA COM FUNDO BORRADO + ONDAS DE VOZ -->
+  <div id="voice-fullscreen-stage" class="hidden" onclick="if (event.target === this) dismissMumu(true)" role="dialog" aria-modal="true" aria-label="Assistente de Voz Mumu">
+    <div id="voice-panel">
+      <!-- Cabeçalho do Mumu -->
+      <div class="px-5 py-4 border-b border-stone-200/80 voice-panel-sub bg-stone-50/90 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#C85A32] to-[#9E3E1C] text-white flex items-center justify-center shadow-md shrink-0">
+            <i data-lucide="audio-waveform" class="w-5 h-5"></i>
+          </div>
           <div class="min-w-0">
-            <div class="text-xs font-extrabold text-stone-900 flex items-center gap-1 truncate">
-              <span>Assistente de Voz Inteligente</span>
-              <button type="button" class="info-i-btn" onclick="openGlossaryTerm('web_speech_api', event)" title="Como funciona o Comando de Voz gratuito?">i</button>
+            <div class="text-base font-extrabold text-stone-900 flex items-center gap-1.5">
+              <span>Mumu</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Assistente da Cozinha</span>
+              <button type="button" class="info-i-btn" onclick="openGlossaryTerm('web_speech_api', event)" title="Como funciona o Mumu?">i</button>
             </div>
-            <div id="voice-status-text" class="text-[11px] font-medium text-stone-500 truncate">Fale naturalmente em português</div>
+            <div id="voice-status-text" class="text-xs font-medium text-stone-500 truncate">Tô te ouvindo! Fale do seu jeito ou diga "Mumu, pode ir embora".</div>
           </div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar retorno falado" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-stone-900 transition-colors">
-            <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar voz do Mumu" class="p-2.5 rounded-xl text-stone-600 bg-white border border-stone-200 hover:bg-stone-100 transition-colors">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
           </button>
-          <button type="button" id="voice-handsfree-btn" onclick="toggleVoiceHandsFree()" title="Modo Mãos Livres (escuta contínua com 'Cozinha, ...' ou 'Boi, ...')" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors">
-            Mãos Livres
+          <button type="button" id="voice-handsfree-btn" onclick="toggleVoiceHandsFree()" title="Manter escuta 'Mumu' ativa em segundo plano após dispensar" class="px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors">
+            Escutar "Mumu"
           </button>
-          <button type="button" onclick="closeVoicePanel()" aria-label="Fechar painel de voz" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-200/70 hover:text-stone-800 transition-colors">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          <button type="button" onclick="dismissMumu(true)" aria-label="Dispensar o Mumu" title="Dispensar o Mumu (ou diga 'pode ir embora')" class="p-2.5 rounded-xl text-stone-500 bg-white border border-stone-200 hover:bg-red-50 hover:text-red-700 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <div class="p-3.5 space-y-3">
-        <!-- Caixa de Transcrição em Tempo Real -->
-        <div class="p-2.5 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 space-y-1">
-          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500">
-            <span>Transcrição ao vivo</span>
-            <span id="voice-api-badge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-[#2F6F4E]">pt-BR · Grátis</span>
+      <div class="p-5 space-y-4">
+        <!-- Palco Visual das Ondas da Voz -->
+        <div class="mumu-wave-stage">
+          <canvas id="mumu-wave-canvas"></canvas>
+          <div class="mumu-wave-pill">
+            <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="voice-api-badge">Ouvindo sua voz · pt-BR</span>
           </div>
-          <div id="voice-transcript-box" class="text-xs font-semibold text-stone-800 min-h-[20px] break-words">
-            <span class="text-stone-400 font-normal">Ex.: "Usar modelo campeão", "Ir para a última aba" ou "Desfazer 7 pratos"</span>
-          </div>
-          <div id="voice-feedback-box" class="hidden text-[11px] font-bold pt-1 border-t border-stone-200/60"></div>
+          <button type="button" id="mumu-hero-mic-btn" onclick="toggleMumuActiveMic()" title="Pausar ou retomar microfone" aria-label="Alternar microfone do Mumu" class="mumu-mic-hero-btn">
+            <i id="mumu-hero-mic-icon" data-lucide="mic" class="w-6 h-6"></i>
+          </button>
         </div>
 
-        <!-- Barra de Comando por Texto (útil para testar sem microfone ou em navegadores sem Web Speech) -->
-        <form onsubmit="submitVoiceManualCommand(event)" class="flex items-center gap-1.5">
-          <input type="text" id="voice-manual-input" placeholder="Ou digite uma frase natural para testar..." class="flex-1 px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
-          <button type="submit" class="px-2.5 py-1.5 text-[11px] font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Executar</button>
+        <!-- Caixa de Transcrição em Tempo Real + Resposta do Mumu -->
+        <div class="p-3.5 rounded-2xl voice-panel-sub bg-stone-50 border border-stone-200/80 space-y-1.5">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500">
+            <span>O que você falou</span>
+            <span class="text-[10px] font-semibold text-stone-400">Atalho: Alt+V</span>
+          </div>
+          <div id="voice-transcript-box" class="text-sm font-bold text-stone-900 min-h-[24px] break-words">
+            <span class="text-stone-400 font-normal">Pode falar à vontade — ex.: "bota no campeão", "solta o relógio", "tira 7 pratos" ou "pode ir embora"</span>
+          </div>
+          <div id="voice-feedback-box" class="hidden text-xs font-bold pt-2 border-t border-stone-200/70"></div>
+        </div>
+
+        <!-- Barra de Comando por Texto (para digitar se quiser) -->
+        <form onsubmit="submitVoiceManualCommand(event)" class="flex items-center gap-2">
+          <input type="text" id="voice-manual-input" placeholder="Ou escreva aqui como se estivesse falando com o Mumu..." class="flex-1 px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+          <button type="submit" class="px-4 py-2.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Enviar</button>
         </form>
 
-        <!-- Exemplos Clicáveis Rápidos -->
-        <div class="space-y-1.5">
+        <!-- Botões Rápidos Grandes (Toque Fácil) -->
+        <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Experimente falar ou clicar</span>
-            <button type="button" onclick="toggleVoiceCheatsheet()" id="voice-cheat-toggle" class="text-[11px] font-bold text-[#C85A32] hover:underline">Ver guia</button>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Toque ou fale com o Mumu</span>
+            <button type="button" onclick="toggleVoiceCheatsheet()" id="voice-cheat-toggle" class="text-xs font-bold text-[#C85A32] hover:underline">Ver tudo que o Mumu faz</button>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" onclick="runVoiceCommandText('Usar modelo campeão')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Usar modelo campeão"</button>
-            <button type="button" onclick="runVoiceCommandText('Mudar de modelo')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Mudar de modelo"</button>
-            <button type="button" onclick="runVoiceCommandText('Ir para a última aba')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Última aba"</button>
-            <button type="button" onclick="runVoiceCommandText('Ativar o cronômetro')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Ativar cronômetro"</button>
-            <button type="button" onclick="runVoiceCommandText('Desfazer 7 pratos')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Desfazer 7 pratos"</button>
-            <button type="button" onclick="runVoiceCommandText('Qual a previsão para a próxima semana?')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Qual a previsão?"</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="runVoiceCommandText('Bota no campeão')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Bota no campeão"</button>
+            <button type="button" onclick="runVoiceCommandText('Solta o relógio')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Solta o relógio"</button>
+            <button type="button" onclick="runVoiceCommandText('Vai pra última aba')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Última aba"</button>
+            <button type="button" onclick="runVoiceCommandText('Desfazer 7 pratos')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Desfazer 7 pratos"</button>
+            <button type="button" onclick="runVoiceCommandText('Qual a previsão pra semana que vem?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Qual a previsão?"</button>
+            <button type="button" onclick="runVoiceCommandText('Pode ir embora')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700">"Mumu, pode ir embora"</button>
           </div>
         </div>
 
         <!-- Guia Completo Colapsável -->
-        <div id="voice-cheatsheet" class="hidden max-h-56 overflow-y-auto p-2.5 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-[11px] text-stone-600 space-y-2">
+        <div id="voice-cheatsheet" class="hidden max-h-52 overflow-y-auto p-3 rounded-2xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2">
           <div>
-            <strong class="text-stone-900 block">Navegação Natural:</strong>
-            "Ir para a última aba" · "Primeira aba" · "Penúltima aba" · "Próxima aba" · "Aba anterior" · "Pular 2 abas" · "Voltar 3 abas" · "Aba 5" · "Quero ver o estoque"
+            <strong class="text-stone-900 block">Chamar e Dispensar o Mumu:</strong>
+            Diga <strong>"Mumu"</strong>, <strong>"Ei Mumu"</strong> ou <strong>"Mumu, solta o relógio"</strong> para acordar · Diga <strong>"Pode ir embora"</strong>, <strong>"Tchau Mumu"</strong> ou <strong>"Dorme"</strong> para ele sumir da tela até você chamar de novo.
+          </div>
+          <div>
+            <strong class="text-stone-900 block">Abas (Fala Livre):</strong>
+            "Vai pro final" · "Volta pro começo" · "Passa pro lado" · "Pula 2 abas" · "Cadê o estoque" · "Bora cozinhar" · "Mostra os desvios"
           </div>
           <div>
             <strong class="text-stone-900 block">Modelos Preditivos (Aba 3):</strong>
-            "Usar modelo campeão" · "Mudar de modelo" · "Modelo anterior" · "Mude o modelo para suavização exponencial simples" · "Coloca no Holt" · "Volta pro MQO" · "Otimizar alfa" · "Alfa 0,6" · "Descartar início 3" · "Janela últimas 8" · "Ativar prato especial" · "Abrir diagnósticos"
+            "Bota no campeão" · "Troca de modelo" · "Mude pra suavização exponencial simples" · "Testa o Holt" · "Volta pro MQO" · "Otimiza aí" · "Sobe o alfa" · "Tira as 2 primeiras" · "Mostra os p-valores"
           </div>
           <div>
             <strong class="text-stone-900 block">Operação, Cronômetro & Expedição (Aba 8):</strong>
-            "Ativar/ligar/pausar/zerar o cronômetro" · "Adicionar 15 minutos" · "Mais 5 pratos" · "Servi 2 vegetarianos" · "Desfazer 7 pratos" · "Tirar 2 vegetarianos" · "Marcar preparar o mise en place" · "Tela cheia" · "Fechar expedição"
+            "Solta o relógio" · "Dá um pause no cronômetro" · "Soma meia hora" · "Já fizemos o mise en place" · "Saiu 4 pratos" · "Mais 2 veg" · "Errei 7 pratos" / "Desfaz 7 pratos" · "Tela cheia"
           </div>
           <div>
-            <strong class="text-stone-900 block">Preencher Dados & Alterar Números:</strong>
-            "Em cardápio escreva: arroz, feijão e linguiça" · "Vieram 38 externos e 6 na equipe" · "O custo foi 260 reais" · "Simular 55 pessoas" · "Hora voluntária 20" · "Tirar 2 arroz do estoque" · "Mais 1 gargalo no esmeril" · "Regime de competência" · "Custeio variável"
-          </div>
-          <div>
-            <strong class="text-stone-900 block">Perguntas ao Vivo sobre os Dados:</strong>
-            "Qual a previsão?" · "Qual o custo médio por prato?" · "Qual o SROI?" · "Quantas edições temos?" · "Quanto tempo tá no cronômetro?" · "Quantos pratos já servimos?" · "Quanto tem de arroz no estoque?" · "Qual a prioridade do CAPEX?"
+            <strong class="text-stone-900 block">Lançar Dados, Estoque, CAPEX, Compras & Perguntas:</strong>
+            "Hoje vai ter feijoada" · "Gastamos 260 conto" · "Levou duas horas e meia" · "Gastamos 2 arroz" · "O que tá vencendo?" · "Faltou esmeril" · "Manda pro zap" · "Apaga a luz / Acende a luz" · "Quanto sai cada prato?"
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Botão Flutuante Animado no Canto da Tela -->
-    <div id="voice-fab-row" class="voice-fab-row">
-      <div class="relative inline-flex items-center">
-        <button type="button" id="voice-fab-btn" onclick="toggleVoiceListening()" aria-label="Ativar comando de voz (Alt+V)" title="Comando de Voz (Alt+V) · Clique e fale" class="voice-fab-btn">
-          <span class="voice-ambient-ring" aria-hidden="true"></span>
-          <span class="voice-radar-wave" aria-hidden="true"></span>
-          <span class="voice-radar-wave voice-radar-wave--2" aria-hidden="true"></span>
-          <span class="voice-shimmer-clip" aria-hidden="true"><span class="voice-shimmer-bar"></span></span>
-          <span class="relative z-10 inline-flex items-center justify-center">
-            <i id="voice-fab-icon" data-lucide="mic" class="w-5 h-5"></i>
-            <span class="voice-eq-bars" aria-hidden="true">
-              <span class="voice-eq-bar"></span>
-              <span class="voice-eq-bar"></span>
-              <span class="voice-eq-bar"></span>
-            </span>
-          </span>
-        </button>
-        <button type="button" onclick="toggleVoicePanelOnly(event)" title="Abrir painel de comandos de voz e exemplos" aria-label="Ajuda de comandos de voz" class="voice-help-badge">?</button>
-      </div>
-
-      <div id="voice-hover-label" class="voice-hover-label" aria-hidden="true">
-        <span id="voice-hover-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-        <span id="voice-hover-text">Comando de Voz · Clique e fale</span>
-        <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-white/15 font-mono">Alt+V</kbd>
+        <!-- Rodapé com Botões Grandes para Toque -->
+        <div class="pt-1 flex items-center gap-2.5">
+          <button type="button" id="mumu-footer-mic-btn" onclick="toggleMumuActiveMic()" class="flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span id="mumu-footer-mic-label">Ouvindo você...</span>
+          </button>
+          <button type="button" onclick="dismissMumu(true)" class="py-3 px-5 rounded-2xl text-sm font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            <span>Ir embora</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -4534,13 +4596,13 @@
         related: ['variacao_flexivel', 'variacao_fornecedores', 'variacao_gestao']
       },
       web_speech_api: {
-        term: 'Comando de Voz (Web Speech API)',
-        full: 'Reconhecimento de Fala Nativo do Navegador (pt-BR · R$ 0)',
+        term: 'Mumu — Assistente de Voz (Web Speech API)',
+        full: 'Assistente Conversacional Nativo do Navegador (pt-BR · R$ 0)',
         category: 'operacao',
-        summary: 'Permite controlar o painel inteiro falando em português — mudar de aba ("próxima aba", "aba anterior", "abrir estoque"), preencher campos ("em cardápio escreva: arroz, feijão e linguiça"), alterar números ("em equipe coloque 8", "simular 50 pessoas") e acionar o cronômetro ou contador de pratos.',
-        formula: 'Microfone → Web Speech API (pt-BR) → Parser JS Local → Ação no Painel (respeitando RBAC)',
-        example: 'Diga "Próxima aba" para avançar, "Vá para aba anterior" para voltar ou "Em custo total coloque duzentos e quarenta reais" para preencher o valor na hora.',
-        note: 'É 100% gratuito e não exige chave de API nem tabelas SQL no Supabase. Funciona nativamente no Chrome, Edge e Safari sobre HTTPS (como o GitHub Pages). Todas as ações de escrita respeitam a trava da Área da Gestão.',
+        summary: 'Chame "Mumu" (ou toque no botão grande) para abrir o painel centralizado com fundo borrado e ondas reativas à sua voz. Controla todas as 9 abas com fala informal ("bota no campeão", "solta o relógio", "errei 7 pratos", "gastamos 2 arroz", "qual a previsão?"). Diga "pode ir embora" para ele sumir da tela e ficar aguardando você chamar "Mumu" novamente.',
+        formula: 'Voz ("Mumu") → Web Speech API (pt-BR) + Ondas Web Audio → NLU Informal Local → Ação no Painel (respeitando RBAC)',
+        example: 'Diga "Mumu, solta o relógio", "Bota no campeão", "Desfaz 7 pratos", "O que tá vencendo?" ou "Mumu, pode ir embora".',
+        note: '100% gratuito, sem chave de API nem tabelas SQL extras. Funciona nativamente no Chrome, Edge e Safari sobre HTTPS (como o GitHub Pages). Todas as ações de escrita respeitam a trava da Área da Gestão.',
         related: ['bpmn', 'mise_en_place', 'auditoria']
       }
     };
@@ -11140,17 +11202,17 @@
 
 
     // =========================================================================
-    // 10. ASSISTENTE DE COMANDO DE VOZ V3 (NLU CONVERSACIONAL PT-BR · CONTROLE TOTAL)
+    // 10. MUMU — ASSISTENTE DE VOZ V4 (WAKE-WORD "MUMU" + TELA CHEIA BORRADA + ONDAS + NLU INFORMAL)
     // =========================================================================
     const VOICE_TAB_ORDER = [
-      { id: 'global', label: 'Controle Global', aliases: ['controle global', 'global', 'edicoes', 'edicao', 'inicio', 'home', 'principal', 'lancamentos'] },
-      { id: 'custos', label: 'Custos & SROI', aliases: ['custos e sroi', 'custos', 'custo', 'sroi', 'escala', 'retorno social', 'trabalho voluntario'] },
-      { id: 'preditivo', label: 'Modelos Preditivos', aliases: ['modelos preditivos', 'modelo preditivo', 'preditivo', 'preditivos', 'previsao', 'econometria'] },
-      { id: 'estoque', label: 'Ficha de Estoque', aliases: ['ficha de estoque', 'estoque', 'dispensa', 'despensa', 'geladeira', 'inventario'] },
-      { id: 'capex', label: 'Equipamentos & CAPEX', aliases: ['equipamentos e capex', 'equipamentos', 'equipamento', 'capex', 'gargalos', 'matriz capex', 'utensilios'] },
-      { id: 'auditoria', label: 'Auditoria', aliases: ['trilha de auditoria', 'auditoria', 'logs', 'historico de alteracoes', 'trilha'] },
-      { id: 'receitas', label: 'Receitas & Compras', aliases: ['receitas e compras', 'receitas', 'receita', 'compras', 'bom', 'ficha tecnica', 'proporcao aurea', 'lista de compras'] },
-      { id: 'operacao', label: 'Operação & BPMN', aliases: ['operacao e bpmn', 'operacao', 'bpmn', 'rotina', 'rotina de domingo'] },
+      { id: 'global', label: 'Controle Global', aliases: ['controle global', 'global', 'edicoes', 'edicao', 'inicio', 'home', 'principal', 'lancamentos', 'historico', 'comeco'] },
+      { id: 'custos', label: 'Custos & SROI', aliases: ['custos e sroi', 'custos', 'custo', 'sroi', 'escala', 'retorno social', 'trabalho voluntario', 'gastos', 'graficos de custo'] },
+      { id: 'preditivo', label: 'Modelos Preditivos', aliases: ['modelos preditivos', 'modelo preditivo', 'preditivo', 'preditivos', 'previsao', 'previsoes', 'econometria', 'estatistica'] },
+      { id: 'estoque', label: 'Ficha de Estoque', aliases: ['ficha de estoque', 'estoque', 'dispensa', 'despensa', 'geladeira', 'inventario', 'armario', 'copa'] },
+      { id: 'capex', label: 'Equipamentos & CAPEX', aliases: ['equipamentos e capex', 'equipamentos', 'equipamento', 'capex', 'gargalos', 'matriz capex', 'utensilios', 'panelas', 'ferramentas'] },
+      { id: 'auditoria', label: 'Auditoria', aliases: ['trilha de auditoria', 'auditoria', 'logs', 'historico de alteracoes', 'trilha', 'quem mexeu'] },
+      { id: 'receitas', label: 'Receitas & Compras', aliases: ['receitas e compras', 'receitas', 'receita', 'compras', 'bom', 'ficha tecnica', 'proporcao aurea', 'lista de compras', 'mercado'] },
+      { id: 'operacao', label: 'Operação & BPMN', aliases: ['operacao e bpmn', 'operacao', 'bpmn', 'rotina', 'rotina de domingo', 'cozinhar', 'cozinha ao vivo', 'checklist'] },
       { id: 'variacoes', label: 'Variações & Desvios', aliases: ['variacoes e desvios', 'variacoes', 'variacao', 'desvios', 'desvio', 'horngren', 'cma', 'orcamento flexivel'] }
     ];
 
@@ -11160,19 +11222,35 @@
       { id: 'holt', label: 'Suavização Exponencial Dupla (Holt)' }
     ];
 
+    const MUMU_WAKE_PREFIX = /^(?:(?:ok|ei|oi|ola|fala|chama\s+o?|vem\s+ca|vem|acorda|bom\s+dia|boa\s+tarde|boa\s+noite|eae|e\s+ai|salve|opa|alou|alo)\s+)*(?:mumu|mu\s*mu|mu-mu|momo|mumo|mumuzao|cozinha|boi)\b[,:\-!\s]*(.*)$/i;
+    const MUMU_WAKE_ANYWHERE = /\b(?:mumu|mu\s+mu|momo|mumo|mumuzao|ei\s+boi|oi\s+boi|ei\s+cozinha|oi\s+cozinha)\b/i;
+
     const voiceState = {
       supported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
       recognition: null,
       listening: false,
-      handsFree: false,
+      mode: 'idle',          // 'idle' | 'active' (tela cheia) | 'standby' (escuta silenciosa por "Mumu")
+      standbyEnabled: true,  // quando dispensado, continua ouvindo "Mumu" para voltar
+      vanished: false,       // quando o usuário manda o Mumu ir embora, some da tela até ser chamado
       ttsEnabled: false,
       panelOpen: false,
       lastFocusedEl: null,
       restartTimer: null,
-      audioCtx: null
+      rapidEnds: 0,
+      lastEndTs: 0,
+      audioCtx: null,
+      // Ondas de voz ao vivo (Web Audio + pulso de fala)
+      waveRaf: null,
+      wavePhase: 0,
+      waveLevel: 0.08,
+      speechPulse: 0,
+      isSpeakingNow: false,
+      micStream: null,
+      micAnalyser: null,
+      micDataArray: null
     };
 
-    // Normalização NLU: remove acentos, pontuação não-decimal (evita falhas com "." do Chrome) e padroniza contrações coloquiais
+    // Normalização NLU V4: ultra-tolerante a fala informal brasileira, gírias, contrações e pontuação da Web Speech API
     function normalizeVoiceText(str) {
       let s = String(str || '')
         .toLowerCase()
@@ -11184,7 +11262,7 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      // Contrações coloquiais faladas em português brasileiro
+      // Contrações, gírias e formas coloquiais do português falado
       s = s
         .replace(/\bpra\b/g, 'para a')
         .replace(/\bpras\b/g, 'para as')
@@ -11192,8 +11270,14 @@
         .replace(/\bpros\b/g, 'para os')
         .replace(/\bta\b/g, 'esta')
         .replace(/\btao\b/g, 'estao')
-        .replace(/\bpoe\b|\bbota\b|\bbote\b|\bponha\b/g, 'coloca')
-        .replace(/\bdentro d[oa]\b/g, 'em')
+        .replace(/\btava\b/g, 'estava')
+        .replace(/\bce\b|\bvoce\b/g, 'voce')
+        .replace(/\bpoe\b|\bbota\b|\bbote\b|\bponha\b|\btaca\b|\bmete\b|\bjoga\b|\blarga\b/g, 'coloca')
+        .replace(/\bconto\b|\bcontos\b|\bpila\b|\bpilas\b|\bmango\b|\bmangos\b/g, 'reais')
+        .replace(/\bzap\b|\bzapzap\b|\bwpp\b|\bwhats\b/g, 'whatsapp')
+        .replace(/\brango\b|\bcomida\s+de\s+hoje\b|\bjanta\b|\bjantar\b/g, 'cardapio')
+        .replace(/\bmarmita\b|\bmarmitex\b|\bquentinha\b/g, 'refeicao')
+        .replace(/\bdentro\s+d[oa]\b/g, 'em')
         .replace(/\s+/g, ' ')
         .trim();
 
@@ -11202,11 +11286,11 @@
 
     function stripVoiceFillers(str) {
       let s = String(str || '').trim().replace(/[.!?]+$/g, '').trim();
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         const next = s
-          .replace(/^(?:por favor|por gentileza|pfv|ei|oi|ola|olá|ok|entao|então|bom|olha|escuta|sistema|painel|assistente|cozinha|boi)[,:\s]+/i, '')
-          .replace(/^(?:eu\s+)?(?:quero|queria|gostaria\s+de|preciso|precisava|vamos|bora|tenta|tente|faz\s+o\s+seguinte|faca\s+o\s+seguinte|faça\s+o\s+seguinte|voce\s+pode|você\s+pode|voce\s+consegue|você\s+consegue|pode|poderia|consegue)\s+(?:que\s+voce\s+|que\s+você\s+|que\s+|me\s+)?/i, '')
-          .replace(/[,;\s]+(?:por favor|por gentileza|pfv|agora|ai|aí|pra mim|para mim|beleza|valeu|ta|tá)$/i, '')
+          .replace(/^(?:por favor|por gentileza|pfv|ei|oi|ola|olá|ok|entao|então|bom|olha\s+so|olha\s+só|olha|escuta|fala|salve|opa|eae|e\s+ai|e\s+aí|mano|cara|vei|véi|parca|parça|meu\s+filho|meu\s+chapa|amigo|bro|mumu|mu\s*mu|momo|sistema|painel|assistente|cozinha|boi)[,:\s]+/i, '')
+          .replace(/^(?:eu\s+)?(?:quero|queria|gostaria\s+de|preciso|precisava|vamos|bora|partiu|tenta|tente|faz\s+o\s+seguinte|faca\s+o\s+seguinte|faça\s+o\s+seguinte|faz\s+a\s+boa|da\s+um\s+jeito\s+de|dá\s+um\s+jeito\s+de|manda\s+ver\s+e|me\s+ve|me\s+vê|voce\s+pode|você\s+pode|voce\s+consegue|você\s+consegue|pode|poderia|consegue|tipo\s+assim|tipo)\s+(?:que\s+voce\s+|que\s+você\s+|que\s+|me\s+|ai\s+|aí\s+)?/i, '')
+          .replace(/[,;\s]+(?:por favor|por gentileza|pfv|agora|ai|aí|pra mim|para mim|mano|cara|vei|véi|mumu|beleza|valeu|suave|de boa|fechou|ta|tá|ne|né)$/i, '')
           .trim();
         if (next === s) break;
         s = next;
@@ -11232,7 +11316,24 @@
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
-        if (kind === 'start') {
+        if (kind === 'wake') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(587.3, now + 0.08);
+          osc.frequency.setValueAtTime(880, now + 0.16);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+          osc.start(now);
+          osc.stop(now + 0.31);
+        } else if (kind === 'bye') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (kind === 'start') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(520, now);
           osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
@@ -11271,7 +11372,148 @@
       } catch (e) {}
     }
 
-    // Conversor completo de números falados em português
+    // =========================================================================
+    // MOTOR DE ONDAS DE VOZ AO VIVO (WEB AUDIO API + FALLBACK REATIVO À FALA)
+    // =========================================================================
+    async function startMumuMicAnalyser() {
+      if (voiceState.micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!voiceState.audioCtx) voiceState.audioCtx = new AudioCtx();
+        if (voiceState.audioCtx.state === 'suspended') await voiceState.audioCtx.resume();
+        const src = voiceState.audioCtx.createMediaStreamSource(stream);
+        const analyser = voiceState.audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
+        src.connect(analyser);
+        voiceState.micStream = stream;
+        voiceState.micAnalyser = analyser;
+        voiceState.micDataArray = new Uint8Array(analyser.frequencyBinCount);
+      } catch (e) {
+        // Fallback silencioso: ondas continuam reagindo dinamicamente aos eventos de fala do SpeechRecognition
+      }
+    }
+
+    function stopMumuMicAnalyser() {
+      if (voiceState.micStream) {
+        try { voiceState.micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      }
+      voiceState.micStream = null;
+      voiceState.micAnalyser = null;
+      voiceState.micDataArray = null;
+    }
+
+    function startMumuWaveAnimation() {
+      const canvas = document.getElementById('mumu-wave-canvas');
+      if (!canvas) return;
+      if (voiceState.waveRaf) cancelAnimationFrame(voiceState.waveRaf);
+
+      const draw = () => {
+        if (!voiceState.panelOpen) {
+          voiceState.waveRaf = null;
+          return;
+        }
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(240, rect.width || 460);
+        const h = Math.max(90, rect.height || 112);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        // Calcula energia real do microfone (quando disponível) + pulso de fala da Web Speech API
+        let micEnergy = 0;
+        if (voiceState.micAnalyser && voiceState.micDataArray && voiceState.listening) {
+          voiceState.micAnalyser.getByteTimeDomainData(voiceState.micDataArray);
+          let sumSq = 0;
+          for (let i = 0; i < voiceState.micDataArray.length; i++) {
+            const v = (voiceState.micDataArray[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / voiceState.micDataArray.length);
+          micEnergy = Math.min(1, rms * 5.2);
+        }
+
+        // Decaimento suave do pulso de fala
+        voiceState.speechPulse *= 0.91;
+        const speakingFloor = voiceState.isSpeakingNow ? 0.55 : (voiceState.listening ? 0.14 : 0.04);
+        const targetLevel = Math.min(1, Math.max(speakingFloor, micEnergy, voiceState.speechPulse));
+        voiceState.waveLevel += (targetLevel - voiceState.waveLevel) * 0.22;
+
+        const speed = 0.045 + voiceState.waveLevel * 0.11;
+        voiceState.wavePhase += speed;
+
+        const dark = isDarkTheme();
+        const midY = h * 0.52;
+        const maxAmp = h * 0.36;
+
+        // Linha central sutil de referência
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(w, midY);
+        ctx.strokeStyle = dark ? 'rgba(251, 217, 8, 0.14)' : 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const waves = dark
+          ? [
+              { amp: 1.00, freq: 2.3, phase: 0.0, width: 3.2, color: '#FBD908', glow: 'rgba(251, 217, 8, 0.55)' },
+              { amp: 0.72, freq: 3.4, phase: 1.4, width: 2.4, color: '#34D399', glow: 'rgba(52, 211, 153, 0.45)' },
+              { amp: 0.52, freq: 4.7, phase: 2.7, width: 1.8, color: '#FDE047', glow: 'rgba(253, 224, 71, 0.35)' },
+              { amp: 0.36, freq: 6.1, phase: 4.1, width: 1.3, color: 'rgba(255, 255, 255, 0.65)', glow: 'rgba(255,255,255,0.2)' }
+            ]
+          : [
+              { amp: 1.00, freq: 2.3, phase: 0.0, width: 3.2, color: '#F97316', glow: 'rgba(249, 115, 22, 0.55)' },
+              { amp: 0.74, freq: 3.4, phase: 1.4, width: 2.4, color: '#FBD908', glow: 'rgba(251, 217, 8, 0.45)' },
+              { amp: 0.54, freq: 4.7, phase: 2.7, width: 1.8, color: '#34D399', glow: 'rgba(52, 211, 153, 0.40)' },
+              { amp: 0.36, freq: 6.1, phase: 4.1, width: 1.3, color: 'rgba(255, 255, 255, 0.65)', glow: 'rgba(255,255,255,0.2)' }
+            ];
+
+        for (const wv of waves) {
+          ctx.save();
+          ctx.beginPath();
+          const steps = 90;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = t * w;
+            // Envelope de Hann para suavizar as bordas esquerda/direita
+            const env = Math.sin(t * Math.PI);
+            const harmonic = Math.sin(t * Math.PI * 2 * wv.freq - voiceState.wavePhase + wv.phase)
+                           + 0.35 * Math.sin(t * Math.PI * 2 * (wv.freq * 1.7) + voiceState.wavePhase * 1.3);
+            const y = midY + harmonic * env * env * maxAmp * wv.amp * (0.16 + voiceState.waveLevel * 0.92);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = wv.color;
+          ctx.lineWidth = wv.width;
+          ctx.shadowColor = wv.glow;
+          ctx.shadowBlur = 12;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        voiceState.waveRaf = requestAnimationFrame(draw);
+      };
+      voiceState.waveRaf = requestAnimationFrame(draw);
+    }
+
+    function stopMumuWaveAnimation() {
+      if (voiceState.waveRaf) {
+        cancelAnimationFrame(voiceState.waveRaf);
+        voiceState.waveRaf = null;
+      }
+      stopMumuMicAnalyser();
+    }
+
+    // =========================================================================
+    // PARSERS DE NÚMEROS, DURAÇÕES ("duas horas e meia") E DATAS EM PT-BR
+    // =========================================================================
     function parsePtNumber(raw) {
       if (raw === null || raw === undefined) return null;
       let s = normalizeVoiceText(raw);
@@ -11386,15 +11628,38 @@
       return negative ? -result : result;
     }
 
-    // Extrai o primeiro número (em dígitos ou por extenso) de dentro de qualquer frase natural
     function extractNumberFromText(normText) {
       if (!normText) return null;
-      // 1) Tenta capturar trecho numérico (ex.: "247,50", "0.6", "menos 4", "duzentos e cinquenta", "sete")
       const numWord = '(?:zero|uma?|duas|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzent[oa]s|trezent[oa]s|quatrocent[oa]s|quinhent[oa]s|seiscent[oa]s|setecent[oa]s|oitocent[oa]s|novecent[oa]s|mil|meia\\s+duzia|duzia|primeir[oa]|segund[oa]|terceir[oa]|quart[oa]|quint[oa]|sext[oa]|setim[oa]|oitav[oa]|non[oa]|decim[oa])';
       const re = new RegExp(`((?:menos\\s+|negativo\\s+)?(?:-?\\d+(?:[.,]\\d+)?(?:\\s+(?:virgula|ponto)\\s+(?:\\d+|${numWord}))?(?:\\s+rea(?:l|is)(?:\\s+e\\s+(?:\\d+|${numWord})(?:\\s+centavos?)?)?)?|${numWord}(?:\\s+(?:e|virgula|ponto|rea(?:l|is)|centavos?)\\s+${numWord})*(?:\\s+e\\s+mei[oa])?))`, 'i');
       const m = normText.match(re);
       if (!m) return null;
       return parsePtNumber(m[1]);
+    }
+
+    // Converte durações faladas ("meia hora", "duas horas e meia", "2h20", "150 min") em minutos inteiros
+    function parsePtDurationMinutes(raw) {
+      const s = normalizeVoiceText(raw);
+      if (!s) return null;
+      if (/\bmeia\s+hora\b/.test(s)) return 30;
+      const hm = s.match(/([a-z0-9.,\s]+?)\s*(?:horas?|h)\b(?:\s*e\s*([a-z0-9\s]+?)(?:\s*minutos?|\s*min)?)?/);
+      if (hm) {
+        const hrs = parsePtNumber(hm[1]);
+        if (hrs !== null && hrs > 0) {
+          let extra = 0;
+          if (hm[2]) {
+            const tail = hm[2].trim();
+            if (/^mei[oa]$/.test(tail)) extra = 30;
+            else {
+              const em = parsePtNumber(tail);
+              if (em !== null && em > 0) extra = em;
+            }
+          }
+          return Math.round(hrs * 60 + extra);
+        }
+      }
+      const n = parsePtNumber(s);
+      return n !== null && n > 0 ? Math.round(n) : null;
     }
 
     function parsePtDate(raw) {
@@ -11441,7 +11706,6 @@
       if (s2.includes(s1)) return 0.93;
       if (s1.includes(s2)) return 0.87;
 
-      // Combinação de sobreposição de palavras-chave + bigramas (muito melhor para fala natural)
       const stop = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'com', 'que', 'e', 'ou']);
       const tok1 = s1.split(/\s+/).filter(w => w.length >= 2 && !stop.has(w));
       const tok2 = s2.split(/\s+/).filter(w => w.length >= 2 && !stop.has(w));
@@ -11504,12 +11768,12 @@
     // Mapa completo de campos manipuláveis por voz em todas as 9 abas
     const VOICE_FIELD_SPECS = [
       // Aba 1: Controle Global
-      { key: 'cardapio', label: 'Cardápio do Dia', tab: 'global', elId: 'inp-cardapio', type: 'text', requiresGestao: true, aliases: ['cardapio do dia', 'cardapio', 'prato do dia', 'menu'] },
+      { key: 'cardapio', label: 'Cardápio do Dia', tab: 'global', elId: 'inp-cardapio', type: 'text', requiresGestao: true, aliases: ['cardapio do dia', 'cardapio', 'prato do dia', 'menu', 'comida'] },
       { key: 'local', label: 'Local', tab: 'global', elId: 'inp-local', type: 'text', requiresGestao: true, aliases: ['local da edicao', 'local', 'endereco', 'bloco', 'andar'] },
       { key: 'data', label: 'Data', tab: 'global', elId: 'inp-data', type: 'date', requiresGestao: true, aliases: ['data da edicao', 'data', 'dia da edicao'] },
-      { key: 'equipe', label: 'Equipe', tab: 'global', elId: 'inp-equipe', type: 'int', requiresGestao: true, aliases: ['equipe', 'voluntarios', 'numero da equipe', 'pessoas na equipe'], onAfter: () => updateLiveFormPreview() },
+      { key: 'equipe', label: 'Equipe', tab: 'global', elId: 'inp-equipe', type: 'int', requiresGestao: true, aliases: ['equipe', 'voluntarios', 'numero da equipe', 'pessoas na equipe', 'time'], onAfter: () => updateLiveFormPreview() },
       { key: 'externos', label: 'Externos', tab: 'global', elId: 'inp-externos', type: 'int', requiresGestao: true, aliases: ['publico externo', 'externos', 'externo', 'moradores', 'atendidos'], onAfter: () => updateLiveFormPreview() },
-      { key: 'tempo', label: 'Duração (min)', tab: 'global', elId: 'inp-tempo', type: 'int', requiresGestao: true, aliases: ['duracao', 'tempo de operacao', 'tempo da edicao', 'minutos da edicao'] },
+      { key: 'tempo', label: 'Duração (min)', tab: 'global', elId: 'inp-tempo', type: 'duration', requiresGestao: true, aliases: ['duracao', 'tempo de operacao', 'tempo da edicao', 'minutos da edicao'] },
       { key: 'custo', label: 'Custo Total (R$)', tab: 'global', elId: 'inp-custo', type: 'float', requiresGestao: true, aliases: ['custo total', 'valor total', 'gasto total', 'custo da edicao', 'gasto da edicao', 'custo', 'gasto'], onAfter: () => updateLiveFormPreview() },
 
       // Aba 2: Custos & SROI
@@ -11527,7 +11791,7 @@
       },
       {
         key: 'hora_voluntaria', label: 'Hora Voluntária (R$/h)', tab: 'custos', elId: 'inp-sroi-mod', type: 'float', requiresGestao: false,
-        aliases: ['hora voluntaria', 'taxa hora', 'valor da hora', 'taxa mod', 'hora mod'],
+        aliases: ['hora voluntaria', 'taxa hora', 'valor da hora', 'taxa mod', 'hora mod', 'hora'],
         customSet: (v) => {
           const val = Math.max(0, Number(v));
           state.sroiParams.taxa_hora_mod = val;
@@ -11539,7 +11803,7 @@
       },
       {
         key: 'refeicao_mercado', label: 'Refeição Mercado (R$)', tab: 'custos', elId: 'inp-sroi-meal', type: 'float', requiresGestao: false,
-        aliases: ['refeicao mercado', 'refeicao de mercado', 'valor da refeicao', 'preco refeicao', 'refeicao'],
+        aliases: ['refeicao mercado', 'refeicao de mercado', 'valor da refeicao', 'preco refeicao', 'refeicao', 'refeicao fora'],
         customSet: (v) => {
           const val = Math.max(1, Number(v));
           state.sroiParams.valor_refeicao_mercado = val;
@@ -11778,6 +12042,18 @@
         return { ok: true, msg: `${spec.label} definida para ${fmtDateBR(iso)}.` };
       }
 
+      if (spec.type === 'duration') {
+        const mins = parsePtDurationMinutes(originalVal);
+        if (mins === null) return { ok: false, msg: `Não entendi a duração "${originalVal}". Ex.: "2 horas e meia" ou "165 minutos".` };
+        if (el) {
+          el.value = String(Math.max(15, mins));
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          highlightVoiceField(el);
+        }
+        return { ok: true, msg: `${spec.label} atualizada para ${Math.max(15, mins)} min.` };
+      }
+
       const num = parsePtNumber(originalVal);
       if (num === null || isNaN(num)) {
         return { ok: false, msg: `Não encontrei um número válido em "${originalVal}" para ${spec.label}.` };
@@ -11800,7 +12076,6 @@
       return { ok: true, msg: `${spec.label} atualizado para ${displayVal}.` };
     }
 
-    // Remove/desfaz N pratos na expedição (suporta filtro por tipo 'padrao' | 'veg' | null) em lote sem spam de toasts
     function voiceUndoPlatesBatch(count, tipoFilter = null) {
       const n = Math.max(1, Math.min(200, Math.round(count || 1)));
       if (!opSession.expEvents.length) {
@@ -11831,7 +12106,6 @@
       };
     }
 
-    // Adiciona N pratos na expedição em lote com feedback limpo e imediato
     function voiceAddPlatesBatch(count, tipo = 'padrao') {
       const n = Math.max(1, Math.min(50, Math.round(count || 1)));
       const nowIso = new Date().toISOString();
@@ -11845,13 +12119,6 @@
       const fsCounter = document.getElementById(tipo === 'veg' ? 'exp-fs-veg' : 'exp-fs-padrao');
       popElement(targetCounter);
       popElement(fsCounter);
-      if (targetCounter) {
-        spawnFloatingBadge(
-          targetCounter,
-          tipo === 'veg' ? `+${n} Veg 🥗` : `+${n} Prato${n > 1 ? 's' : ''} 🍲`,
-          tipo === 'veg' ? 'bg-[#2F6F4E] text-white' : 'bg-[#C85A32] text-white'
-        );
-      }
       const st = computeExpeditionStats();
       return {
         ok: true,
@@ -11859,14 +12126,13 @@
       };
     }
 
-    // Divide comandos compostos seguros sem quebrar ditados de texto (ex.: "arroz, feijão e linguiça")
     function splitCompoundVoiceCommands(raw) {
       const clean = stripVoiceFillers(raw);
       if (!clean) return [];
       if (/\b(?:escreva|escrever|digite|digitar|justificativa|cardapio|cardápio)\b/i.test(clean)) {
         return [clean];
       }
-      const actionStart = '(?:abrir|abra|ir|va|vá|vai|voltar|volte|volta|mudar|mude|muda|trocar|troque|troca|alterar|altere|selecionar|selecione|escolher|escolha|usar|use|usa|ativar|ative|ativa|desativar|desative|desativa|iniciar|inicie|inicia|comecar|comece|ligar|ligue|liga|pausar|pause|pausa|parar|pare|para|zerar|zere|zera|reiniciar|reinicie|marcar|marque|marca|desmarcar|desmarque|desfazer|desfaca|desfaz|filtrar|filtre|ordenar|ordene|simular|simule|otimizar|otimize|salvar|salve|gerar|gere|baixar|baixe|exportar|exporte|copiar|copie|explicar|explique|fechar|feche|adicionar|adicione|somar|some|tirar|tire|tira|retirar|retire|remover|remova|puxar|puxe|atualizar|atualize|colocar|coloque|coloca|bota|poe|modo\\s|proxima\\s|próxima\\s|ultima\\s|última\\s|primeira\\s|aba\\s|mais\\s|menos\\s|qual\\s|quanto|quantos|quantas)';
+      const actionStart = '(?:abrir|abra|abre|ir|va|vá|vai|voltar|volte|volta|mudar|mude|muda|trocar|troque|troca|alterar|altere|selecionar|selecione|escolher|escolha|usar|use|usa|ativar|ative|ativa|desativar|desative|desativa|iniciar|inicie|inicia|comecar|comece|ligar|ligue|liga|soltar|solte|solta|disparar|dispare|pausar|pause|pausa|parar|pare|para|segurar|segura|zerar|zere|zera|reiniciar|reinicie|marcar|marque|marca|desmarcar|desmarque|desfazer|desfaca|desfaz|filtrar|filtre|ordenar|ordene|simular|simule|otimizar|otimize|salvar|salve|gerar|gere|baixar|baixe|exportar|exporte|copiar|copie|explicar|explique|fechar|feche|adicionar|adicione|somar|some|tirar|tire|tira|retirar|retire|remover|remova|puxar|puxe|atualizar|atualize|colocar|coloque|coloca|bota|poe|joga|taca|mete|pode\\s+ir|vai\\s+embora|tchau|modo\\s|proxima\\s|próxima\\s|ultima\\s|última\\s|primeira\\s|aba\\s|mais\\s|menos\\s|qual\\s|quanto|quantos|quantas)';
       const sepRegex = new RegExp(`(?:\\s*;\\s*|\\s+e\\s+depois\\s+|\\s+depois\\s+|\\s+e\\s+)(?=${actionStart})`, 'gi');
       const parts = clean.split(sepRegex).map(p => p.trim()).filter(Boolean);
       return parts.length > 1 ? parts : [clean];
@@ -11887,13 +12153,18 @@
       return voiceFuzzyFind(state.editions, q, e => `${e.cardapio} ${fmtDateBR(e.data)}`, 0.45);
     }
 
-    // Consultas faladas inteligentes sobre os dados vivos do sistema (Q&A)
+    // Detecta se o usuário mandou o Mumu ir embora / dormir / sumir
+    function isMumuDismissPhrase(norm) {
+      return /\b(?:vai\s+embora|va\s+embora|pode\s+ir\s+embora|pode\s+ir|tchau|adeus|ate\s+logo|ate\s+mais|ate\s+breve|falou|flw|xo|sai\s+daqui|sai\s+fora|pode\s+sair|some\s+daqui|suma|sumir|desaparece|desapareca|dorme|vai\s+dormir|descansa|pode\s+descansar|dispensado|fechar\s+mumu|fecha\s+o?\s*mumu|encerrar\s+mumu|esconde\s+o?\s*mumu|pode\s+fechar|ja\s+deu|chega\s+mumu|valeu\s+mumu|obrigado\s+mumu)\b/.test(norm);
+    }
+
+    // Consultas faladas informais sobre os dados vivos do sistema
     function tryVoiceLiveQuery(norm) {
-      const isQuestion = /\b(?:qual|quais|quanto|quantos|quantas|como\s+esta|tem\s+quanto|resumo|me\s+diz|me\s+fala|me\s+diga|informe)\b/.test(norm);
+      const isQuestion = /\b(?:qual|quais|quanto|quantos|quantas|como\s+esta|tem\s+quanto|sobrou|resumo|me\s+diz|me\s+fala|me\s+diga|informe|o\s+que\s+tem|o\s+que\s+falta|o\s+que\s+esta|cade|tem)\b/.test(norm);
       if (!isQuestion) return null;
 
       // 1) Previsão da próxima edição
-      if (/\b(?:previsao|proxima\s+edicao|proxima\s+semana|vao\s+vir|esperamos)\b/.test(norm)) {
+      if (/\b(?:previsao|proxima\s+edicao|proxima\s+semana|semana\s+que\s+vem|vao\s+vir|vai\s+vir|vai\s+colar|esperamos|publico\s+esperado)\b/.test(norm)) {
         const champ = getChampionForecast();
         return {
           ok: true,
@@ -11902,14 +12173,14 @@
       }
 
       // 2) Custo médio por prato
-      if (/\b(?:custo\s+medio|media\s+de\s+custo|custa\s+cada\s+prato|valor\s+por\s+prato|preco\s+por\s+prato)\b/.test(norm)) {
+      if (/\b(?:custo\s+medio|media\s+de\s+custo|custa\s+cada\s+prato|saindo\s+cada\s+prato|sai\s+cada\s+prato|valor\s+por\s+prato|preco\s+por\s+prato|por\s+prato)\b/.test(norm)) {
         const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
         const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
         const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
         const avg = totQ ? totCost / totQ : 0;
         return {
           ok: true,
-          msg: `Custo médio ponderado real: ${fmtBRL(avg)} por prato (${totQ} pratos em ${closed.length} edições fechadas).`
+          msg: `Cada prato tá saindo em média ${fmtBRL(avg)} no caixa (${totQ} pratos em ${closed.length} edições fechadas).`
         };
       }
 
@@ -11922,63 +12193,74 @@
         const sroi = totCost > 0 ? (totQ * mealVal) / totCost : 0;
         return {
           ok: true,
-          msg: `SROI em caixa atual: ${fmtNum(sroi, 2)}x (cada R$ 1,00 vira ${fmtBRL(sroi)} em refeições de mercado a ${fmtBRL(mealVal)}).`
+          msg: `O SROI em caixa tá em ${fmtNum(sroi, 2)}x — cada R$ 1,00 vira ${fmtBRL(sroi)} em refeições.`
         };
       }
 
       // 4) Tempo do cronômetro
-      if (/\b(?:cronometro|relogio|tempo\s+decorrido|falta\s+de\s+tempo)\b/.test(norm)) {
+      if (/\b(?:cronometro|relogio|tempo\s+decorrido|falta\s+de\s+tempo|tempo\s+ja\s+deu|quanto\s+tempo)\b/.test(norm)) {
         const sec = getTimerTotalSec();
         const mins = Math.floor(sec / 60);
         const rem = 180 - mins;
         return {
           ok: true,
-          msg: `Cronômetro (${opSession.timerRunning ? 'rodando' : 'pausado'}): ${mins} min decorridos · ${rem >= 0 ? `restam ${rem} min da meta de 180 min` : `${Math.abs(rem)} min acima da meta`}.`
+          msg: `Cronômetro (${opSession.timerRunning ? 'rodando' : 'pausado'}): ${mins} min · ${rem >= 0 ? `ainda faltam ${rem} min pra meta de 180` : `${Math.abs(rem)} min acima da meta`}.`
         };
       }
 
       // 5) Pratos servidos na expedição
-      if (/\b(?:pratos?|expedicao|servimos|servidos|atendidos|pico)\b/.test(norm) && !/\bestoque\b/.test(norm)) {
+      if (/\b(?:pratos?|expedicao|servimos|servidos|sairam|atendidos|pico)\b/.test(norm) && !/\bestoque\b|\bmedia\b|\bcusto\b/.test(norm)) {
         const st = computeExpeditionStats();
         return {
           ok: true,
-          msg: `Expedição ao vivo: ${st.total} pratos servidos (${st.padrao} padrão · ${st.veg} vegetariano).${st.peakCount ? ` Pico: ${st.peakCount} em 10 min (${st.peakLabel}).` : ''}`
+          msg: `Expedição ao vivo: ${st.total} pratos servidos (${st.padrao} padrão · ${st.veg} veg).${st.peakCount ? ` Pico: ${st.peakCount} em 10 min (${st.peakLabel}).` : ''}`
         };
       }
 
-      // 6) Consulta de item no estoque ("quanto tem de arroz no estoque?")
-      const qStockMatch = norm.match(/(?:quanto\s+tem\s+de|tem\s+quanto\s+de|temos\s+quanto\s+de|estoque\s+de|tem)\s+(.+?)(?:\s+(?:no\s+estoque|na\s+dispensa|na\s+despensa|na\s+geladeira))?$/);
-      if (qStockMatch && /\b(?:estoque|dispensa|despensa|geladeira|tem)\b/.test(norm)) {
-        const qItem = qStockMatch[1].trim();
-        const matches = state.inventory.filter(it => voiceSimilarity(qItem, it.item) >= 0.58);
-        if (matches.length) {
-          const desc = matches.slice(0, 3).map(m => `${m.item}: ${m.unidades} un.${m.quantidade ? ` (${m.quantidade})` : ''} · ${m.local}/${m.status_uso}`).join(' | ');
-          return { ok: true, msg: `Estoque: ${desc}.` };
-        }
-        return { ok: true, msg: `Não encontrei "${qItem}" cadastrado no estoque atual.` };
+      // 6) Itens vencendo no estoque ("o que tá vencendo?", "o que vai estragar?")
+      if (/\b(?:vencendo|vai\s+vencer|vai\s+estragar|estragando|validade)\b/.test(norm)) {
+        switchTab('estoque');
+        state.stockFilters.expiryOnly = true;
+        renderEstoqueTab();
+        const withExp = state.inventory.filter(it => it.validade);
+        return { ok: true, msg: `Filtrei os ${withExp.length} itens com validade registrada no estoque pra você conferir.` };
       }
 
-      // 7) Prioridade CAPEX
+      // 7) Consulta de item no estoque ("tem arroz?", "quanto tem de óleo?", "sobrou cebola?")
+      const qStockMatch = norm.match(/(?:quanto\s+tem\s+de|tem\s+quanto\s+de|temos\s+quanto\s+de|estoque\s+de|sobrou|tem)\s+([a-z0-9\s]{3,28}?)(?:\s+(?:no\s+estoque|na\s+dispensa|na\s+despensa|na\s+geladeira|ai))?$/);
+      if (qStockMatch && !/\b(?:edicoes|pratos|gargalo|previsao|sroi|tempo|geladeira|dispensa)\b/.test(qStockMatch[1])) {
+        const qItem = qStockMatch[1].trim();
+        const matches = state.inventory.filter(it => voiceSimilarity(qItem, it.item) >= 0.62);
+        if (matches.length) {
+          const desc = matches.slice(0, 3).map(m => `${m.item}: ${m.unidades} un.${m.quantidade ? ` (${m.quantidade})` : ''} · ${m.local}/${m.status_uso}`).join(' | ');
+          return { ok: true, msg: `No estoque: ${desc}.` };
+        }
+        if (/\b(?:estoque|dispensa|despensa|geladeira)\b/.test(norm)) {
+          return { ok: true, msg: `Não achei "${qItem}" no estoque atual.` };
+        }
+      }
+
+      // 8) Prioridade CAPEX ("qual o maior gargalo?", "o que falta comprar de equipamento?")
       if (/\b(?:capex|equipamento|equipamentos|prioridade|gargalo|comprar\s+de\s+equipamento)\b/.test(norm)) {
         const top = [...state.capex].filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a)).slice(0, 3);
         if (top.length) {
-          return { ok: true, msg: `Top 3 CAPEX: ${top.map((c, i) => `${i + 1}º ${c.item} (Score ${getCapexScore(c)})`).join(' · ')}.` };
+          return { ok: true, msg: `Top 3 CAPEX agora: ${top.map((c, i) => `${i + 1}º ${c.item} (Score ${getCapexScore(c)})`).join(' · ')}.` };
         }
       }
 
-      // 8) Resumo geral / quantas edições
+      // 9) Resumo geral / quantas edições
       if (/\b(?:edicoes|resumo|total\s+de\s+pratos|quantas\s+cozinhas)\b/.test(norm)) {
         const totQ = state.editions.reduce((s, e) => s + getDemanda(e), 0);
-        return { ok: true, msg: `Histórico: ${state.editions.length} edições cadastradas e ${totQ} refeições entregues no CRUSP.` };
+        return { ok: true, msg: `Já são ${state.editions.length} edições registradas e ${totQ} refeições entregues no CRUSP!` };
       }
 
       return null;
     }
 
-    // Fallback universal: interage com qualquer botão, checkbox, card ou select visível no modal aberto ou na aba ativa
+    // Fallback universal: aciona botões, checkboxes ou opções de <select> visíveis no modal aberto ou na aba ativa
     function tryVoiceDomAction(original, norm) {
       const cleanTarget = norm
-        .replace(/^(?:clicar em|clique em|clicar no|clique no|clicar na|clique na|apertar|aperte|pressionar|pressione|acionar|acione|ativar|ative|ativa|desativar|desative|desativa|marcar|marque|marca|desmarcar|desmarque|alternar|alterne|selecionar|selecione|escolher|escolha|usar|use|usa|abrir|abra|abre|executar|execute|ligar|ligue|desligar|desligue|mudar\s+para|mude\s+para|trocar\s+para|troque\s+para)\s+/i, '')
+        .replace(/^(?:clicar em|clique em|clicar no|clique no|clicar na|clique na|apertar|aperte|aperta|pressionar|pressione|acionar|acione|ativar|ative|ativa|desativar|desative|desativa|marcar|marque|marca|desmarcar|desmarque|alternar|alterne|selecionar|selecione|escolher|escolha|usar|use|usa|abrir|abra|abre|executar|execute|ligar|ligue|desligar|desligue|mudar\s+para|mude\s+para|trocar\s+para|troque\s+para|coloca\s+em|coloca\s+no|coloca\s+na)\s+/i, '')
         .replace(/^(?:o|a|os|as|botao|botao de|opcao|opcao de|caixa|caixa de|modelo|modelo de)\s+/i, '')
         .trim();
 
@@ -12000,7 +12282,7 @@
       const candidates = [];
 
       root.querySelectorAll('button, [role="button"]').forEach(btn => {
-        if (!isVisible(btn) || btn.classList.contains('info-i-btn') || btn.closest('#voice-assistant-dock')) return;
+        if (!isVisible(btn) || btn.classList.contains('info-i-btn') || btn.closest('#voice-assistant-dock') || btn.closest('#voice-fullscreen-stage')) return;
         const txt = (btn.innerText || btn.getAttribute('title') || btn.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
         if (!txt || txt.length < 2) return;
         candidates.push({ type: 'button', el: btn, label: txt });
@@ -12043,13 +12325,13 @@
       if (best.type === 'button') {
         highlightVoiceField(best.el);
         best.el.click();
-        return { ok: true, msg: `Acionado: "${best.label.slice(0, 52)}".` };
+        return { ok: true, msg: `Feito! Acionei "${best.label.slice(0, 52)}".` };
       }
       if (best.type === 'checkbox') {
         const wantOff = /\b(?:desmarcar|desmarque|desativar|desative|desligar|desligue|incluir)\b/.test(norm);
         const wantOn = /\b(?:marcar|marque|ativar|ative|ligar|ligue|ignorar|excluir|controlar)\b/.test(norm);
-        if (wantOff && !best.el.checked) return { ok: true, msg: `"${best.label.slice(0, 48)}" já está desmarcado.` };
-        if (wantOn && best.el.checked) return { ok: true, msg: `"${best.label.slice(0, 48)}" já está ativado.` };
+        if (wantOff && !best.el.checked) return { ok: true, msg: `"${best.label.slice(0, 48)}" já tá desmarcado.` };
+        if (wantOn && best.el.checked) return { ok: true, msg: `"${best.label.slice(0, 48)}" já tá ativado.` };
         best.el.click();
         highlightVoiceField(best.el.closest('label') || best.el);
         return { ok: true, msg: `${best.el.checked ? 'Ativado' : 'Desativado'}: "${best.label.slice(0, 48)}".` };
@@ -12058,61 +12340,78 @@
         best.el.value = best.optVal;
         best.el.dispatchEvent(new Event('change', { bubbles: true }));
         highlightVoiceField(best.el);
-        return { ok: true, msg: `Opção selecionada: "${best.label.slice(0, 48)}".` };
+        return { ok: true, msg: `Selecionado: "${best.label.slice(0, 48)}".` };
       }
       return null;
     }
 
     function executeSingleVoiceCommand(rawCommand) {
+      const rawNorm = normalizeVoiceText(rawCommand);
+
+      // ---------------------------------------------------------------------
+      // 0. COMANDOS DE DISPENSAR / CUMPRIMENTAR / AJUDA DO MUMU
+      // ---------------------------------------------------------------------
+      if (isMumuDismissPhrase(rawNorm)) {
+        return { ok: true, dismiss: true, msg: 'Beleza! Tô indo — quando precisar, é só chamar "Mumu"!' };
+      }
+
       const original = stripVoiceFillers(rawCommand);
       const norm = normalizeVoiceText(original);
-      if (!norm) return { ok: false, msg: 'Nenhum comando reconhecido.' };
+
+      // Se o usuário só chamou o Mumu ou cumprimentou ("oi mumu", "e aí mumu", "tudo bem?")
+      if (!norm || /^(?:oi|ola|e\s+ai|eae|fala|salve|tudo\s+bem|tudo\s+certo|beleza|suave|opa|bom\s+dia|boa\s+tarde|boa\s+noite|mumu|acorda)$/.test(norm)) {
+        return { ok: true, msg: 'Oi! Aqui é o Mumu — tô te ouvindo, pode mandar o comando!' };
+      }
+      if (/\b(?:quem\s+e\s+voce|o\s+que\s+voce\s+faz|me\s+ajuda|preciso\s+de\s+ajuda|quais\s+comandos|lista\s+de\s+comandos)\b/.test(norm)) {
+        const cs = document.getElementById('voice-cheatsheet');
+        if (cs && cs.classList.contains('hidden')) toggleVoiceCheatsheet();
+        return { ok: true, msg: 'Eu sou o Mumu! Controlo todas as 9 abas, modelos, cronômetro, pratos, estoque e respondo dúvidas. Abri meu guia aí embaixo!' };
+      }
 
       const curIdx = Math.max(0, VOICE_TAB_ORDER.findIndex(t => t.id === state.activeTab));
 
       // ---------------------------------------------------------------------
-      // 1. NAVEGAÇÃO AVANÇADA ENTRE ABAS (ÚLTIMA, PRIMEIRA, PENÚLTIMA, SALTOS, RELATIVA, NÚMERO)
+      // 1. NAVEGAÇÃO NATURAL ENTRE AS 9 ABAS
       // ---------------------------------------------------------------------
-      if (/\b(?:ultima\s+aba|aba\s+final|aba\s+do\s+final|fim\s+das\s+abas|ultima\s+guia)\b/.test(norm) || (/^(?:ir|va|vai|pular|pule|mudar|mude)\s+para\s+a?\s*ultima$/.test(norm))) {
+      if (/\b(?:ultima\s+aba|aba\s+final|aba\s+do\s+final|fim\s+das\s+abas|ultima\s+guia|ultima\s+tela|la\s+para\s+o\s+final|para\s+o\s+final|para\s+o\s+fim)\b/.test(norm) || (/^(?:ir|va|vai|pular|pule|mudar|mude|coloca)\s+(?:para\s+a?\s*)?ultima$/.test(norm))) {
         const lastTab = VOICE_TAB_ORDER[VOICE_TAB_ORDER.length - 1];
         switchTab(lastTab.id);
         return { ok: true, msg: `Última aba aberta: ${lastTab.label}.` };
       }
-      if (/\b(?:penultima\s+aba|penultima\s+guia)\b/.test(norm)) {
+      if (/\b(?:penultima\s+aba|penultima\s+guia|penultima)\b/.test(norm)) {
         const penTab = VOICE_TAB_ORDER[VOICE_TAB_ORDER.length - 2];
         switchTab(penTab.id);
         return { ok: true, msg: `Penúltima aba aberta: ${penTab.label}.` };
       }
-      if (/\b(?:primeira\s+aba|aba\s+inicial|comeco\s+das\s+abas|primeira\s+guia)\b/.test(norm) || (/^(?:ir|va|vai|voltar|volte)\s+para\s+(?:o\s+comeco|o\s+inicio|a\s+primeira)$/.test(norm))) {
+      if (/\b(?:primeira\s+aba|aba\s+inicial|comeco\s+das\s+abas|primeira\s+guia|primeira\s+tela|comeco\s+de\s+tudo)\b/.test(norm) || (/^(?:ir|va|vai|voltar|volte|volta)\s+para\s+(?:o\s+comeco|o\s+inicio|a\s+primeira)$/.test(norm))) {
         const firstTab = VOICE_TAB_ORDER[0];
         switchTab(firstTab.id);
         return { ok: true, msg: `Primeira aba aberta: ${firstTab.label}.` };
       }
 
-      // Saltos de N abas ("pular 2 abas", "voltar 3 abas")
-      const jumpTabsMatch = norm.match(/(avancar|avance|pular|pule|passar|passe|voltar|volte|recuar)\s+([a-z0-9]+)\s+abas?/);
-      if (jumpTabsMatch) {
-        const step = Math.round(parsePtNumber(jumpTabsMatch[2]) || 1);
-        const isBack = /^(?:voltar|volte|recuar)/.test(jumpTabsMatch[1]);
-        const targetIdx = (curIdx + (isBack ? -step : step) + VOICE_TAB_ORDER.length * 10) % VOICE_TAB_ORDER.length;
-        const targetTab = VOICE_TAB_ORDER[targetIdx];
-        switchTab(targetTab.id);
-        return { ok: true, msg: `${isBack ? 'Voltou' : 'Avançou'} ${step} aba(s): ${targetTab.label}.` };
+      const jumpTabsMatch = norm.match(/(avancar|avance|avanca|pular|pule|pula|passar|passe|passa|voltar|volte|volta|recuar)\s+([a-z0-9]+)(?:\s+abas?)?$/);
+      if (jumpTabsMatch && !/\b(?:prato|pratos|minuto|minutos|veg)\b/.test(norm)) {
+        const step = Math.round(parsePtNumber(jumpTabsMatch[2]) || 0);
+        if (step >= 1 && step <= 8) {
+          const isBack = /^(?:voltar|volte|volta|recuar)/.test(jumpTabsMatch[1]);
+          const targetIdx = (curIdx + (isBack ? -step : step) + VOICE_TAB_ORDER.length * 10) % VOICE_TAB_ORDER.length;
+          const targetTab = VOICE_TAB_ORDER[targetIdx];
+          switchTab(targetTab.id);
+          return { ok: true, msg: `${isBack ? 'Voltei' : 'Avancei'} ${step} aba(s): ${targetTab.label}.` };
+        }
       }
 
-      // Próxima aba / Aba anterior
-      if (/\b(?:proxima\s+aba|aba\s+seguinte|aba\s+da\s+frente|avancar\s+aba|passar\s+aba|mudar\s+de\s+aba|muda\s+de\s+aba|mude\s+de\s+aba|trocar\s+de\s+aba|troque\s+de\s+aba)\b/.test(norm) || /^(?:proxima|avancar|seguinte)$/.test(norm)) {
+      if (/\b(?:proxima\s+aba|aba\s+seguinte|aba\s+da\s+frente|avancar\s+aba|passar\s+aba|passa\s+para\s+o\s+lado|passar\s+para\s+o\s+lado|vai\s+para\s+a\s+frente|mudar\s+de\s+aba|muda\s+de\s+aba|mude\s+de\s+aba|trocar\s+de\s+aba|troque\s+de\s+aba|troca\s+de\s+aba)\b/.test(norm) || /^(?:proxima|avancar|avanca|seguinte)$/.test(norm)) {
         const nextTab = VOICE_TAB_ORDER[(curIdx + 1) % VOICE_TAB_ORDER.length];
         switchTab(nextTab.id);
-        return { ok: true, msg: `Avançou para a aba ${nextTab.label}.` };
+        return { ok: true, msg: `Avancei pra aba ${nextTab.label}.` };
       }
-      if (/\b(?:aba\s+anterior|aba\s+de\s+tras|aba\s+atras|voltar\s+aba|voltar\s+de\s+aba|volte\s+de\s+aba)\b/.test(norm) || /^(?:anterior|voltar)$/.test(norm)) {
+      if (/\b(?:aba\s+anterior|aba\s+de\s+tras|aba\s+atras|voltar\s+aba|voltar\s+de\s+aba|volte\s+de\s+aba|volta\s+de\s+aba)\b/.test(norm) || /^(?:anterior|voltar|volta)$/.test(norm)) {
         const prevTab = VOICE_TAB_ORDER[(curIdx - 1 + VOICE_TAB_ORDER.length) % VOICE_TAB_ORDER.length];
         switchTab(prevTab.id);
-        return { ok: true, msg: `Voltou para a aba ${prevTab.label}.` };
+        return { ok: true, msg: `Voltei pra aba ${prevTab.label}.` };
       }
 
-      // Aba por número ou ordinal ("aba 4", "quarta aba", "ir para a aba 7")
       const tabNumMatch = norm.match(/\b(?:aba\s+(?:numero\s+)?([a-z0-9]+)|([a-z0-9]+)\s+aba)\b/);
       if (tabNumMatch && !/\bpuxar\b/.test(norm)) {
         const n = parsePtNumber(tabNumMatch[1] || tabNumMatch[2]);
@@ -12124,105 +12423,104 @@
       }
 
       // ---------------------------------------------------------------------
-      // 2. ABA 3: MODELOS PREDITIVOS (CAMPEÃO, TROCA GENÉRICA, SES/HOLT/MQO, ALFA/BETA, ECONOMETRIA)
+      // 2. ABA 3: MODELOS PREDITIVOS (CAMPEÃO, TROCA LIVRE, SES/HOLT/MQO, ALFA/BETA)
       // ---------------------------------------------------------------------
-      const isExplainReq = /\b(?:explicar|explique|o que e|significado|definir|defina)\b/.test(norm);
+      const isExplainReq = /\b(?:explicar|explique|explica|o que e|que diabos e|significado|definir|defina)\b/.test(norm);
 
-      // 2A. Modelo Campeão (qualquer frase natural com "campeao" ou "melhor modelo" ou "auto forecast")
-      if (!isExplainReq && !/\bprevisao\s+pontual\b|\bprevisao\s+campea\b/.test(norm) && (/\b(?:modelo\s+(?:o\s+)?campeao|auto\s*forecast|melhor\s+modelo)\b/.test(norm) || (/\bcampeao\b/.test(norm) && (/\b(?:modelo|usar|use|usa|ativar|ative|coloca|mudar|mude|muda|trocar|troque|selecionar|selecione|escolher|escolha|ir|va|vai|ver)\b/.test(norm) || state.activeTab === 'preditivo')))) {
+      // 2A. Modelo Campeão
+      if (!isExplainReq && !/\bprevisao\s+pontual\b|\bprevisao\s+campea\b/.test(norm) && (/\b(?:modelo\s+(?:o\s+)?campeao|auto\s*forecast|melhor\s+modelo|mais\s+preciso|modo\s+automatico|no\s+automatico)\b/.test(norm) || (/\bcampeao\b/.test(norm) && (/\b(?:modelo|usar|use|usa|ativar|ative|ativa|coloca|colocar|mudar|mude|muda|trocar|troque|troca|selecionar|selecione|escolher|escolha|ir|va|vai|ver|deixa)\b/.test(norm) || state.activeTab === 'preditivo')))) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         const champ = getChampionForecast();
         selectModel(champ.id);
-        return { ok: true, msg: `Modelo campeão ativado: ${champ.name} (previsão: ${champ.point} pessoas).` };
+        return { ok: true, msg: `Botei no modelo campeão: ${champ.name} (previsão: ${champ.point} pessoas).` };
       }
 
       // 2B. Suavização Exponencial Simples (SES) / Dupla (Holt) / Regressão (MQO)
-      const isSesPhrase = /\b(?:suavizacao\s+exponencial\s+simples|suavizacao\s+simples|exponencial\s+simples|modelo\s+simples|modelo\s+ses|ses)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|usar|use|coloca)\b/.test(norm) && /\bsimples\b/.test(norm));
-      const isHoltPhrase = /\b(?:suavizacao\s+exponencial\s+dupla|suavizacao\s+dupla|exponencial\s+dupla|exponencial\s+avancada|suavizacao\s+de\s+holt|modelo\s+holt|modelo\s+dupla|holt)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|usar|use|coloca)\b/.test(norm) && /\bdupla\b/.test(norm));
-      const isMqoPhrase = /\b(?:minimos\s+quadrados(?:\s+ordinarios)?|regressao\s+multipla|regressao\s+linear|modelo\s+mqo|mqo)\b/.test(norm) && !/\b(?:puxar|puxe|controlar|ferias|quebras)\b/.test(norm);
+      const isSesPhrase = /\b(?:suavizacao\s+exponencial\s+simples|suavizacao\s+simples|exponencial\s+simples|modelo\s+simples|modelo\s+ses|ses)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|troca|usar|use|usa|coloca|testa|testar)\b/.test(norm) && /\bsimples\b/.test(norm));
+      const isHoltPhrase = /\b(?:suavizacao\s+exponencial\s+dupla|suavizacao\s+dupla|exponencial\s+dupla|exponencial\s+avancada|suavizacao\s+de\s+holt|modelo\s+holt|modelo\s+dupla|holt)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|troca|usar|use|usa|coloca|testa|testar)\b/.test(norm) && /\bdupla\b/.test(norm));
+      const isMqoPhrase = /\b(?:minimos\s+quadrados(?:\s+ordinarios)?|regressao\s+multipla|regressao\s+linear|regressao|modelo\s+mqo|mqo)\b/.test(norm) && !/\b(?:puxar|puxe|puxa|controlar|ferias|quebras)\b/.test(norm);
 
       if (!isExplainReq && !/\botimiz/.test(norm)) {
         if (isSesPhrase) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           selectModel('ses');
-          return { ok: true, msg: 'Modelo alterado para Suavização Exponencial Simples (SES).' };
+          return { ok: true, msg: 'Mudei pra Suavização Exponencial Simples (SES)!' };
         }
         if (isHoltPhrase) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           selectModel('holt');
-          return { ok: true, msg: 'Modelo alterado para Suavização Exponencial Dupla (Holt).' };
+          return { ok: true, msg: 'Mudei pra Suavização Exponencial Dupla (Holt)!' };
         }
         if (isMqoPhrase) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           selectModel('mqo');
-          return { ok: true, msg: 'Modelo alterado para Regressão Múltipla (MQO).' };
+          return { ok: true, msg: 'Mudei pra Regressão Múltipla (MQO)!' };
         }
       }
 
-      // 2C. Troca genérica / cíclica de modelo ("mudar de modelo", "trocar modelo", "próximo modelo", "modelo anterior")
-      if (!isExplainReq && /\b(?:mudar\s+de\s+modelo|muda\s+de\s+modelo|mude\s+de\s+modelo|mudar\s+o\s+modelo|mude\s+o\s+modelo|trocar\s+de\s+modelo|troca\s+de\s+modelo|troque\s+de\s+modelo|trocar\s+o\s+modelo|troque\s+o\s+modelo|alterar\s+o\s+modelo|alterar\s+modelo|alternar\s+modelo|proximo\s+modelo|outro\s+modelo|modelo\s+seguinte|modelo\s+anterior|voltar\s+modelo)\b/.test(norm)) {
+      // 2C. Troca genérica / cíclica de modelo ("mudar de modelo", "passa pro outro modelo", "modelo anterior")
+      if (!isExplainReq && /\b(?:mudar\s+de\s+modelo|muda\s+de\s+modelo|mude\s+de\s+modelo|mudar\s+o\s+modelo|mude\s+o\s+modelo|muda\s+esse\s+modelo|trocar\s+de\s+modelo|troca\s+de\s+modelo|troque\s+de\s+modelo|trocar\s+o\s+modelo|troque\s+o\s+modelo|troca\s+o\s+modelo|alterar\s+o\s+modelo|alterar\s+modelo|alternar\s+modelo|proximo\s+modelo|outro\s+modelo|modelo\s+seguinte|modelo\s+anterior|voltar\s+modelo)\b/.test(norm)) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         const idxM = Math.max(0, VOICE_MODEL_CYCLE.findIndex(m => m.id === state.activeModel));
         const isPrev = /\b(?:anterior|voltar)\b/.test(norm);
         const nextM = VOICE_MODEL_CYCLE[(idxM + (isPrev ? -1 : 1) + VOICE_MODEL_CYCLE.length) % VOICE_MODEL_CYCLE.length];
         selectModel(nextM.id);
-        return { ok: true, msg: `Modelo trocado para ${nextM.label}.` };
+        return { ok: true, msg: `Troquei o modelo pra ${nextM.label}.` };
       }
 
-      // 2D. Otimização automática e ajuste incremental de alfa/beta
-      if (/\b(?:otimizar|otimize|otimiza|calibrar|calibre|ajustar\s+automaticamente)\b/.test(norm) && /\b(?:alfa|alpha|beta|ses|holt|suavizacao|modelo|rmse)\b/.test(norm)) {
+      // 2D. Otimizar / subir / descer alfa e beta
+      if (/\b(?:otimizar|otimize|otimiza|calibrar|calibre|acha\s+o\s+melhor|ajustar\s+automaticamente)\b/.test(norm) && (/\b(?:alfa|alpha|beta|ses|holt|suavizacao|modelo|rmse)\b/.test(norm) || state.activeTab === 'preditivo')) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         if (/\b(?:beta|holt|dupla)\b/.test(norm) || state.activeModel === 'holt') {
           state.activeModel = 'holt';
           optimizeHolt();
-          return { ok: true, msg: `Holt otimizado: α = ${fmtNum(state.holtAlpha, 2)} e β = ${fmtNum(state.holtBeta, 2)}.` };
+          return { ok: true, msg: `Holt otimizado! α = ${fmtNum(state.holtAlpha, 2)} e β = ${fmtNum(state.holtBeta, 2)}.` };
         }
         state.activeModel = 'ses';
         optimizeSES();
-        return { ok: true, msg: `SES otimizado: α = ${fmtNum(state.sesAlpha, 2)}.` };
+        return { ok: true, msg: `SES otimizado! α = ${fmtNum(state.sesAlpha, 2)}.` };
       }
-      if (/\b(?:aumentar|aumente|subir|sobe|diminuir|diminua|baixar|abaixar)\b/.test(norm) && /\b(?:alfa|alpha|beta)\b/.test(norm)) {
+      if (/\b(?:aumentar|aumente|aumenta|subir|sobe|diminuir|diminua|diminui|baixar|baixa|abaixar|abaixa|descer|desce)\b/.test(norm) && /\b(?:alfa|alpha|beta)\b/.test(norm)) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
-        const isDec = /\b(?:diminuir|diminua|baixar|abaixar)\b/.test(norm);
+        const isDec = /\b(?:diminuir|diminua|diminui|baixar|baixa|abaixar|abaixa|descer|desce)\b/.test(norm);
         const step = isDec ? -0.05 : 0.05;
         if (/\bbeta\b/.test(norm)) {
           state.activeModel = 'holt';
           state.holtBeta = Math.min(0.95, Math.max(0.05, Number((state.holtBeta + step).toFixed(2))));
           renderPreditivoTab();
-          return { ok: true, msg: `Parâmetro β ajustado para ${fmtNum(state.holtBeta, 2)}.` };
+          return { ok: true, msg: `Parâmetro β agora tá em ${fmtNum(state.holtBeta, 2)}.` };
         }
         if (state.activeModel === 'holt') {
           state.holtAlpha = Math.min(0.95, Math.max(0.05, Number((state.holtAlpha + step).toFixed(2))));
           renderPreditivoTab();
-          return { ok: true, msg: `Parâmetro α (Holt) ajustado para ${fmtNum(state.holtAlpha, 2)}.` };
+          return { ok: true, msg: `Parâmetro α (Holt) agora tá em ${fmtNum(state.holtAlpha, 2)}.` };
         }
         state.activeModel = 'ses';
         state.sesAlpha = Math.min(0.95, Math.max(0.05, Number((state.sesAlpha + step).toFixed(2))));
         renderPreditivoTab();
-        return { ok: true, msg: `Parâmetro α (SES) ajustado para ${fmtNum(state.sesAlpha, 2)}.` };
+        return { ok: true, msg: `Parâmetro α (SES) agora tá em ${fmtNum(state.sesAlpha, 2)}.` };
       }
 
-      // 2E. Burn-in, Janela, Dummy de quebras, Auto-detecção e Diagnósticos Econométricos
-      const burnMatch = norm.match(/(?:burn\s*in|descartar\s+inicio|excluir\s+(?:as\s+)?primeiras?)\s*(?:para|em|como|=)?\s*([a-z0-9]+)/);
+      // 2E. Burn-in, Janela, Dummy de quebras e Diagnósticos Econométricos
+      const burnMatch = norm.match(/(?:burn\s*in|descartar\s+inicio|excluir\s+(?:as\s+)?primeiras?|tirar\s+(?:as\s+)?primeiras?|tira\s+(?:as\s+)?primeiras?)\s*(?:para|em|como|=)?\s*([a-z0-9]+)/) || norm.match(/(?:tira|tirar|excluir)\s+as\s+([a-z0-9]+)\s+primeiras/);
       if (burnMatch || /\busar\s+todas\s+no\s+rmse\b/.test(norm)) {
         const val = burnMatch ? parsePtNumber(burnMatch[1]) : 0;
-        const allowed = [0, 2, 3];
-        if (val !== null && allowed.includes(Math.round(val))) {
+        if (val !== null && [0, 2, 3].includes(Math.round(val))) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           state.predBurnIn = Math.round(val);
           const sel = document.getElementById('pred-burnin-select');
           if (sel) { sel.value = String(state.predBurnIn); highlightVoiceField(sel); }
           renderPreditivoTab();
-          return { ok: true, msg: state.predBurnIn === 0 ? 'Burn-in desativado (usando todas as edições).' : `Burn-in ajustado: excluindo ${state.predBurnIn} primeiras edições no RMSE.` };
+          return { ok: true, msg: state.predBurnIn === 0 ? 'Burn-in zerado (usando todas no RMSE).' : `Burn-in ajustado: excluindo as ${state.predBurnIn} primeiras no RMSE.` };
         }
       }
 
-      if (/\b(?:janela|serie\s+completa|ultimas\s+(?:oito|8)|excluir\s+quebras|sem\s+quebras)\b/.test(norm) && !/\b(?:pdf|relatorio)\b/.test(norm)) {
+      if (/\b(?:janela|serie\s+completa|serie\s+toda|ultimas\s+(?:oito|8)|excluir\s+quebras|sem\s+quebras|ignora\s+as\s+ferias)\b/.test(norm) && !/\b(?:pdf|relatorio)\b/.test(norm)) {
         let winVal = null;
         let winLabel = '';
         if (/\b(?:ultimas\s+(?:oito|8)|8\s+edicoes)\b/.test(norm)) { winVal = 'last8'; winLabel = 'Últimas 8 edições'; }
-        else if (/\b(?:excluir\s+quebras|sem\s+quebras)\b/.test(norm)) { winVal = 'no_breaks'; winLabel = 'Excluir Quebras Estruturais'; }
-        else if (/\b(?:serie\s+completa|completa|todas)\b/.test(norm)) { winVal = 'all'; winLabel = 'Série Completa'; }
+        else if (/\b(?:excluir\s+quebras|sem\s+quebras|ignora\s+as\s+ferias)\b/.test(norm)) { winVal = 'no_breaks'; winLabel = 'Excluir Quebras Estruturais'; }
+        else if (/\b(?:serie\s+completa|serie\s+toda|completa|todas)\b/.test(norm)) { winVal = 'all'; winLabel = 'Série Completa'; }
         if (winVal) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           state.predWindow = winVal;
@@ -12241,7 +12539,7 @@
         const cb = document.getElementById('pred-break-dummy');
         if (cb) { cb.checked = state.predIncludeBreakDummy; highlightVoiceField(cb.closest('label') || cb); }
         renderPreditivoTab();
-        return { ok: true, msg: state.predIncludeBreakDummy ? 'Controle de férias/quebras estruturais ATIVADO no MQO.' : 'Controle de férias/quebras estruturais DESATIVADO no MQO.' };
+        return { ok: true, msg: state.predIncludeBreakDummy ? 'Controle de férias/quebras ATIVADO no MQO.' : 'Controle de férias/quebras DESATIVADO no MQO.' };
       }
       if (/\b(?:marcar|detectar)\s+quebras?\s+(?:automaticamente|recentes)\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para marcar quebras estruturais.' };
@@ -12249,93 +12547,93 @@
         autoFlagRecentBreaks();
         return { ok: true, msg: 'Detectando e marcando quebras estruturais recentes...' };
       }
-      if (!isExplainReq && /\bdiagnosticos?\b/.test(norm)) {
+      if (!isExplainReq && /\b(?:diagnosticos?|p\s*valores?|estatistica\s+avancada)\b/.test(norm)) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
-        const wantOpen = /\b(?:abrir|abra|abre|mostrar|mostre|ativar|ative|exibir|ver)\b/.test(norm);
-        const wantClose = /\b(?:fechar|feche|ocultar|oculte|esconder|desativar|desative)\b/.test(norm);
+        const wantOpen = /\b(?:abrir|abra|abre|mostrar|mostre|mostra|ativar|ative|exibir|ver)\b/.test(norm);
+        const wantClose = /\b(?:fechar|feche|fecha|ocultar|oculte|esconder|desativar|desative)\b/.test(norm);
         if (wantOpen && !state.showEconDiagnostics) toggleEconDiagnostics();
         else if (wantClose && state.showEconDiagnostics) toggleEconDiagnostics();
         else if (!wantOpen && !wantClose) toggleEconDiagnostics();
-        return { ok: true, msg: state.showEconDiagnostics ? 'Diagnósticos Econométricos abertos.' : 'Diagnósticos Econométricos fechados.' };
+        return { ok: true, msg: state.showEconDiagnostics ? 'Diagnósticos Econométricos abertos!' : 'Diagnósticos Econométricos fechados.' };
       }
 
       for (const mv of state.mqoVars) {
         const mvNorm = normalizeVoiceText(mv.label);
-        if (norm.includes(mvNorm) && /\b(?:ativar|ative|ativa|desativar|desative|desativa|marcar|marque|desmarcar|desmarque|alternar|alterne|ligar|desligar|simular|coloca|colocar|mudar|mude|muda|sim|nao)\b/.test(norm)) {
+        if (norm.includes(mvNorm) && /\b(?:ativar|ative|ativa|desativar|desative|desativa|marcar|marque|desmarcar|desmarque|alternar|alterne|ligar|desligar|simular|coloca|colocar|mudar|mude|muda|tem|e|sim|nao)\b/.test(norm)) {
           if (state.activeTab !== 'preditivo') switchTab('preditivo');
           state.activeModel = 'mqo';
           const wantOff = /\b(?:desativar|desative|desativa|desmarcar|desmarque|desligar|zero|0|nao|sem)\b/.test(norm);
-          const wantOn = /\b(?:ativar|ative|ativa|marcar|marque|ligar|um|1|sim|com)\b/.test(norm);
+          const wantOn = /\b(?:ativar|ative|ativa|marcar|marque|ligar|um|1|sim|com|tem|hoje\s+e)\b/.test(norm);
           state.simVars[mv.key] = wantOff ? 0 : (wantOn ? 1 : (state.simVars[mv.key] ? 0 : 1));
           renderPreditivoTab();
-          return { ok: true, msg: `Simulador MQO: "${mv.label}" definido como ${state.simVars[mv.key] ? 'SIM (1)' : 'NÃO (0)'}.` };
+          return { ok: true, msg: `Simulador MQO: "${mv.label}" marcado como ${state.simVars[mv.key] ? 'SIM (1)' : 'NÃO (0)'}.` };
         }
       }
 
       // ---------------------------------------------------------------------
-      // 3. CONSULTAS FALADAS AO VIVO (PERGUNTAS SOBRE OS DADOS)
+      // 3. CONSULTAS FALADAS AO VIVO (PERGUNTAS INFORMAIS SOBRE OS DADOS)
       // ---------------------------------------------------------------------
       const queryRes = tryVoiceLiveQuery(norm);
       if (queryRes) return queryRes;
 
       // ---------------------------------------------------------------------
-      // 4. ABA 8: CRONÔMETRO, CHECKLIST BPMN & EXPEDIÇÃO (INCLUI DESFAZER N PRATOS!)
+      // 4. ABA 8: CRONÔMETRO, CHECKLIST BPMN & EXPEDIÇÃO (INCLUI DESFAZER/ADICIONAR EM LOTE)
       // ---------------------------------------------------------------------
-      // 4A. Cronômetro / Relógio
-      const mentionsTimer = /\b(?:cronometro|relogio)\b/.test(norm) || (state.activeTab === 'operacao' && /\b(?:ativar|ative|ativa|iniciar|inicie|inicia|comecar|comece|ligar|ligue|pausar|pause|pausa|parar|pare|zerar|zere|zera|desativar|desative)\b/.test(norm) && /\btempo\b/.test(norm));
+      // 4A. Cronômetro / Relógio (super informal: "solta o relógio", "começa a contar", "dá um pause", "segura o tempo")
+      const mentionsTimer = /\b(?:cronometro|relogio)\b/.test(norm) || /\b(?:solta\s+o\s+tempo|soltar\s+o\s+tempo|roda\s+o\s+tempo|rodar\s+o\s+tempo|comeca\s+a\s+contar|comecar\s+a\s+contar|segura\s+o\s+tempo|trava\s+o\s+tempo|pausa\s+o\s+tempo|zera\s+o\s+tempo)\b/.test(norm) || (state.activeTab === 'operacao' && /\b(?:ativar|ative|ativa|iniciar|inicie|inicia|comecar|comece|ligar|ligue|pausar|pause|pausa|parar|pare|zerar|zere|zera|desativar|desative)\b/.test(norm) && /\btempo\b/.test(norm));
       if (mentionsTimer) {
-        if (/\b(?:pausar|pause|pausa|parar|pare|desativar|desative|desativa|desligar|desligue|travar|trave|interromper)\b/.test(norm)) {
+        if (/\b(?:pausar|pause|pausa|parar|pare|desativar|desative|desativa|desligar|desligue|travar|trava|trave|segura|segurar|interromper)\b/.test(norm)) {
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
           if (opSession.timerRunning) toggleTimer();
           highlightVoiceField(document.getElementById('timer-display'));
-          return { ok: true, msg: 'Cronômetro pausado.' };
+          return { ok: true, msg: 'Cronômetro pausado!' };
         }
         if (/\b(?:zerar|zere|zera|reiniciar|reinicie|resetar|resete|limpar|limpe)\b/.test(norm)) {
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
           resetTimer();
           highlightVoiceField(document.getElementById('timer-display'));
-          return { ok: true, msg: 'Cronômetro zerado.' };
+          return { ok: true, msg: 'Cronômetro zerado!' };
         }
-        if (/\b(?:enviar|envie|mandar|mande|transferir|jogar)\b/.test(norm)) {
+        if (/\b(?:enviar|envie|mandar|mande|manda|transferir|coloca)\b/.test(norm) && /\b(?:edicao|global)\b/.test(norm)) {
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
           sendTimerToGlobal();
-          return { ok: true, msg: 'Tempo do cronômetro enviado para o Controle Global.' };
+          return { ok: true, msg: 'Mandei o tempo do cronômetro pro Controle Global!' };
         }
         if (/\b(?:alternar|alterne)\b/.test(norm)) {
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
           toggleTimer();
-          return { ok: true, msg: opSession.timerRunning ? 'Cronômetro ativado.' : 'Cronômetro pausado.' };
+          return { ok: true, msg: opSession.timerRunning ? 'Cronômetro rodando!' : 'Cronômetro pausado!' };
         }
-        // Qualquer verbo de ligar/ativar/iniciar/começar/soltar/rodar/abrir ou só "cronômetro"
         if (state.activeTab !== 'operacao') switchTab('operacao');
         switchOpSubTab('bpmn');
         if (!opSession.timerRunning) toggleTimer();
         highlightVoiceField(document.getElementById('timer-display'));
-        return { ok: true, msg: 'Cronômetro ativado (meta: 180 min).' };
+        return { ok: true, msg: 'Cronômetro ativado! Meta de 180 min rodando.' };
       }
 
-      const deltaMinMatch = norm.match(/(adicionar|adicione|adiciona|somar|some|soma|aumentar|mais|coloca|colocar|tirar|tire|tira|diminuir|remover|menos)\s+(.+?)\s+minutos?(?:\s+(?:no|ao|do)\s+(?:cronometro|relogio|tempo))?/);
-      if (deltaMinMatch && !/\bduracao\b/.test(norm)) {
-        const mins = parsePtNumber(deltaMinMatch[2]);
+      // Somar ou subtrair minutos/horas no cronômetro ("soma meia hora", "mais 15 minutos", "tira 10 minutos")
+      const deltaTimerMatch = norm.match(/(adicionar|adicione|adiciona|somar|some|soma|aumentar|mais|coloca|colocar|tirar|tire|tira|diminuir|remover|menos)\s+(.+?)\s*(minutos?|min|horas?|h)\b/);
+      if (deltaTimerMatch && !/\b(?:duracao|levou|demorou|durou)\b/.test(norm)) {
+        const mins = parsePtDurationMinutes(`${deltaTimerMatch[2]} ${deltaTimerMatch[3]}`);
         if (mins && mins > 0) {
-          const isNeg = /^(?:tirar|tire|tira|diminuir|remover|menos)/.test(deltaMinMatch[1]);
-          const val = isNeg ? -Math.round(mins) : Math.round(mins);
+          const isNeg = /^(?:tirar|tire|tira|diminuir|remover|menos)/.test(deltaTimerMatch[1]);
+          const val = isNeg ? -mins : mins;
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
           addTimerMinutes(val);
           highlightVoiceField(document.getElementById('timer-display'));
-          return { ok: true, msg: `${val > 0 ? 'Adicionados +' : 'Removidos '}${val} minuto(s) no cronômetro.` };
+          return { ok: true, msg: `${val > 0 ? 'Somei +' : 'Tirei '}${val} min no cronômetro.` };
         }
       }
 
-      // 4B. Expedição: DESFAZER / REMOVER / TIRAR N PRATOS (ex.: "desfazer 7 pratos", "tirar 3 vegetarianos", "menos 2 pratos")
-      const isUndoVerb = /\b(?:desfazer|desfaca|desfaz|tirar|tire|tira|retirar|retire|retira|remover|remova|remove|apagar|apague|apaga|diminuir|diminua|cancelar|cancele|menos)\b/.test(norm);
+      // 4B. Expedição: DESFAZER / ERREI / TIRAR / VOLTAR N PRATOS ("desfazer 7 pratos", "errei 7", "volta 3 pratos", "tira 2 veg")
+      const isUndoVerb = /\b(?:desfazer|desfaca|desfaz|errei|tirar|tire|tira|retirar|retire|retira|remover|remova|remove|apagar|apague|apaga|diminuir|diminua|cancelar|cancele|volta|voltar|menos)\b/.test(norm);
       const isPlateWord = /\b(?:pratos?|porcoes|porcao|vegetarianos?|vegetariana|veg|pts|ultimo|ultima)\b/.test(norm);
-      if (isUndoVerb && isPlateWord && !/\b(?:estoque|dispensa|despensa|geladeira|gargalo|capex)\b/.test(norm)) {
+      if (isUndoVerb && (isPlateWord || (/\berrei\b/.test(norm) && extractNumberFromText(norm) !== null)) && !/\b(?:estoque|dispensa|despensa|geladeira|gargalo|capex|aba|abas)\b/.test(norm)) {
         const nExtracted = extractNumberFromText(norm);
         const qty = nExtracted !== null && nExtracted > 0 ? Math.round(nExtracted) : 1;
         const tipoFilter = /\b(?:vegetarianos?|vegetariana|veg|pts)\b/.test(norm)
@@ -12345,13 +12643,13 @@
         switchOpSubTab('expedicao');
         return voiceUndoPlatesBatch(qty, tipoFilter);
       }
-      if (/^(?:desfazer|desfaca|desfaz)$/.test(norm) && state.activeTab === 'operacao') {
+      if (/^(?:desfazer|desfaca|desfaz|errei)$/.test(norm) && state.activeTab === 'operacao') {
         switchOpSubTab('expedicao');
         return voiceUndoPlatesBatch(1, null);
       }
 
-      // 4C. Expedição: ADICIONAR / SERVIR N PRATOS (Padrão ou Veg)
-      const isAddPlateVerb = /\b(?:mais|adicionar|adicione|adiciona|servir|sirva|servi|serviu|servimos|registrar|registre|registra|saiu|sairam|somar|some|coloca|colocar|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d+)\b/.test(norm);
+      // 4C. Expedição: ADICIONAR / SERVIR N PRATOS ("mais 5 pratos", "saiu 3 pratos", "servi 2 veg", "saiu 1")
+      const isAddPlateVerb = /\b(?:mais|adicionar|adicione|adiciona|servir|sirva|servi|serviu|servimos|registrar|registre|registra|saiu|sairam|chegou|chegaram|somar|some|coloca|colocar|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d+)\b/.test(norm);
       if (isAddPlateVerb && /\b(?:vegetarianos?|vegetariana|veg|pts)\b/.test(norm) && !/\b(?:cota|minimo|receita|explicar|o que e)\b/.test(norm)) {
         const nExtracted = extractNumberFromText(norm);
         const qty = nExtracted !== null && nExtracted > 0 ? Math.round(nExtracted) : 1;
@@ -12359,7 +12657,7 @@
         switchOpSubTab('expedicao');
         return voiceAddPlatesBatch(qty, 'veg');
       }
-      if (isAddPlateVerb && /\b(?:pratos?|porcoes|porcao)\b/.test(norm) && !/\b(?:custo|padrao\s+global|capacidade|especial|simular|minimo|minutos|mercado|explicar|o que e|cardapio|receita|estoque)\b/.test(norm)) {
+      if ((isAddPlateVerb && /\b(?:pratos?|porcoes|porcao)\b/.test(norm) && !/\b(?:custo|padrao\s+global|capacidade|especial|simular|minimo|minutos|mercado|explicar|o que e|cardapio|receita|estoque)\b/.test(norm)) || (state.activeTab === 'operacao' && /^(?:saiu|sairam|mais)\s+[a-z0-9]+$/.test(norm))) {
         const nExtracted = extractNumberFromText(norm);
         const qty = nExtracted !== null && nExtracted > 0 ? Math.round(nExtracted) : 1;
         switchTab('operacao');
@@ -12368,11 +12666,11 @@
       }
 
       // 4D. Outros comandos da Expedição e Sub-abas BPMN
-      if (/\b(?:marcar|marque|marca|registrar|registre|fizemos)\s+divulgacao\b|\bdivulgacao\s+feita\b/.test(norm)) {
+      if (/\b(?:marcar|marque|marca|registrar|registre|fizemos|avisa\s+que)\s+(?:a\s+)?divulgacao\b|\bdivulgacao\s+feita\b|\bdivulgamos\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('expedicao');
         markAnnouncementNow();
-        return { ok: true, msg: 'Horário da divulgação registrado.' };
+        return { ok: true, msg: 'Horário da divulgação registrado!' };
       }
       if (/\bsimular\s+fluxo\b/.test(norm)) {
         switchTab('operacao');
@@ -12386,67 +12684,69 @@
         resetExpeditionSession();
         return { ok: true, msg: 'Sessão de expedição zerada.' };
       }
-      if (/\b(?:fechar|feche|encerrar|encerre|enviar|envie|finalizar)\b/.test(norm) && /\bexpedicao\b/.test(norm)) {
+      if (/\b(?:fechar|feche|encerrar|encerre|encerra|enviar|envie|manda|finalizar)\b/.test(norm) && /\b(?:expedicao|global)\b/.test(norm) && !/\bcronometro\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('expedicao');
         sendExpeditionToGlobal();
-        return { ok: true, msg: 'Expedição encerrada e enviada ao Controle Global.' };
+        return { ok: true, msg: 'Expedição fechada e enviada pro Controle Global!' };
       }
-      if (/\b(?:sair|fechar|feche)\b.*\btela\s+cheia\b/.test(norm)) {
+      if (/\b(?:sair|fechar|feche|fecha)\b.*\btela\s+cheia\b/.test(norm)) {
         closeExpeditionFullscreen();
-        return { ok: true, msg: 'Modo tela cheia encerrado.' };
+        return { ok: true, msg: 'Saí da tela cheia.' };
       }
       if (/\btela\s+cheia\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('expedicao');
         openExpeditionFullscreen();
-        return { ok: true, msg: 'Contador de Expedição em tela cheia.' };
+        return { ok: true, msg: 'Contador de Expedição em tela cheia!' };
       }
       if (/\b(?:expedicao|contador\s+de\s+expedicao|contador\s+de\s+pratos)\b/.test(norm) && /\b(?:abrir|abra|abre|ir|va|vai|mostrar|mostre|mudar|mude|entrar|tela|ver)\b|^expedicao$|^contador$/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('expedicao');
-        return { ok: true, msg: 'Aberto: Contador de Expedição (Aba 8).' };
+        return { ok: true, msg: 'Abri o Contador de Expedição (Aba 8).' };
       }
       if (/\b(?:checklist|bpmn)\b/.test(norm) && /\b(?:abrir|abra|abre|ir|va|vai|mostrar|mostre|mudar|mude|entrar|ver)\b|^checklist$|^bpmn$/.test(norm) && !/\b(?:reiniciar|zerar|resetar|limpar)\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('bpmn');
-        return { ok: true, msg: 'Aberto: Checklist BPMN & Cronômetro (Aba 8).' };
+        return { ok: true, msg: 'Abri o Checklist BPMN & Cronômetro (Aba 8).' };
       }
-      if (/\b(?:reiniciar|reinicie|zerar|zere|limpar|limpe|resetar)\b/.test(norm) && /\b(?:checklist|bpmn|etapas)\b/.test(norm)) {
+      if (/\b(?:reiniciar|reinicie|zerar|zere|zera|limpar|limpe|resetar)\b/.test(norm) && /\b(?:checklist|bpmn|etapas)\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('bpmn');
         resetBpmnChecklist();
-        return { ok: true, msg: 'Checklist BPMN reiniciado.' };
+        return { ok: true, msg: 'Checklist BPMN reiniciado!' };
       }
 
-      // 4E. Marcar / Desmarcar qualquer uma das 19 tarefas do BPMN (natural: "marcar...", "já fizemos...", "concluir...")
-      const bpmnTaskMatch = norm.match(/^(marcar|marque|marca|concluir|conclua|finalizar|finalize|checar|cheque|ja fizemos|fizemos|ja fiz|fiz|desmarcar|desmarque|desmarca)\s+(?:que\s+(?:a\s+gente\s+)?|a\s+tarefa\s+|a\s+etapa\s+|etapa\s+|tarefa\s+)?(.+)$/);
+      // 4E. Marcar / Desmarcar qualquer uma das 19 tarefas do BPMN (super natural: "já fizemos o mise en place", "fogo principal ligado", "compras feitas")
+      const bpmnTaskMatch = norm.match(/^(marcar|marque|marca|concluir|conclua|finalizar|finalize|checar|cheque|ja\s+fizemos|fizemos|ja\s+fiz|fiz|ja\s+definimos|ja\s+abrimos|ja\s+limpamos|desmarcar|desmarque|desmarca)\s+(?:que\s+(?:a\s+gente\s+)?|a\s+tarefa\s+|a\s+etapa\s+|etapa\s+|tarefa\s+)?(.+)$/) || norm.match(/^(.+?)\s+(feitas?|feito|concluid[oa]|pront[oa]|ligad[oa]|abert[oa]|divulgad[oa])$/);
       if (bpmnTaskMatch && !/\b(?:divulgacao|quebra|como\s+(?:adquirido|pendente|orcamento|aberto|fechado|comprado)|prato\s+especial|dia\s+atipico)\b/.test(norm)) {
+        const isSuffixStyle = /^(?:feitas?|feito|concluid[oa]|pront[oa]|ligad[oa]|abert[oa]|divulgad[oa])$/.test(bpmnTaskMatch[2]);
+        const queryPart = isSuffixStyle ? bpmnTaskMatch[1] : bpmnTaskMatch[2];
         const allTasks = BPMN_LANES.flatMap(l => l.tasks);
-        const taskNum = parsePtNumber(bpmnTaskMatch[2]);
+        const taskNum = parsePtNumber(queryPart);
         let foundTask = null;
-        if (taskNum !== null && taskNum >= 1 && taskNum <= allTasks.length && /^\s*(?:numero\s*)?(?:\d+|[a-z]+)\s*$/.test(bpmnTaskMatch[2])) {
+        if (taskNum !== null && taskNum >= 1 && taskNum <= allTasks.length && /^\s*(?:numero\s*)?(?:\d+|[a-z]+)\s*$/.test(queryPart)) {
           foundTask = allTasks[Math.round(taskNum) - 1];
         } else {
-          foundTask = voiceFuzzyFind(allTasks, bpmnTaskMatch[2], t => `${t.label} ${t.note}`, 0.44);
+          foundTask = voiceFuzzyFind(allTasks, queryPart, t => `${t.label} ${t.note}`, 0.44);
         }
         if (foundTask) {
           if (state.activeTab !== 'operacao') switchTab('operacao');
           switchOpSubTab('bpmn');
-          const wantUncheck = /^desmarc/.test(bpmnTaskMatch[1]);
+          const wantUncheck = !isSuffixStyle && /^desmarc/.test(bpmnTaskMatch[1]);
           const isChecked = !!opSession.bpmnChecked[foundTask.id];
           if (wantUncheck && isChecked) toggleBpmnTask(foundTask.id);
           else if (!wantUncheck && !isChecked) toggleBpmnTask(foundTask.id);
-          return { ok: true, msg: `${wantUncheck ? 'Desmarcada' : 'Concluída'} etapa BPMN: "${foundTask.label}".` };
+          return { ok: true, msg: `${wantUncheck ? 'Desmarquei' : 'Marquei como feita'} no BPMN: "${foundTask.label}".` };
         }
       }
 
       // ---------------------------------------------------------------------
       // 5. ABA 2 (CUSTOS & SROI) E ABA 9 (VARIAÇÕES & DESVIOS)
       // ---------------------------------------------------------------------
-      if (/\b(?:baixa\s+escala|atipicos|menos\s+de\s+(?:20|vinte))\b/.test(norm)) {
-        const wantOff = /\b(?:incluir|inclua|mostrar|mostre|desmarcar|desmarque|desativar|desative|nao\s+ignorar)\b/.test(norm);
-        const wantOn = /\b(?:ignorar|ignore|excluir|exclua|remover|ativar|ative|marcar|marque)\b/.test(norm);
+      if (/\b(?:baixa\s+escala|atipicos|dias?\s+(?:fracos?|vazios?)|menos\s+de\s+(?:20|vinte))\b/.test(norm)) {
+        const wantOff = /\b(?:incluir|inclua|mostrar|mostre|volta|voltar|desmarcar|desmarque|desativar|desative|nao\s+ignorar)\b/.test(norm);
+        const wantOn = /\b(?:ignorar|ignore|ignora|tira|tirar|excluir|exclua|remover|ativar|ative|marcar|marque)\b/.test(norm);
         const nextVal = wantOff ? false : (wantOn ? true : null);
         if (state.activeTab === 'variacoes' || /\bvariac/.test(norm)) {
           if (state.activeTab !== 'variacoes') switchTab('variacoes');
@@ -12464,15 +12764,15 @@
         return { ok: true, msg: state.costExcludeLowScale ? 'Custos & SROI: atípicos (<20 pessoas) ignorados.' : 'Custos & SROI: todas as edições incluídas.' };
       }
 
-      if (/\b(?:salvar|salve)\s+(?:o\s+)?(?:padrao\s+)?(?:sroi|parametros\s+sroi)\b/.test(norm)) {
+      if (/\b(?:salvar|salve|salva)\s+(?:o\s+)?(?:padrao\s+)?(?:sroi|parametros\s+sroi)\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar o padrão SROI.' };
         if (state.activeTab !== 'custos') switchTab('custos');
         saveSroiParams();
         return { ok: true, msg: 'Salvando parâmetros padrão de SROI...' };
       }
 
-      // Simulador natural de escala ("e se vierem 55 pessoas?", "quanto custa para 60 pessoas?", "simular 50 pessoas")
-      if (/\b(?:simular|simule|e\s+se\s+vierem|quanto\s+custa\s+para|escala\s+(?:de|para))\b/.test(norm)) {
+      // Simulador informal de escala ("e se colar 55 pessoas?", "simula aí pra 50", "quanto sai pra 45 pratos?")
+      if (/\b(?:simular|simule|simula|e\s+se\s+(?:vierem|colar|colarem)|quanto\s+(?:custa|sai)\s+para|escala\s+(?:de|para))\b/.test(norm)) {
         const q = extractNumberFromText(norm);
         if (q !== null && q >= 5 && q <= 200) {
           const spec = VOICE_FIELD_SPECS.find(s => s.key === 'simulador_escala');
@@ -12486,28 +12786,28 @@
         state.varParams.regime_contabil = 'competencia';
         renderVariacoesTab();
         highlightVoiceField(document.getElementById('var-regime-select'));
-        return { ok: true, msg: 'Aba 9 alterada para Regime de Competência (CMV Ajustado).' };
+        return { ok: true, msg: 'Aba 9 alterada pra Regime de Competência (CMV Ajustado).' };
       }
-      if (!isExplainReq && /\b(?:regime\s+de\s+caixa|modo\s+caixa|cupons\s+pagos)\b/.test(norm)) {
+      if (!isExplainReq && /\b(?:regime\s+de\s+caixa|modo\s+caixa|volta\s+para\s+o\s+caixa|cupons\s+pagos)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         state.varParams.regime_contabil = 'caixa';
         renderVariacoesTab();
         highlightVoiceField(document.getElementById('var-regime-select'));
-        return { ok: true, msg: 'Aba 9 alterada para Regime de Caixa (Cupons Pagos).' };
+        return { ok: true, msg: 'Aba 9 alterada pra Regime de Caixa (Cupons Pagos).' };
       }
-      if (!isExplainReq && /\b(?:custeio\s+variavel|modo\s+misto|metodo\s+misto|\bcvp\b)\b/.test(norm)) {
+      if (!isExplainReq && /\b(?:custeio\s+variavel|modo\s+misto|metodo\s+misto|para\s+a?\s*variavel|\bcvp\b)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         state.varParams.budget_mode = 'mixed';
         renderVariacoesTab();
         highlightVoiceField(document.getElementById('var-budget-mode'));
-        return { ok: true, msg: 'Aba 9 alterada para Custeio Variável / Misto (CVP).' };
+        return { ok: true, msg: 'Aba 9 alterada pra Custeio Variável / Misto (CVP).' };
       }
-      if (!isExplainReq && /\b(?:custeio\s+(?:por\s+)?absorcao|modo\s+unitario|metodo\s+unitario)\b/.test(norm)) {
+      if (!isExplainReq && /\b(?:custeio\s+(?:por\s+)?absorcao|modo\s+unitario|metodo\s+unitario|para\s+a?\s*absorcao)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         state.varParams.budget_mode = 'unit';
         renderVariacoesTab();
         highlightVoiceField(document.getElementById('var-budget-mode'));
-        return { ok: true, msg: 'Aba 9 alterada para Custeio por Absorção / Unitário.' };
+        return { ok: true, msg: 'Aba 9 alterada pra Custeio por Absorção / Unitário.' };
       }
       if (/\b(?:origem|padrao)\b/.test(norm) && /\b(?:ficha\s+tecnica|bom|individual|benchmark\s+global)\b/.test(norm) && extractNumberFromText(norm) === null) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
@@ -12528,27 +12828,27 @@
       if (/\b(?:puxar|puxe|puxa|importar)\b/.test(norm) && /\b(?:regressao|aba\s*2|custos)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         pullOlsIntoVarianceStd();
-        return { ok: true, msg: 'Parâmetros CF/CVu puxados da regressão da Aba 2.' };
+        return { ok: true, msg: 'Parâmetros CF/CVu puxados da regressão da Aba 2!' };
       }
-      if (/\b(?:media\s+historica|calibrar\s+mod|calibre\s+mod)\b/.test(norm)) {
+      if (/\b(?:media\s+historica|calibrar\s+mod|calibre\s+mod|calibra\s+a?\s*mod)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         setModStdFromHistory();
         return { ok: true, msg: 'Meta de MOD calibrada pela média histórica.' };
       }
-      if (/\b(?:salvar|salve)\s+(?:as\s+)?(?:premissas|variacoes)\b/.test(norm)) {
+      if (/\b(?:salvar|salve|salva)\s+(?:as\s+)?(?:premissas|variacoes)\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar premissas.' };
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         saveVariacoesParams();
         return { ok: true, msg: 'Salvando premissas de variações...' };
       }
-      if (/\b(?:filtrar|filtre|mostrar|mostre|so|apenas|ver)\b/.test(norm) && /\b(?:desfavorave(?:l|is)|favorave(?:l|is))\b/.test(norm)) {
+      if (/\b(?:filtrar|filtre|mostrar|mostre|mostra|so|apenas|ver)\b/.test(norm) && /\b(?:desfavorave(?:l|is)|favorave(?:l|is)|ruins|bons)\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
-        const nextSt = /\bdesfavorave/.test(norm) ? 'VOF Desfavorável' : 'VOF Favorável';
+        const nextSt = /\b(?:desfavorave|ruins)\b/.test(norm) ? 'VOF Desfavorável' : 'VOF Favorável';
         state.varFilterStatus = nextSt;
         renderVariacoesTab();
         return { ok: true, msg: `Filtro de variações aplicado: ${nextSt}.` };
       }
-      if (!isExplainReq && /\b(?:nivel\s*(?:3|tres)|insumo\s+sku|lancar\s+sku|adicionar\s+sku)\b/.test(norm)) {
+      if (!isExplainReq && /\b(?:nivel\s*(?:3|tres)|insumo\s+sku|lancar\s+(?:sku|insumo)|adicionar\s+sku)\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para lançar insumos Nível 3 (SKU).' };
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         const targetId = state.varSelectedEditionId || (state.editions[0] && state.editions[0].id);
@@ -12559,9 +12859,8 @@
       }
 
       // ---------------------------------------------------------------------
-      // 6. ABA 4 (ESTOQUE): FILTROS, ORDENAÇÃO, STATUS, CRIAÇÃO E AJUSTES +/-
+      // 6. ABA 4 (ESTOQUE): FILTROS, ORDENAÇÃO, STATUS, CRIAÇÃO E MOVIMENTAÇÃO INFORMAL
       // ---------------------------------------------------------------------
-      // Criação rápida de item numa só frase ("novo item no estoque: 3 pacotes de macarrão na dispensa")
       const newStockSentence = original.match(/^(?:novo\s+item|cadastrar\s+item|adicionar\s+novo\s+item)(?:\s+no\s+estoque)?[:\s]+(.+)$/i);
       if (newStockSentence) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para cadastrar itens no estoque.' };
@@ -12582,28 +12881,28 @@
         if (document.getElementById('stk-status')) document.getElementById('stk-status').value = status;
         const itemEl = document.getElementById('stk-item');
         if (itemEl && itemName) { itemEl.value = itemName; highlightVoiceField(itemEl); }
-        return { ok: true, msg: `Ficha de estoque preenchida: ${Math.round(qty)}× "${itemName}" (${local}). Diga "Salvar item" para gravar.` };
+        return { ok: true, msg: `Preenchi no estoque: ${Math.round(qty)}× "${itemName}" (${local}). Diga "Salvar item" pra gravar!` };
       }
 
-      if (/\b(?:filtrar|filtre|mostrar|mostre|ver|apenas|so)\b/.test(norm) && /\b(?:dispensa|despensa|geladeira|validade|vencendo|vencido|alerta|essencia(?:l|is)|perecive(?:l|is)|temperos?|descartave(?:l|is)|abertos?|fechados?)\b/.test(norm)) {
+      if (/\b(?:filtrar|filtre|mostrar|mostre|mostra|ver|apenas|so|o\s+que\s+tem\s+na|da\s+uma\s+olhada\s+na)\b/.test(norm) && /\b(?:dispensa|despensa|geladeira|validade|vencendo|vencido|alerta|essencia(?:l|is)|perecive(?:l|is)|temperos?|descartave(?:l|is)|abertos?|fechados?)\b/.test(norm)) {
         if (state.activeTab !== 'estoque') switchTab('estoque');
         if (/\b(?:validade|vencendo|vencido|alerta|vencimento)\b/.test(norm)) {
           const wantOff = /\b(?:desativar|desative|tirar|remover|todos)\b/.test(norm);
           state.stockFilters.expiryOnly = wantOff ? false : true;
           renderEstoqueTab();
-          return { ok: true, msg: state.stockFilters.expiryOnly ? 'Estoque: exibindo apenas itens com validade/alerta.' : 'Estoque: filtro de validade removido.' };
+          return { ok: true, msg: state.stockFilters.expiryOnly ? 'Estoque: mostrando só itens com validade/alerta.' : 'Estoque: filtro de validade removido.' };
         }
         if (/\bdispensa\b|\bdespensa\b/.test(norm)) { setStockFilter('local', 'Dispensa'); return { ok: true, msg: 'Estoque filtrado: Dispensa.' }; }
         if (/\bgeladeira\b/.test(norm)) { setStockFilter('local', 'Geladeira'); return { ok: true, msg: 'Estoque filtrado: Geladeira.' }; }
-        if (/\bessencia(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Essencial'); return { ok: true, msg: 'Estoque filtrado: categoria Essencial.' }; }
-        if (/\bperecive(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Perecível'); return { ok: true, msg: 'Estoque filtrado: categoria Perecível.' }; }
-        if (/\btemperos?\b/.test(norm)) { setStockFilter('categoria', 'Temperos'); return { ok: true, msg: 'Estoque filtrado: categoria Temperos.' }; }
-        if (/\bdescartave(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Descartável'); return { ok: true, msg: 'Estoque filtrado: categoria Descartável.' }; }
-        if (/\babertos?\b/.test(norm)) { setStockFilter('status', 'Aberto'); return { ok: true, msg: 'Estoque filtrado: itens Abertos.' }; }
-        if (/\bfechados?\b/.test(norm)) { setStockFilter('status', 'Fechado'); return { ok: true, msg: 'Estoque filtrado: itens Fechados.' }; }
+        if (/\bessencia(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Essencial'); return { ok: true, msg: 'Estoque filtrado: Essencial.' }; }
+        if (/\bperecive(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Perecível'); return { ok: true, msg: 'Estoque filtrado: Perecível.' }; }
+        if (/\btemperos?\b/.test(norm)) { setStockFilter('categoria', 'Temperos'); return { ok: true, msg: 'Estoque filtrado: Temperos.' }; }
+        if (/\bdescartave(?:l|is)\b/.test(norm)) { setStockFilter('categoria', 'Descartável'); return { ok: true, msg: 'Estoque filtrado: Descartável.' }; }
+        if (/\babertos?\b/.test(norm)) { setStockFilter('status', 'Aberto'); return { ok: true, msg: 'Estoque filtrado: Abertos.' }; }
+        if (/\bfechados?\b/.test(norm)) { setStockFilter('status', 'Fechado'); return { ok: true, msg: 'Estoque filtrado: Fechados.' }; }
       }
 
-      if (/\b(?:limpar|limpe|limpa|zerar|zere|tirar|tire|tira|remover)\s+(?:os\s+)?filtros?\b/.test(norm)) {
+      if (/\b(?:limpar|limpe|limpa|zerar|zere|tirar|tire|tira|remover)\s+(?:os\s+)?filtros?\b|\bmostrar\s+tudo\s+do\s+estoque\b/.test(norm)) {
         if (state.activeTab === 'estoque' || /\bestoque\b/.test(norm)) {
           state.stockFilters = { local: 'Todos', categoria: 'Todos', status: 'Todos', expiryOnly: false };
           const s = document.getElementById('stk-search'); if (s) s.value = '';
@@ -12639,6 +12938,19 @@
         return { ok: true, msg: `Estoque ordenado por ${sortStkMatch[1]}.` };
       }
 
+      // Informal status estoque ("abrimos o arroz", "fecha o sal", "marcar arroz como aberto")
+      const informalOpenStk = norm.match(/^(abrimos|abri|abriram|fechamos|fechei|fecha)\s+(?:o\s+|a\s+)?(.+)$/);
+      if (informalOpenStk && !/\b(?:cozinha|modal|janela|pdf|previa|painel|mumu|expedicao|diagnostico|dicionario|backup)\b/.test(informalOpenStk[2])) {
+        const found = voiceFuzzyFind(state.inventory, informalOpenStk[2], it => it.item, 0.56);
+        if (found) {
+          if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para alterar o estoque.' };
+          switchTab('estoque');
+          const nextSt = /^abr/.test(informalOpenStk[1]) ? 'Aberto' : 'Fechado';
+          updateStockField(found.id, 'status_uso', nextSt);
+          return { ok: true, msg: `Show! "${found.item}" marcado como ${nextSt}.` };
+        }
+      }
+
       const stkStatusMatch = norm.match(/(?:marcar|marque|marca|definir|defina|mudar|mude|coloca|colocar|coloque)\s+(.+?)\s+(?:como|para)\s+(aberto|fechado)$/);
       if (stkStatusMatch) {
         const found = voiceFuzzyFind(state.inventory, stkStatusMatch[1], it => it.item, 0.50);
@@ -12651,16 +12963,17 @@
         }
       }
 
-      const stockDeltaMatch = norm.match(/^(tirar|tire|tira|retirar|retire|retira|remover|remova|remove|baixar|baixe|baixa|dar baixa em|diminuir|diminua|somar|some|soma|adicionar|adicione|adiciona|coloca|colocar|coloque|aumentar|aumente)\s+(.+?)\s+(?:unidades?\s+de\s+|pacotes?\s+de\s+)?(.+?)(?:\s+(?:do|da|no|na)\s+(?:estoque|dispensa|despensa|geladeira))?$/);
+      // Movimentação informal de estoque ("gastamos 2 arroz", "usamos 3 óleo", "chegou 5 leite", "compramos 3 cebola", "tirar 2 arroz")
+      const stockDeltaMatch = norm.match(/^(tirar|tire|tira|retirar|retire|retira|remover|remova|remove|baixar|baixe|baixa|dar\s+baixa\s+em|diminuir|diminua|gastamos|gastei|usamos|usei|acabou|acabaram|somar|some|soma|adicionar|adicione|adiciona|coloca|colocar|coloque|aumentar|aumente|chegou|chegaram|compramos|comprei|botamos)\s+(.+?)\s+(?:unidades?\s+de\s+|pacotes?\s+de\s+|litros?\s+de\s+|garrafas?\s+de\s+)?(.+?)(?:\s+(?:do|da|no|na)\s+(?:estoque|dispensa|despensa|geladeira))?$/);
       if (stockDeltaMatch) {
         const verb = stockDeltaMatch[1];
         const qty = parsePtNumber(stockDeltaMatch[2]);
         const itemQuery = stockDeltaMatch[3];
-        if (qty !== null && qty > 0 && itemQuery && !/\bminutos?\b|\bpratos?\b|\bveg/.test(itemQuery)) {
+        if (qty !== null && qty > 0 && itemQuery && !/\b(?:minutos?|horas?|pratos?|veg|reais|gargalos?)\b/.test(itemQuery)) {
           const found = voiceFuzzyFind(state.inventory, itemQuery, it => it.item, 0.50);
           if (found) {
             if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para movimentar o estoque.' };
-            const isSub = /^(tirar|tire|tira|retirar|retire|retira|remover|remova|remove|baixar|baixe|baixa|dar baixa|diminuir|diminua)/.test(verb);
+            const isSub = /^(?:tirar|tire|tira|retirar|retire|retira|remover|remova|remove|baixar|baixe|baixa|dar\s+baixa|diminuir|diminua|gastamos|gastei|usamos|usei|acabou|acabaram)/.test(verb);
             const delta = isSub ? -Math.round(qty) : Math.round(qty);
             switchTab('estoque');
             stepStockUnits(found.id, delta);
@@ -12672,7 +12985,30 @@
       // ---------------------------------------------------------------------
       // 7. ABA 5 (EQUIPAMENTOS & CAPEX) E ABA 6 (AUDITORIA)
       // ---------------------------------------------------------------------
-      const capexBumpMatch = norm.match(/(?:mais\s+([a-z0-9]+)\s+gargalos?|registrar\s+(?:([a-z0-9]+)\s+)?gargalos?|registre\s+gargalo|adicionar\s+gargalo|adicione\s+gargalo|gargalo)\s+(?:no|na|em|para)?\s*(.+)$/);
+      // Informal CAPEX: "faltou esmeril", "o esmeril fez falta", "mais 1 gargalo no esmeril"
+      const capexMissingMatch = norm.match(/^(?:faltou|faltaram|fez\s+falta|fizeram\s+falta)\s+(?:o\s+|a\s+|um\s+|uma\s+)?(.+?)(?:\s+de\s+novo|\s+hoje)?$/) || norm.match(/^(?:o\s+|a\s+)?(.+?)\s+(?:fez\s+falta|faltou)(?:\s+de\s+novo|\s+hoje)?$/);
+      if (capexMissingMatch) {
+        const found = voiceFuzzyFind(state.capex, capexMissingMatch[1], c => c.item, 0.48);
+        if (found) {
+          if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para registrar gargalos.' };
+          switchTab('capex');
+          bumpCapexFreq(found.id, 1);
+          return { ok: true, msg: `Anotado! +1 Gargalo em "${found.item}" na Matriz CAPEX.` };
+        }
+      }
+
+      const capexBoughtMatch = norm.match(/^(?:compramos|comprei|adquirimos|chegou)\s+(?:o\s+|a\s+|um\s+|uma\s+)?(.+)$/);
+      if (capexBoughtMatch && !/\d/.test(capexBoughtMatch[1])) {
+        const found = voiceFuzzyFind(state.capex, capexBoughtMatch[1], c => c.item, 0.56);
+        if (found) {
+          if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para alterar CAPEX.' };
+          switchTab('capex');
+          updateCapexField(found.id, 'status', 'Adquirido');
+          return { ok: true, msg: `Boa! Marquei "${found.item}" como Adquirido no CAPEX.` };
+        }
+      }
+
+      const capexBumpMatch = norm.match(/(?:mais\s+([a-z0-9]+)\s+gargalos?|registrar\s+(?:([a-z0-9]+)\s+)?gargalos?|registre\s+gargalo|marca(?:r)?\s+gargalo|adicionar\s+gargalo|adicione\s+gargalo|gargalo)\s+(?:no|na|em|para)?\s*(.+)$/);
       if (capexBumpMatch) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para registrar gargalos.' };
         const qty = parsePtNumber(capexBumpMatch[1] || capexBumpMatch[2]) || 1;
@@ -12685,20 +13021,20 @@
         return { ok: false, msg: `Equipamento "${capexBumpMatch[3]}" não encontrado na Matriz CAPEX.` };
       }
 
-      const capexStatusItemMatch = norm.match(/(?:marcar|marque|marca|mudar|mude|definir|defina|coloca|colocar|coloque)\s+(.+?)\s+(?:como|para)\s+(pendente|em orcamento|orcamento|adquirido|comprado)$/);
+      const capexStatusItemMatch = norm.match(/(?:marcar|marque|marca|mudar|mude|definir|defina|coloca|colocar|coloque)\s+(.+?)\s+(?:como|para)\s+(pendente|em\s+orcamento|orcamento|orcando|adquirido|comprado)$/) || norm.match(/^(.+?)\s+esta\s+(em\s+orcamento|orcando|pendente|adquirido)$/);
       if (capexStatusItemMatch) {
         const found = voiceFuzzyFind(state.capex, capexStatusItemMatch[1], c => c.item, 0.48);
         if (found) {
           if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para alterar status CAPEX.' };
           switchTab('capex');
           const stRaw = capexStatusItemMatch[2];
-          const nextSt = /adquirid|comprad/.test(stRaw) ? 'Adquirido' : (/orcament/.test(stRaw) ? 'Em Orçamento' : 'Pendente');
+          const nextSt = /adquirid|comprad/.test(stRaw) ? 'Adquirido' : (/orcam|orcan/.test(stRaw) ? 'Em Orçamento' : 'Pendente');
           updateCapexField(found.id, 'status', nextSt);
           return { ok: true, msg: `Equipamento "${found.item}" atualizado para "${nextSt}".` };
         }
       }
 
-      if (/\b(?:filtrar|filtre|mostrar|mostre|so|apenas|ver)\b/.test(norm) && /\b(?:pendentes?|em\s+orcamento|adquiridos?)\b/.test(norm)) {
+      if (/\b(?:filtrar|filtre|mostrar|mostre|mostra|so|apenas|ver)\b/.test(norm) && /\b(?:pendentes?|em\s+orcamento|adquiridos?)\b/.test(norm)) {
         if (state.activeTab !== 'capex') switchTab('capex');
         const nextSt = /\badquirid/.test(norm) ? 'Adquirido' : (/\borcament/.test(norm) ? 'Em Orçamento' : 'Pendente');
         state.capexFilterStatus = nextSt;
@@ -12706,12 +13042,19 @@
         return { ok: true, msg: `CAPEX filtrado por status: ${nextSt}.` };
       }
 
-      if (/\b(?:atualizar|atualize|recarregar|recarregue)\b/.test(norm) && /\b(?:auditoria|logs?)\b/.test(norm)) {
+      if (/\b(?:atualizar|atualize|atualiza|recarregar|recarregue)\b/.test(norm) && /\b(?:auditoria|logs?)\b/.test(norm)) {
         switchTab('auditoria');
         refreshAuditLogs(false);
         return { ok: true, msg: 'Atualizando Trilha de Auditoria...' };
       }
-      if (/\b(?:filtrar|filtre|mostrar|mostre|so|apenas)\b/.test(norm) && /\b(?:auditoria|logs?|exclusoes|inclusoes)\b/.test(norm)) {
+      if (/\b(?:quem\s+apagou|quem\s+excluiu|so\s+exclusoes|apenas\s+exclusoes)\b/.test(norm)) {
+        switchTab('auditoria');
+        const fa = document.getElementById('audit-filter-action');
+        if (fa) fa.value = 'DELETE';
+        renderAuditoriaTab();
+        return { ok: true, msg: 'Auditoria filtrada: mostrando apenas Exclusões (DELETE).' };
+      }
+      if (/\b(?:filtrar|filtre|mostrar|mostre|mostra|so|apenas)\b/.test(norm) && /\b(?:auditoria|logs?|exclusoes|inclusoes)\b/.test(norm)) {
         switchTab('auditoria');
         const fa = document.getElementById('audit-filter-action');
         const ft = document.getElementById('audit-filter-table');
@@ -12726,18 +13069,18 @@
       // ---------------------------------------------------------------------
       // 8. ABA 7 (RECEITAS & COMPRAS / BOM)
       // ---------------------------------------------------------------------
-      if (/\b(?:trocar\s+de\s+receita|mudar\s+de\s+receita|proxima\s+receita|outra\s+receita)\b/.test(norm)) {
+      if (/\b(?:trocar\s+de\s+receita|troca\s+a?\s*receita|mudar\s+de\s+receita|proxima\s+receita|outra\s+receita)\b/.test(norm)) {
         if (state.activeTab !== 'receitas') switchTab('receitas');
         if (state.recipes.length) {
           const rIdx = Math.max(0, state.recipes.findIndex(r => r.id === state.selectedRecipeId));
           const nextR = state.recipes[(rIdx + 1) % state.recipes.length];
           selectRecipe(nextR.id);
-          return { ok: true, msg: `Receita trocada para: ${nextR.nome}.` };
+          return { ok: true, msg: `Receita trocada pra: ${nextR.nome}.` };
         }
       }
-      const recipeMatch = norm.match(/(?:selecionar|selecione|escolher|escolha|abrir|abra|usar|use|coloca|mudar\s+para|mude\s+para)\s+(?:a\s+)?receita\s+(?:de\s+|do\s+|da\s+)?(.+)$/);
-      if (recipeMatch) {
-        const rec = voiceFuzzyFind(state.recipes, recipeMatch[1], r => r.nome, 0.36);
+      const recipeMatch = norm.match(/(?:selecionar|selecione|escolher|escolha|escolhe|abrir|abra|usar|use|coloca|mudar\s+para|mude\s+para)\s+(?:a\s+)?(?:receita\s+(?:de\s+|do\s+|da\s+)?)?(.+)$/);
+      if (recipeMatch && (/\breceita\b/.test(norm) || state.activeTab === 'receitas')) {
+        const rec = voiceFuzzyFind(state.recipes, recipeMatch[1], r => r.nome, 0.40);
         if (rec) {
           switchTab('receitas');
           selectRecipe(rec.id);
@@ -12756,66 +13099,72 @@
         if (state.selectedRecipeId) openRecipeModal(state.selectedRecipeId);
         return { ok: true, msg: 'Editor da receita atual aberto.' };
       }
-      if (/\b(?:usar|use|puxar|puxe)\s+(?:a\s+)?(?:previsao\s+pontual|previsao\s+campea|limite\s+superior|teto\s+de\s+previsao)\b/.test(norm)) {
+      if (/\b(?:usar|use|puxar|puxe|puxa|garante\s+no)\s+(?:a\s+|o\s+)?(?:previsao\s+pontual|previsao\s+campea|previsao|limite\s+superior|teto(?:\s+de\s+previsao)?)\b/.test(norm)) {
         switchTab('receitas');
         const champ = getChampionForecast();
         const isUpper = /\b(?:superior|teto|maximo)\b/.test(norm);
         const q = isUpper ? champ.upper : champ.point;
         setBomTarget(q);
-        return { ok: true, msg: `Demanda alvo ajustada para ${q} pessoas (${isUpper ? 'Limite Superior IC 95%' : 'Previsão Campeã'}).` };
+        return { ok: true, msg: `Demanda alvo ajustada pra ${q} pessoas (${isUpper ? 'Limite Superior IC 95%' : 'Previsão Campeã'}).` };
       }
-      if (/\b(?:salvar|salve)\s+(?:a\s+)?proporcao(?:\s+aurea)?\b/.test(norm)) {
+      if (/\b(?:calcula|calcular)\s+para\s+/.test(norm)) {
+        const q = extractNumberFromText(norm);
+        if (q !== null && q >= 5 && q <= 200) {
+          switchTab('receitas');
+          setBomTarget(Math.round(q));
+          return { ok: true, msg: `Lista de compras calculada pra ${Math.round(q)} pessoas.` };
+        }
+      }
+      if (/\b(?:salvar|salve|salva)\s+(?:a\s+)?proporcao(?:\s+aurea)?\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar a Proporção Áurea.' };
         switchTab('receitas');
         saveGoldenRatio();
         return { ok: true, msg: 'Salvando Proporção Áurea...' };
       }
-      if (/\b(?:copiar|copie)\s+(?:a\s+)?(?:lista|compras|whatsapp)\b|\bcopiar\s+para\s+(?:o\s+)?whatsapp\b/.test(norm)) {
+      if (/\b(?:copiar|copie|copia|mandar|manda|enviar)\b/.test(norm) && /\b(?:lista|compras|whatsapp)\b/.test(norm)) {
         switchTab('receitas');
         copyShoppingListWhatsApp();
-        return { ok: true, msg: 'Lista de compras copiada para o WhatsApp!' };
+        return { ok: true, msg: 'Lista de compras copiada pro WhatsApp!' };
       }
-      const bomCheckMatch = norm.match(/(?:marcar|marque|marca|riscar|risque|desmarcar|desmarque)\s+(.+?)\s+(?:como\s+comprado|na\s+lista(?:\s+de\s+compras)?)$/);
-      if (bomCheckMatch) {
-        switchTab('receitas');
+      const bomCheckMatch = norm.match(/(?:marcar|marque|marca|riscar|risque|risca|ja\s+comprei|comprei|desmarcar|desmarque)\s+(?:o\s+|a\s+)?(.+?)(?:\s+(?:como\s+comprado|na\s+lista(?:\s+de\s+compras)?))?$/);
+      if (bomCheckMatch && (state.activeTab === 'receitas' || /\b(?:comprado|lista\s+de\s+compras|risca|ja\s+comprei)\b/.test(norm))) {
         const rec = state.recipes.find(r => r.id === state.selectedRecipeId) || state.recipes[0];
         if (rec) {
           const bom = computeScaledBom(rec, state.bomTargetQ || getChampionForecast().point);
-          const idx = bom.rows.findIndex(r => voiceSimilarity(bomCheckMatch[1], r.nome) >= 0.55);
+          const idx = bom.rows.findIndex(r => voiceSimilarity(bomCheckMatch[1], r.nome) >= 0.52);
           if (idx !== -1) {
+            switchTab('receitas');
             toggleBomCheck(idx);
-            return { ok: true, msg: `Item "${bom.rows[idx].nome}" atualizado na lista de compras.` };
+            return { ok: true, msg: `Item "${bom.rows[idx].nome}" riscado/atualizado na lista de compras!` };
           }
         }
       }
 
       // ---------------------------------------------------------------------
-      // 9. PREENCHER CAMPOS & ALTERAR NÚMEROS (FALA NATURAL + DITADO EXATO)
+      // 9. PREENCHER CAMPOS & ALTERAR NÚMEROS (FALA ULTRA-INFORMAL + DITADO)
       // ---------------------------------------------------------------------
-      // 9A. Frases coloquiais da Aba 1 ("o cardápio de hoje é...", "vieram 38 externos", "o custo foi 260 reais", "durou 165 minutos")
-      const naturalCardapio = original.match(/^(?:o\s+)?card[aá]pio(?:\s+de\s+hoje|\s+do\s+dia)?\s+(?:e|é|sera|será|vai\s+ser)\s+(.+)$/i);
+      const naturalCardapio = original.match(/^(?:(?:o\s+)?(?:card[aá]pio|rango|janta|comida)(?:\s+de\s+hoje|\s+do\s+dia)?\s+(?:e|é|sera|será|vai\s+ser)|hoje\s+(?:vai\s+ter|tem|e|é)|vamos\s+fazer)\s+(.+)$/i);
       if (naturalCardapio) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'cardapio'), naturalCardapio[1]);
       }
-      const naturalExternos = norm.match(/^(?:vieram|veio|atendemos|tivemos|foram)\s+(.+?)\s+(?:pessoas\s+)?(?:externos?|moradores|atendidos)$/);
+      const naturalExternos = norm.match(/^(?:vieram|veio|colou|colaram|apareceu|apareceram|atendemos|tivemos|foram)\s+(.+?)\s+(?:pessoas\s+)?(?:externos?|moradores|atendidos|pessoas)$/);
       if (naturalExternos) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'externos'), naturalExternos[1]);
       }
-      const naturalEquipe = norm.match(/^(?:vieram|trabalharam|eram|tinha|tinham|tivemos)\s+(.+?)\s+(?:pessoas\s+)?(?:na\s+equipe|voluntarios?)$/);
+      const naturalEquipe = norm.match(/^(?:vieram|trabalharam|eram|tinha|tinham|tivemos|colamos\s+em|estamos\s+em|tem)\s+(.+?)\s+(?:pessoas\s+)?(?:na\s+equipe|trabalhando|voluntarios?)$/);
       if (naturalEquipe) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'equipe'), naturalEquipe[1]);
       }
-      const naturalCusto = norm.match(/^(?:o\s+)?(?:custo|gasto|valor)(?:\s+total)?\s+(?:foi|deu|ficou|e|eh)\s+(?:de\s+)?(.+)$/);
-      if (naturalCusto) {
+      const naturalCusto = norm.match(/^(?:(?:o\s+)?(?:custo|gasto|valor)(?:\s+total)?\s+(?:foi|deu|ficou|saiu|e|eh)|gastamos|deu|saiu\s+por|ficou\s+por)\s+(?:de\s+)?(.+?)(?:\s+no\s+mercado)?$/);
+      if (naturalCusto && extractNumberFromText(naturalCusto[1]) !== null && !/\b(?:hora|refeicao|prato|minutos?)\b/.test(naturalCusto[1])) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'custo'), naturalCusto[1]);
       }
-      const naturalDuracao = norm.match(/^(?:durou|demorou|levou)\s+(.+?)(?:\s+minutos?)?$/);
+      const naturalDuracao = norm.match(/^(?:durou|demorou|levou)\s+(.+)$/);
       if (naturalDuracao) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'tempo'), naturalDuracao[1]);
       }
 
-      // 9B. Padrão estruturado: "em <campo> escreva/coloque/digite/insira/altere para <valor>"
-      const fieldActionRegex = /^(?:em|no|na|no campo|na caixa|alterar|altere|altera|mudar|mude|muda|definir|defina|ajustar|ajuste|atualizar|atualize|preencher|preencha|trocar|troque|colocar|coloque|coloca|bota|poe|inserir|insira)?\s*(.+?)\s*(?:escreva|escrever|escreve|digite|digitar|coloque|colocar|coloca|insira|inserir|preencha com|com o valor|para|como|igual a|em|:)\s*[:\-]?\s*(.+)$/i;
+      const fieldActionRegex = /^(?:em|no|na|no campo|na caixa|alterar|altere|altera|mudar|mude|muda|definir|defina|ajustar|ajuste|ajusta|atualizar|atualize|preencher|preencha|trocar|troque|colocar|coloque|coloca|inserir|insira)?\s*(.+?)\s*(?:escreva|escrever|escreve|digite|digitar|coloque|colocar|coloca|insira|inserir|preencha com|com o valor|custa|para|como|igual a|em|:)\s*[:\-]?\s*(.+)$/i;
       const mField = original.match(fieldActionRegex);
       if (mField) {
         const spec = findVoiceFieldSpec(mField[1]);
@@ -12824,7 +13173,6 @@
         }
       }
 
-      // 9C. Padrão invertido: "escreva <valor> em <campo>"
       const revFieldRegex = /^(?:escreva|escrever|digite|digitar|coloque|colocar|coloca|insira|inserir|adicione)\s+(.+?)\s+(?:em|no campo|no|na)\s+(.+)$/i;
       const mRev = original.match(revFieldRegex);
       if (mRev) {
@@ -12834,7 +13182,6 @@
         }
       }
 
-      // 9D. Padrão direto curto: "equipe 8", "externos 35", "alfa 0,6", "inflação 4%", "benchmark 8"
       const shortNumField = original.match(/^([a-zA-ZÀ-ÿ\s]+?)\s+((?:menos\s+)?(?:\d+(?:[.,]\d+)?|zero|um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|hoje|ontem|amanha|amanhã).*)$/i);
       if (shortNumField) {
         const spec = findVoiceFieldSpec(shortNumField[1]);
@@ -12846,23 +13193,23 @@
       // ---------------------------------------------------------------------
       // 10. FORMULÁRIOS, EDIÇÃO, IMPORTAÇÃO E EXPORTAÇÕES
       // ---------------------------------------------------------------------
-      if (/^(?:salvar|salve|salva|registrar|registre)\s+(?:a\s+)?edicao$/.test(norm)) {
+      if (/\b(?:salvar|salve|salva|gravar|grava|registrar|registre)\s+(?:a\s+|essa\s+)?edicao\b|\bmanda\s+salvar\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar edições.' };
         switchTab('global');
         const form = document.getElementById('edition-form');
         if (form) {
           if (form.requestSubmit) form.requestSubmit();
           else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-          return { ok: true, msg: 'Enviando ficha da edição...' };
+          return { ok: true, msg: 'Mandando salvar a edição!' };
         }
       }
-      if (/^(?:cancelar|cancele|limpar|limpe)\s+(?:a\s+)?(?:edicao|ficha|formulario)$/.test(norm)) {
+      if (/^(?:cancelar|cancele|cancela|limpar|limpe|limpa)\s+(?:a\s+|tudo|isso|edicao|ficha|formulario)$/.test(norm)) {
         if (state.activeTab === 'global') {
           resetEditionForm();
-          return { ok: true, msg: 'Ficha de edição limpa.' };
+          return { ok: true, msg: 'Ficha de edição limpa!' };
         }
       }
-      if (/^(?:salvar|salve|adicionar|adicione)\s+(?:o\s+)?item(?:\s+no\s+estoque)?$/.test(norm)) {
+      if (/^(?:salvar|salve|salva|gravar|adicionar|adicione)\s+(?:o\s+)?item(?:\s+no\s+estoque)?$/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para adicionar itens.' };
         switchTab('estoque');
         const form = document.getElementById('stock-form');
@@ -12872,7 +13219,7 @@
           return { ok: true, msg: 'Adicionando item ao estoque...' };
         }
       }
-      if (/^(?:salvar|salve|adicionar|adicione)\s+(?:o\s+)?equipamento$/.test(norm)) {
+      if (/^(?:salvar|salve|salva|adicionar|adicione)\s+(?:o\s+)?equipamento$/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para adicionar equipamentos.' };
         switchTab('capex');
         const form = document.getElementById('capex-form');
@@ -12889,14 +13236,14 @@
         return { ok: true, msg: 'Modal de importação CSV aberto.' };
       }
 
-      const editEdMatch = norm.match(/^(?:editar|edite)\s+(?:a\s+)?edicao\s+(.+)$/);
+      const editEdMatch = norm.match(/^(?:editar|edite|edita)\s+(?:a\s+)?edicao\s+(.+)$/);
       if (editEdMatch) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para editar edições.' };
         const ed = findVoiceEdition(editEdMatch[1]);
         if (ed) {
           switchTab('global');
           editEdition(ed.id);
-          return { ok: true, msg: `Carregada para edição: ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
+          return { ok: true, msg: `Carreguei pra edição: ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
         }
       }
 
@@ -12906,12 +13253,12 @@
         if (ed) {
           switchTab('variacoes');
           selectVarianceEdition(ed.id);
-          return { ok: true, msg: `Raio-X de Variações aberto para ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
+          return { ok: true, msg: `Raio-X aberto pra ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
         }
       }
 
-      if (/\b(?:baixar|baixe|exportar|exporte|download)\b/.test(norm)) {
-        if (/\bjson\b|\bbackup\s+completo\b/.test(norm)) { downloadBackupJSON(); return { ok: true, msg: 'Baixando Backup Completo (.JSON)...' }; }
+      if (/\b(?:baixar|baixe|baixa|exportar|exporte|exporta|download)\b/.test(norm)) {
+        if (/\bjson\b|\bbackup\b/.test(norm)) { downloadBackupJSON(); return { ok: true, msg: 'Baixando Backup Completo (.JSON)...' }; }
         if (/\bvariac/.test(norm)) { downloadVariacoesCSV(); return { ok: true, msg: 'Exportando Variações (.CSV)...' }; }
         if (/\bestoque\b/.test(norm)) { downloadStockCSV(); return { ok: true, msg: 'Exportando Ficha de Estoque (.CSV)...' }; }
         if (/\bcapex\b|\bequipamentos?\b/.test(norm)) { downloadCapexCSV(); return { ok: true, msg: 'Exportando Equipamentos & CAPEX (.CSV)...' }; }
@@ -12922,7 +13269,7 @@
       // ---------------------------------------------------------------------
       // 11. BUSCA RÁPIDA NAS TABELAS
       // ---------------------------------------------------------------------
-      const searchMatch = original.match(/^(?:buscar|busque|pesquisar|pesquise|procurar|procure)\s+(?:no estoque|na dispensa|na geladeira|edicao|edição|equipamento|em\s+\w+)?\s*(.+)$/i);
+      const searchMatch = original.match(/^(?:buscar|busque|busca|pesquisar|pesquise|pesquisa|procurar|procure|procura)\s+(?:no estoque|na dispensa|na geladeira|edicao|edição|equipamento|em\s+\w+)?\s*(.+)$/i);
       if (searchMatch) {
         const q = searchMatch[1].trim();
         let targetId = 'global-search';
@@ -12941,19 +13288,19 @@
       }
 
       // ---------------------------------------------------------------------
-      // 12. TEMA, PDF, BACKUP, DICIONÁRIO, ACESSO, ANIMAÇÃO & SCROLL
+      // 12. TEMA (INCLUI "APAGA A LUZ" / "ACENDE A LUZ"), PDF, BACKUP, DICIONÁRIO, ACESSO & ANIMAÇÃO
       // ---------------------------------------------------------------------
-      if (/\b(?:modo\s+noite|tema\s+escuro|tema\s+noite|modo\s+escuro|escurecer|coloca\s+no\s+escuro|coloca\s+no\s+noite)\b|^noite$|^escuro$/.test(norm)) {
+      if (/\b(?:modo\s+noite|modo\s+noturno|tema\s+escuro|tema\s+noite|modo\s+escuro|escurecer|apaga\s+a\s+luz|apagar\s+a\s+luz|fica\s+escuro|coloca\s+no\s+escuro|coloca\s+no\s+preto|coloca\s+no\s+noite)\b|^noite$|^escuro$/.test(norm)) {
         applyTheme('dark', false);
-        return { ok: true, msg: 'Modo Noite ativado.' };
+        return { ok: true, msg: 'Luz apagada — Modo Noite ativado!' };
       }
-      if (/\b(?:modo\s+dia|tema\s+claro|tema\s+dia|modo\s+claro|clarear|coloca\s+no\s+claro|coloca\s+no\s+dia)\b|^claro$/.test(norm) && !/\bdata\b/.test(norm)) {
+      if (/\b(?:modo\s+dia|tema\s+claro|tema\s+dia|modo\s+claro|clarear|acende\s+a\s+luz|acender\s+a\s+luz|fica\s+claro|coloca\s+no\s+claro|coloca\s+no\s+dia)\b|^claro$/.test(norm) && !/\bdata\b/.test(norm)) {
         applyTheme('light', false);
-        return { ok: true, msg: 'Modo Dia ativado.' };
+        return { ok: true, msg: 'Luz acesa — Modo Dia ativado!' };
       }
       if (/\b(?:alternar|alterne|mudar|mude|muda|trocar|troque|troca)\s+(?:de\s+|o\s+)?tema\b/.test(norm)) {
         toggleTheme();
-        return { ok: true, msg: 'Tema alternado.' };
+        return { ok: true, msg: 'Tema alternado!' };
       }
 
       const pdfEdMatch = norm.match(/(?:pdf|relatorio)\s+da\s+edicao\s+(.+)$/);
@@ -12961,44 +13308,44 @@
         const ed = findVoiceEdition(pdfEdMatch[1]);
         if (ed) {
           openReportModal(ed.id);
-          return { ok: true, msg: `Relatório PDF aberto para ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
+          return { ok: true, msg: `Relatório PDF aberto pra ${fmtDateBR(ed.data)} · ${ed.cardapio}.` };
         }
       }
       if (/\b(?:previa|pre\s*visualizar|visualizar)\s+(?:do\s+)?(?:pdf|relatorio)\b/.test(norm)) {
         previewEditionPDF();
         return { ok: true, msg: 'Abrindo pré-visualização A4 do Relatório PDF...' };
       }
-      if (/\b(?:imprimir|imprima|salvar)\s+(?:o\s+)?pdf\b/.test(norm)) {
+      if (/\b(?:imprimir|imprima|imprime|salvar)\s+(?:o\s+)?pdf\b/.test(norm)) {
         generateEditionPDF();
         return { ok: true, msg: 'Preparando impressão / download do PDF...' };
       }
-      if (/\b(?:gerar|gere|abrir|abra|abre|ver)\s+(?:o\s+)?(?:relatorio|pdf|relatorio\s+pdf)\b|^relatorio$|^pdf$/.test(norm)) {
+      if (/\b(?:gerar|gere|gera|faz|fazer|abrir|abra|abre|ver)\s+(?:o\s+)?(?:relatorio|pdf|relatorio\s+pdf)\b|^relatorio$|^pdf$/.test(norm)) {
         openReportModal();
-        return { ok: true, msg: 'Modal do Relatório Executivo PDF aberto.' };
+        return { ok: true, msg: 'Modal do Relatório Executivo PDF aberto!' };
       }
-      if (/\b(?:abrir|abra|abre|fazer|faca)\s+(?:o\s+)?backup\b|^backup$/.test(norm)) {
+      if (/\b(?:abrir|abra|abre|faz|fazer|faca)\s+(?:o\s+)?backup\b|^backup$/.test(norm)) {
         openBackupModal();
-        return { ok: true, msg: 'Modal de Backup aberto.' };
+        return { ok: true, msg: 'Modal de Backup aberto!' };
       }
       if (/\b(?:abrir|abra|abre)\s+(?:o\s+)?(?:dicionario|glossario)\b|^dicionario$|^glossario$/.test(norm)) {
         openGlossaryIndex();
-        return { ok: true, msg: 'Dicionário Interativo aberto.' };
+        return { ok: true, msg: 'Dicionário Interativo aberto!' };
       }
-      const explainMatch = norm.match(/^(?:explicar|explique|o que e|significado de|definir|defina)\s+(.+)$/);
+      const explainMatch = norm.match(/^(?:explicar|explique|explica|o\s+que\s+e|que\s+diabos\s+e|o\s+que\s+significa|significado\s+de|definir|defina)\s+(.+)$/);
       if (explainMatch) {
         const entries = Object.entries(GLOSSARY_TERMS);
         const found = voiceFuzzyFind(entries, explainMatch[1], ([k, v]) => `${v.term} ${v.full} ${k}`, 0.42);
         if (found) {
           openGlossaryTerm(found[0]);
-          return { ok: true, msg: `Abrindo verbete "${found[1].term}" no Dicionário.` };
+          return { ok: true, msg: `Abri "${found[1].term}" no Dicionário pra você!` };
         }
       }
-      if (/\b(?:area\s+da\s+gestao|fazer\s+login|abrir\s+login|entrar\s+na\s+gestao)\b/.test(norm)) {
+      if (/\b(?:area\s+da\s+gestao|fazer\s+login|faz\s+login|abrir\s+login|entrar\s+na\s+gestao|entra\s+na\s+gestao)\b/.test(norm)) {
         if (isCloudMode) { handleAuthButtonClick(); return { ok: true, msg: cloudUser ? 'Encerrando sessão da gestão...' : 'Modal de login da gestão aberto.' }; }
         if (!demoIsGestao) toggleDemoRole();
         return { ok: true, msg: 'Modo Gestão (Demo) ativado.' };
       }
-      if (/\b(?:simular\s+publico|modo\s+publico|sair\s+da\s+gestao|fazer\s+logout)\b/.test(norm)) {
+      if (/\b(?:simular\s+publico|modo\s+publico|sair\s+da\s+gestao|sai\s+da\s+gestao|fazer\s+logout)\b/.test(norm)) {
         if (isCloudMode && cloudUser) { handleAuthButtonClick(); return { ok: true, msg: 'Saindo da Área da Gestão...' }; }
         if (!isCloudMode && demoIsGestao) toggleDemoRole();
         return { ok: true, msg: 'Modo Transparência Pública ativado.' };
@@ -13007,9 +13354,9 @@
         openCloudConfigModal();
         return { ok: true, msg: 'Configurações da Nuvem (Supabase) abertas.' };
       }
-      if (/\b(?:rever|repetir|mostrar)\s+(?:a\s+)?(?:abertura|animacao\s+do\s+boi|animacao)\b/.test(norm)) {
+      if (/\b(?:rever|repetir|mostrar|roda|rodar)\s+(?:a\s+|o\s+)?(?:abertura|animacao\s+do\s+boi|animacao|boi(?:\s+de\s+novo)?)\b/.test(norm)) {
         replayBullSplash();
-        return { ok: true, msg: 'Reproduzindo abertura vetorial do boi.' };
+        return { ok: true, msg: 'Rodando a abertura vetorial do boi!' };
       }
       if (/^(?:fechar|feche|fecha)\s+(?:o\s+|a\s+)?(?:modal|janela|dicionario|pdf|previa|painel)$/.test(norm)) {
         closeModal();
@@ -13017,21 +13364,21 @@
         closePdfPreview();
         return { ok: true, msg: 'Janelas fechadas.' };
       }
-      if (/\b(?:subir|suba|topo\s+da\s+pagina|ir\s+para\s+o\s+topo)\b|^topo$/.test(norm)) {
+      if (/\b(?:subir|suba|sobe|topo\s+da\s+pagina|ir\s+para\s+o\s+topo)\b|^topo$/.test(norm)) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        return { ok: true, msg: 'Rolando para o topo da página.' };
+        return { ok: true, msg: 'Subindo pro topo da página.' };
       }
-      if (/\b(?:descer|desca|fim\s+da\s+pagina|ir\s+para\s+baixo)\b/.test(norm)) {
+      if (/\b(?:descer|desca|desce|fim\s+da\s+pagina|ir\s+para\s+baixo)\b/.test(norm)) {
         window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-        return { ok: true, msg: 'Rolando para o final da página.' };
+        return { ok: true, msg: 'Descendo pro final da página.' };
       }
 
       // ---------------------------------------------------------------------
-      // 13. NAVEGAÇÃO POR NOME / ASSUNTO DA ABA (TOLERANTE A FALA NATURAL)
+      // 13. NAVEGAÇÃO POR NOME / ASSUNTO INFORMAL DA ABA ("cadê o estoque", "bora cozinhar")
       // ---------------------------------------------------------------------
       const navTarget = norm
-        .replace(/^(?:ir\s+para|va\s+para|vai\s+para|abrir|abra|abre|mostrar|mostre|mostra|mudar\s+para|mude\s+para|muda\s+para|entrar\s+em|entrar\s+na|entrar\s+no|ver|deixa\s+eu\s+ver|quero\s+ver|leva\s+para)\s+/g, '')
-        .replace(/^(?:a\s+aba\s+de|a\s+aba\s+do|a\s+aba\s+da|a\s+parte\s+de|a\s+tela\s+de|aba\s+de|aba|os|as|o|a)\s+/g, '')
+        .replace(/^(?:ir\s+para|va\s+para|vai\s+para|abrir|abra|abre|mostrar|mostre|mostra|mudar\s+para|mude\s+para|muda\s+para|entrar\s+em|entrar\s+na|entrar\s+no|ver|da\s+uma\s+olhada|deixa\s+eu\s+ver|quero\s+ver|leva\s+para|cade|bora)\s+/g, '')
+        .replace(/^(?:a\s+aba\s+de|a\s+aba\s+do|a\s+aba\s+da|a\s+parte\s+de|a\s+tela\s+de|aba\s+de|aba|no|na|nos|nas|os|as|o|a)\s+/g, '')
         .trim();
 
       let matchedTab = null;
@@ -13045,9 +13392,9 @@
           }
         }
       }
-      if (matchedTab && bestTabScore >= 0.70) {
+      if (matchedTab && bestTabScore >= 0.68) {
         switchTab(matchedTab.id);
-        return { ok: true, msg: `Aba aberta: ${matchedTab.label}.` };
+        return { ok: true, msg: `Abri a aba ${matchedTab.label}!` };
       }
 
       // ---------------------------------------------------------------------
@@ -13077,39 +13424,47 @@
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
           highlightVoiceField(el);
-          return { ok: true, msg: `Campo selecionado preenchido com "${valToSet}".` };
+          return { ok: true, msg: `Preenchi o campo selecionado com "${valToSet}".` };
         }
       }
 
       return {
         ok: false,
-        msg: `Não entendi "${original}". Diga ex.: "Usar modelo campeão", "Mudar de modelo", "Ir para a última aba", "Ativar o cronômetro" ou "Desfazer 7 pratos".`
+        msg: `Hmm, não peguei "${original}". Tenta falar ex.: "bota no campeão", "solta o relógio", "desfaz 7 pratos" ou "pode ir embora".`
       };
     }
 
     function executeVoiceCommand(rawTranscript) {
       const parts = splitCompoundVoiceCommands(rawTranscript);
-      if (!parts.length) return { ok: false, msg: 'Nenhum comando reconhecido.' };
+      if (!parts.length) return { ok: false, msg: 'Não ouvi nenhum comando.' };
       if (parts.length === 1) return executeSingleVoiceCommand(parts[0]);
 
       const msgs = [];
       let anyOk = false;
       let anyRbac = false;
+      let shouldDismiss = false;
       for (const p of parts) {
         const res = executeSingleVoiceCommand(p);
         if (res.ok) anyOk = true;
         if (res.rbac) anyRbac = true;
+        if (res.dismiss) shouldDismiss = true;
         msgs.push(res.msg);
       }
-      return { ok: anyOk, rbac: anyRbac, msg: msgs.join(' · ') };
+      return { ok: anyOk, rbac: anyRbac, dismiss: shouldDismiss, msg: msgs.join(' · ') };
     }
 
+    // =========================================================================
+    // CONTROLE VISUAL & CICLO DE VIDA DO MUMU (CHAMAR / ATIVO / IR EMBORA)
+    // =========================================================================
     function updateVoiceUI() {
+      const dock = document.getElementById('voice-assistant-dock');
       const fabBtn = document.getElementById('voice-fab-btn');
       const fabRow = document.getElementById('voice-fab-row');
-      const fabIcon = document.getElementById('voice-fab-icon');
-      const hoverText = document.getElementById('voice-hover-text');
-      const hoverDot = document.getElementById('voice-hover-dot');
+      const fabSub = document.getElementById('voice-fab-sub');
+      const heroMicBtn = document.getElementById('mumu-hero-mic-btn');
+      const heroMicIcon = document.getElementById('mumu-hero-mic-icon');
+      const footerMicBtn = document.getElementById('mumu-footer-mic-btn');
+      const footerMicLabel = document.getElementById('mumu-footer-mic-label');
       const statusDot = document.getElementById('voice-status-dot');
       const statusText = document.getElementById('voice-status-text');
       const hfBtn = document.getElementById('voice-handsfree-btn');
@@ -13118,66 +13473,133 @@
 
       if (!fabBtn) return;
 
-      fabBtn.classList.toggle('is-listening', voiceState.listening);
-      fabBtn.classList.toggle('is-handsfree', voiceState.handsFree);
-      fabRow.classList.toggle('is-listening', voiceState.listening);
-
-      if (fabIcon) {
-        fabIcon.setAttribute('data-lucide', voiceState.listening ? 'mic-off' : 'mic');
+      // Some da tela quando dispensado em standby OU enquanto a tela cheia centralizada está aberta
+      if (dock) {
+        dock.classList.toggle('is-vanished', voiceState.vanished || voiceState.panelOpen);
       }
 
-      if (voiceState.listening) {
-        if (hoverText) hoverText.textContent = voiceState.handsFree ? 'Mãos Livres ativo · Diga "Cozinha, ..."' : 'Ouvindo... Clique para parar';
-        if (hoverDot) hoverDot.className = 'w-2 h-2 rounded-full bg-red-400 animate-ping';
-        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0';
-        if (statusText) statusText.textContent = voiceState.handsFree ? 'Escuta contínua ("Cozinha, ..." ou "Boi, ...")' : 'Ouvindo agora em português (pt-BR)...';
+      const isActiveListening = voiceState.panelOpen && voiceState.listening;
+      fabBtn.classList.toggle('is-listening', isActiveListening);
+      fabBtn.classList.toggle('is-standby', voiceState.mode === 'standby' && voiceState.listening);
+      if (fabRow) fabRow.classList.toggle('is-listening', isActiveListening);
+
+      if (fabSub) {
+        if (voiceState.mode === 'standby' && voiceState.listening) fabSub.textContent = 'Diga "Mumu"';
+        else fabSub.textContent = voiceState.supported ? 'Toque ou chame' : 'Modo texto';
+      }
+
+      if (heroMicBtn) heroMicBtn.classList.toggle('is-listening', isActiveListening);
+      if (heroMicIcon) heroMicIcon.setAttribute('data-lucide', isActiveListening ? 'mic-off' : 'mic');
+
+      if (footerMicBtn && footerMicLabel) {
+        if (isActiveListening) {
+          footerMicBtn.className = 'flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-red-600 hover:bg-red-700 inline-flex items-center justify-center gap-2 shadow-sm';
+          footerMicLabel.textContent = 'Ouvindo você... (toque p/ pausar)';
+        } else {
+          footerMicBtn.className = 'flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm';
+          footerMicLabel.textContent = voiceState.supported ? 'Falar com o Mumu' : 'Use o campo de texto acima';
+        }
+      }
+
+      if (isActiveListening) {
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse shrink-0';
+        if (statusText) statusText.textContent = 'Tô te ouvindo! Fale naturalmente ou diga "pode ir embora".';
+        if (apiBadge) apiBadge.textContent = voiceState.isSpeakingNow ? 'Captando sua voz...' : 'Mumu ouvindo · pt-BR';
       } else {
-        if (hoverText) hoverText.textContent = voiceState.supported ? 'Comando de Voz · Clique e fale' : 'Comando de Voz · Modo Texto (navegador sem mic)';
-        if (hoverDot) hoverDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
-        if (statusText) statusText.textContent = voiceState.supported ? 'Pronto · Clique no microfone ou Alt+V' : 'Web Speech indisponível neste navegador (use o campo abaixo)';
-      }
-
-      if (apiBadge) {
-        apiBadge.textContent = voiceState.supported ? 'pt-BR · Grátis' : 'Fallback Texto';
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        if (statusText) statusText.textContent = voiceState.supported ? 'Microfone pausado · Toque no botão abaixo para falar.' : 'Navegador sem Web Speech API · Digite seu comando abaixo.';
+        if (apiBadge) apiBadge.textContent = voiceState.supported ? 'Em pausa · pt-BR' : 'Modo Texto';
       }
 
       if (hfBtn) {
-        hfBtn.className = voiceState.handsFree
-          ? 'px-2 py-1 rounded-lg text-[10px] font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors'
-          : 'px-2 py-1 rounded-lg text-[10px] font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors';
-        hfBtn.textContent = voiceState.handsFree ? 'Mãos Livres ON' : 'Mãos Livres';
+        hfBtn.className = voiceState.standbyEnabled
+          ? 'px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors'
+          : 'px-3 py-2 rounded-xl text-xs font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors';
+        hfBtn.textContent = voiceState.standbyEnabled ? 'Escutar "Mumu" ON' : 'Escutar "Mumu" OFF';
       }
 
       if (ttsBtn) {
         ttsBtn.innerHTML = voiceState.ttsEnabled
-          ? '<i data-lucide="volume-2" class="w-3.5 h-3.5 text-[#2F6F4E]"></i>'
-          : '<i data-lucide="volume-x" class="w-3.5 h-3.5"></i>';
-        ttsBtn.title = voiceState.ttsEnabled ? 'Retorno falado ATIVADO (clique para silenciar)' : 'Ativar retorno falado (TTS)';
+          ? '<i data-lucide="volume-2" class="w-4 h-4 text-[#2F6F4E]"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        ttsBtn.title = voiceState.ttsEnabled ? 'Voz do Mumu ATIVADA (clique para silenciar)' : 'Ativar resposta falada do Mumu (TTS)';
       }
 
       lucide.createIcons();
     }
 
     function openVoicePanel() {
-      const panel = document.getElementById('voice-panel');
-      if (!panel) return;
-      panel.classList.remove('hidden');
+      const stage = document.getElementById('voice-fullscreen-stage');
+      if (!stage) return;
+      stage.classList.remove('hidden');
       voiceState.panelOpen = true;
+      voiceState.vanished = false;
+      voiceState.mode = 'active';
+      startMumuWaveAnimation();
       updateVoiceUI();
     }
 
     function closeVoicePanel() {
-      const panel = document.getElementById('voice-panel');
-      if (panel) panel.classList.add('hidden');
+      dismissMumu(false);
+    }
+
+    // Dispensa o Mumu: fecha o overlay borrado e, se o usuário pediu pra ir embora, some da tela e fica em standby ouvindo "Mumu"
+    function dismissMumu(vanishFromScreen = true) {
+      const stage = document.getElementById('voice-fullscreen-stage');
+      if (stage) stage.classList.add('hidden');
       voiceState.panelOpen = false;
-      if (voiceState.listening) stopVoiceListening();
+      voiceState.isSpeakingNow = false;
+      stopMumuWaveAnimation();
+      playVoiceTone('bye');
+
+      if (vanishFromScreen && voiceState.supported && voiceState.standbyEnabled) {
+        voiceState.vanished = true;
+        voiceState.mode = 'standby';
+        updateVoiceUI();
+        startMumuRecognitionLoop();
+        showToast('Mumu saiu da tela. É só chamar "Mumu" (ou apertar Alt+V) que eu volto!', 'info');
+      } else {
+        voiceState.vanished = false;
+        voiceState.mode = 'idle';
+        stopMumuRecognition();
+        updateVoiceUI();
+      }
+    }
+
+    function openMumuAndListen(greetingMsg = null) {
+      openVoicePanel();
+      if (greetingMsg) {
+        renderVoiceResult('Mumu', { ok: true, msg: greetingMsg }, false);
+      }
+      if (!voiceState.supported) {
+        showToast('Este navegador não suporta Web Speech API. Use Chrome, Edge ou Safari (ou digite no campo do Mumu).', 'warning');
+        return;
+      }
+      startMumuRecognitionLoop();
+      startMumuMicAnalyser();
+    }
+
+    function toggleMumuActiveMic() {
+      if (!voiceState.supported) {
+        showToast('Navegador sem microfone Web Speech — use o campo de texto do Mumu.', 'warning');
+        return;
+      }
+      if (voiceState.listening && voiceState.mode === 'active') {
+        voiceState.mode = 'idle';
+        stopMumuRecognition();
+        stopMumuMicAnalyser();
+        updateVoiceUI();
+      } else {
+        voiceState.mode = 'active';
+        startMumuRecognitionLoop();
+        startMumuMicAnalyser();
+      }
     }
 
     function toggleVoicePanelOnly(ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
-      if (voiceState.panelOpen) closeVoicePanel();
-      else openVoicePanel();
+      if (voiceState.panelOpen) dismissMumu(false);
+      else openMumuAndListen();
     }
 
     function toggleVoiceCheatsheet() {
@@ -13185,52 +13607,54 @@
       const btn = document.getElementById('voice-cheat-toggle');
       if (!el) return;
       const hidden = el.classList.toggle('hidden');
-      if (btn) btn.textContent = hidden ? 'Ver guia' : 'Ocultar guia';
+      if (btn) btn.textContent = hidden ? 'Ver tudo que o Mumu faz' : 'Ocultar guia';
     }
 
     function toggleVoiceTts() {
       voiceState.ttsEnabled = !voiceState.ttsEnabled;
       updateVoiceUI();
-      showToast(voiceState.ttsEnabled ? 'Retorno falado por voz ativado.' : 'Retorno falado silenciado.', 'info');
+      showToast(voiceState.ttsEnabled ? 'Voz falada do Mumu ativada.' : 'Voz do Mumu silenciada.', 'info');
     }
 
     function toggleVoiceHandsFree() {
-      voiceState.handsFree = !voiceState.handsFree;
+      voiceState.standbyEnabled = !voiceState.standbyEnabled;
       updateVoiceUI();
-      if (voiceState.listening) {
-        stopVoiceListening();
-        setTimeout(() => startVoiceListening(), 220);
-      }
       showToast(
-        voiceState.handsFree
-          ? 'Modo Mãos Livres ativado! Comece comandos com "Cozinha, ..." ou "Boi, ...".'
-          : 'Modo Clique-e-Fale restaurado.',
+        voiceState.standbyEnabled
+          ? 'Escuta "Mumu" ativada! Quando você me mandar ir embora, continuo aguardando você chamar "Mumu".'
+          : 'Escuta em segundo plano desativada (o botão grande ficará sempre visível).',
         'info'
       );
     }
 
-    function renderVoiceResult(transcript, result) {
+    function renderVoiceResult(transcript, result, withSound = true) {
       const tBox = document.getElementById('voice-transcript-box');
       const fBox = document.getElementById('voice-feedback-box');
       if (tBox) tBox.textContent = `“${transcript}”`;
       if (fBox) {
         fBox.classList.remove('hidden');
         fBox.className = result.ok
-          ? 'text-[11px] font-bold pt-1 border-t border-stone-200/60 text-[#2F6F4E]'
-          : 'text-[11px] font-bold pt-1 border-t border-stone-200/60 text-amber-700';
-        fBox.textContent = (result.ok ? '✓ ' : '⚠ ') + result.msg;
+          ? 'text-xs font-bold pt-2 border-t border-stone-200/70 text-[#2F6F4E]'
+          : 'text-xs font-bold pt-2 border-t border-stone-200/70 text-amber-700';
+        fBox.textContent = (result.ok ? '✓ Mumu: ' : '⚠ Mumu: ') + result.msg;
       }
-      playVoiceTone(result.ok ? 'ok' : 'err');
-      showToast(result.msg, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
+      if (withSound) playVoiceTone(result.ok ? 'ok' : 'err');
+      if (!result.dismiss) {
+        showToast(result.msg, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
+      }
       if (result.ok) speakVoiceFeedback(result.msg);
     }
 
     function runVoiceCommandText(text) {
       const clean = String(text || '').trim();
       if (!clean) return;
-      openVoicePanel();
+      if (!voiceState.panelOpen) openVoicePanel();
+      voiceState.speechPulse = 0.95;
       const result = executeVoiceCommand(clean);
-      renderVoiceResult(clean, result);
+      renderVoiceResult(clean, result, !result.dismiss);
+      if (result.dismiss) {
+        setTimeout(() => dismissMumu(true), 240);
+      }
     }
 
     function submitVoiceManualCommand(ev) {
@@ -13242,6 +13666,16 @@
       runVoiceCommandText(cmd);
     }
 
+    function stopMumuRecognition() {
+      clearTimeout(voiceState.restartTimer);
+      voiceState.listening = false;
+      voiceState.isSpeakingNow = false;
+      if (voiceState.recognition) {
+        try { voiceState.recognition.onend = null; voiceState.recognition.stop(); } catch (e) {}
+        voiceState.recognition = null;
+      }
+    }
+
     function setupSpeechRecognition() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return null;
@@ -13249,11 +13683,24 @@
       rec.lang = 'pt-BR';
       rec.interimResults = true;
       rec.maxAlternatives = 1;
-      rec.continuous = voiceState.handsFree;
+      rec.continuous = true;
 
       rec.onstart = () => {
         voiceState.listening = true;
-        playVoiceTone('start');
+        if (voiceState.mode === 'active') playVoiceTone('start');
+        updateVoiceUI();
+      };
+
+      rec.onsoundstart = () => {
+        voiceState.speechPulse = Math.max(voiceState.speechPulse, 0.55);
+      };
+      rec.onspeechstart = () => {
+        voiceState.isSpeakingNow = true;
+        voiceState.speechPulse = 0.92;
+        updateVoiceUI();
+      };
+      rec.onspeechend = () => {
+        voiceState.isSpeakingNow = false;
         updateVoiceUI();
       };
 
@@ -13265,80 +13712,118 @@
           if (event.results[i].isFinal) finalText += piece;
           else interim += piece;
         }
+
+        const liveChunk = (finalText || interim).trim();
+        if (liveChunk) {
+          voiceState.speechPulse = 1.0;
+          voiceState.isSpeakingNow = !finalText;
+        }
+
+        // MODO STANDBY SILENCIOSO: só acorda quando ouvir "Mumu" (mesmo em resultado parcial pra ser instantâneo!)
+        if (voiceState.mode === 'standby') {
+          if (liveChunk && MUMU_WAKE_ANYWHERE.test(normalizeVoiceText(liveChunk))) {
+            // Se já veio em resultado final, executa o que veio depois de "Mumu"
+            if (finalText.trim()) {
+              const normFinal = normalizeVoiceText(finalText.trim());
+              const mWake = normFinal.match(MUMU_WAKE_PREFIX);
+              const afterCmd = mWake ? mWake[1].trim() : '';
+              playVoiceTone('wake');
+              openVoicePanel();
+              startMumuMicAnalyser();
+              if (afterCmd) {
+                const res = executeVoiceCommand(afterCmd);
+                renderVoiceResult(finalText.trim(), res, !res.dismiss);
+                if (res.dismiss) setTimeout(() => dismissMumu(true), 260);
+              } else {
+                renderVoiceResult(finalText.trim(), { ok: true, msg: 'Oi! Tô aqui — pode falar o que precisa!' }, false);
+              }
+            } else {
+              // Acorda instantaneamente no meio da frase assim que ouvir "Mumu"!
+              playVoiceTone('wake');
+              openVoicePanel();
+              startMumuMicAnalyser();
+              const tBox = document.getElementById('voice-transcript-box');
+              if (tBox) tBox.textContent = `“${liveChunk}”`;
+            }
+          }
+          return;
+        }
+
+        // MODO ATIVO (TELA CHEIA BORRADA): exibe transcrição ao vivo e executa
         const tBox = document.getElementById('voice-transcript-box');
-        if (tBox && (interim || finalText)) {
-          tBox.textContent = `“${(finalText || interim).trim()}”`;
+        if (tBox && liveChunk) {
+          tBox.textContent = `“${liveChunk}”`;
         }
         if (finalText.trim()) {
-          let cmd = finalText.trim();
-          if (voiceState.handsFree) {
-            const wake = cmd.match(/^(?:ok\s+|ei\s+|oi\s+)?(?:cozinha|boi|sistema|painel)[,:\s]+(.+)$/i);
-            if (!wake) return;
-            cmd = wake[1].trim();
-          }
+          voiceState.isSpeakingNow = false;
+          const cmd = finalText.trim();
           const result = executeVoiceCommand(cmd);
-          renderVoiceResult(cmd, result);
+          renderVoiceResult(cmd, result, !result.dismiss);
+          if (result.dismiss) {
+            setTimeout(() => dismissMumu(true), 260);
+          }
         }
       };
 
       rec.onerror = (event) => {
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          voiceState.handsFree = false;
+          voiceState.mode = 'idle';
           voiceState.listening = false;
+          voiceState.vanished = false;
+          stopMumuMicAnalyser();
           updateVoiceUI();
-          showToast('Permissão do microfone negada. Libere o microfone no cadeado da barra de endereço.', 'error');
-        } else if (event.error === 'no-speech') {
-          if (!voiceState.handsFree) showToast('Nenhuma fala detectada. Clique novamente para falar.', 'info');
-        } else if (event.error !== 'aborted') {
-          showToast(`Reconhecimento de voz interrompido (${event.error}).`, 'warning');
+          showToast('Permissão do microfone negada. Libere o microfone no cadeado da barra de endereço para chamar o Mumu.', 'error');
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          if (voiceState.mode === 'active') {
+            showToast(`Microfone reiniciando (${event.error})...`, 'info');
+          }
         }
       };
 
       rec.onend = () => {
         voiceState.listening = false;
+        voiceState.isSpeakingNow = false;
         updateVoiceUI();
-        if (voiceState.handsFree && voiceState.panelOpen) {
+
+        const now = Date.now();
+        if (now - voiceState.lastEndTs < 1200) voiceState.rapidEnds++;
+        else voiceState.rapidEnds = 0;
+        voiceState.lastEndTs = now;
+
+        // Mantém escuta contínua tanto no Modo Ativo quanto no Standby ("Mumu")
+        if (voiceState.mode === 'active' || voiceState.mode === 'standby') {
+          const delay = voiceState.rapidEnds > 3 ? 1100 : 280;
           clearTimeout(voiceState.restartTimer);
           voiceState.restartTimer = setTimeout(() => {
-            if (voiceState.handsFree && !voiceState.listening) startVoiceListening();
-          }, 350);
+            if ((voiceState.mode === 'active' || voiceState.mode === 'standby') && !voiceState.listening) {
+              startMumuRecognitionLoop();
+            }
+          }, delay);
         }
       };
 
       return rec;
     }
 
-    function startVoiceListening() {
-      openVoicePanel();
-      if (!voiceState.supported) {
-        showToast('Este navegador não suporta Web Speech API. Use Chrome, Edge ou Safari (ou o campo de teste).', 'warning');
-        return;
-      }
+    function startMumuRecognitionLoop() {
+      if (!voiceState.supported) return;
+      if (voiceState.listening && voiceState.recognition) return;
       try {
+        stopMumuRecognition();
         voiceState.recognition = setupSpeechRecognition();
-        voiceState.recognition.start();
+        if (voiceState.recognition) voiceState.recognition.start();
       } catch (e) {
         voiceState.listening = false;
         updateVoiceUI();
       }
     }
 
-    function stopVoiceListening() {
-      clearTimeout(voiceState.restartTimer);
-      voiceState.listening = false;
-      if (voiceState.recognition) {
-        try { voiceState.recognition.stop(); } catch (e) {}
-      }
-      updateVoiceUI();
-    }
-
+    // Mantém compatibilidade com nomes antigos de funções
+    function startVoiceListening() { openMumuAndListen(); }
+    function stopVoiceListening() { dismissMumu(false); }
     function toggleVoiceListening() {
-      if (voiceState.listening) {
-        voiceState.handsFree = false;
-        stopVoiceListening();
-      } else {
-        startVoiceListening();
-      }
+      if (voiceState.panelOpen) dismissMumu(true);
+      else openMumuAndListen();
     }
 
     function initVoiceAssistant() {
@@ -13353,6 +13838,9 @@
         if (e.altKey && (e.key === 'v' || e.key === 'V')) {
           e.preventDefault();
           toggleVoiceListening();
+        } else if (e.key === 'Escape' && voiceState.panelOpen) {
+          e.preventDefault();
+          dismissMumu(true);
         }
       });
 
