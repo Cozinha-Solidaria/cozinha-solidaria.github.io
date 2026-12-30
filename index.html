@@ -4857,7 +4857,7 @@
         term: 'Leitor de Cupom Fiscal (NFC-e SP)',
         full: 'Leitura Integrada por Foto e QR Code → Abas 9, 7, 4 e 1',
         category: 'custos',
-        summary: 'Permite importar o cupom fiscal paulista (NFC-e SP) por Foto (leitura visual via Edge Function segura), por QR Code ao vivo (abrindo a nota oficial na SEFAZ-SP para você resolver o CAPTCHA) ou colando o texto copiado da página da SEFAZ-SP diretamente no navegador, extraindo itens, preços, descontos rateados e tributos estimados (Lei 12.741/2012).',
+        summary: 'Permite importar o cupom fiscal paulista (NFC-e SP) por Foto (leitura visual via Edge Function segura), por QR Code ao vivo (abrindo a nota oficial na SEFAZ-SP para você resolver o CAPTCHA) ou colando o texto copiado da página da SEFAZ-SP diretamente no navegador, extraindo itens, preços e descontos rateados.',
         formula: 'Preço Líquido Item = (Valor Item ÷ Subtotal) × Valor Pago · Conversão automática de embalagens (5KG → 5 kg, 900ML → 0,9 L)',
         example: 'Uma foto de cupom com "ARROZ T1 CAMIL 5KG R$ 29,90" alimenta Nível 3 (5 kg a R$ 5,98/kg), atualiza o custo-padrão do Arroz na Aba 7 (R$ 5,98/kg), dá entrada na Dispensa (Aba 4) e anexa a foto na Aba 1 sem digitação manual.',
         note: 'Privacidade e segurança: exige login na Área da Gestão (JWT validado no servidor), não expõe chaves de API no navegador e descarta CPF do consumidor ou dados de cartão antes de gravar.',
@@ -11851,20 +11851,10 @@
       const pagoM =
         flat.match(/Valor\s+a\s+pagar\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i) ||
         flat.match(/Valor\s+total\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
-      const tribM =
-        flat.match(/Tributos\s+Totais\s+Incidentes[^\d]{0,45}(?:R\$)?\s*([\d.,]+)/i) ||
-        flat.match(/Tributos\s+aproximados[^\d]{0,35}(?:R\$)?\s*([\d.,]+)/i) ||
-        flat.match(/Val\s+Aprox\s+Tributos[^\d]{0,25}(?:R\$)?\s*([\d.,]+)/i);
-      const fedM = flat.match(/Federais?\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
-      const estM = flat.match(/Estaduais?\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
-
       const desconto_total = descM ? Math.max(0, parseBrDecimalLocal(descM[1])) : 0;
       const valor_pago = (pagoM && parseBrDecimalLocal(pagoM[1]) > 0)
         ? parseBrDecimalLocal(pagoM[1])
         : Math.max(0, sumItems - desconto_total);
-      const tribTot = tribM ? parseBrDecimalLocal(tribM[1]) : 0;
-      const tribFed = fedM ? parseBrDecimalLocal(fedM[1]) : 0;
-      const tribEst = estM ? parseBrDecimalLocal(estM[1]) : 0;
 
       return {
         fonte: 'sefaz_sp_texto',
@@ -11873,10 +11863,7 @@
         itens,
         subtotal: Number(sumItems.toFixed(2)),
         desconto_total: Number(desconto_total.toFixed(2)),
-        valor_pago: Number(valor_pago.toFixed(2)),
-        tributos_aprox: tribTot > 0 ? Number(tribTot.toFixed(2)) : ((tribFed + tribEst) > 0 ? Number((tribFed + tribEst).toFixed(2)) : null),
-        tributos_federal: tribFed > 0 ? Number(tribFed.toFixed(2)) : null,
-        tributos_estadual: tribEst > 0 ? Number(tribEst.toFixed(2)) : null
+        valor_pago: Number(valor_pago.toFixed(2))
       };
     }
 
@@ -11912,10 +11899,6 @@
       if (!meta || typeof meta !== 'object') return '';
       const pago = Number(meta.valor_pago) || 0;
       const desc = Number(meta.desconto_total) || 0;
-      const trib = meta.tributos_aprox != null ? Number(meta.tributos_aprox) : null;
-      const tribPct = (trib !== null && pago > 0) ? ((trib / pago) * 100) : null;
-      const fed = meta.tributos_federal != null ? Number(meta.tributos_federal) : null;
-      const est = meta.tributos_estadual != null ? Number(meta.tributos_estadual) : null;
       const fonteMap = {
         sefaz_sp_qr: 'QR Code NFC-e SP',
         sefaz_sp_texto: 'Texto SEFAZ-SP (Colado)',
@@ -11938,13 +11921,6 @@
               ${meta.itens_count ? ` · ${meta.itens_count} item(ns) lido(s)` : ''}
             </div>
           </div>
-          ${trib !== null ? `
-            <div class="px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-950 shrink-0">
-              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800">Tributos Estimados (Lei 12.741/12)</div>
-              <div class="font-extrabold text-xs">${fmtBRL(trib)}${tribPct !== null ? ` <span class="font-semibold">(${fmtNum(tribPct, 1)}% do cupom)</span>` : ''}</div>
-              ${(fed !== null || est !== null) ? `<div class="text-[10px] text-amber-800/90">${fed !== null ? `Fed.: ${fmtBRL(fed)}` : ''}${(fed !== null && est !== null) ? ' · ' : ''}${est !== null ? `Est.: ${fmtBRL(est)}` : ''}</div>` : ''}
-            </div>
-          ` : ''}
         </div>
       `;
     }
@@ -12435,12 +12411,11 @@
         const countL3 = st.cleanedItems.filter(i => i.sendToLevel3).length;
         const countRec = st.cleanedItems.filter(i => i.updateRecipeCost).length;
         const countStk = st.cleanedItems.filter(i => i.addToStock).length;
-        const tribPct = (rr.tributos_aprox != null && rr.valor_pago > 0) ? ((rr.tributos_aprox / rr.valor_pago) * 100) : null;
 
         reviewHTML = `
           <div class="space-y-3 pt-2 border-t border-stone-200">
-            <!-- Resumo Fiscal e Tributos -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <!-- Resumo do Cupom Extraído -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
                 <div class="text-[10px] font-bold uppercase text-stone-400">Emitente / Origem</div>
                 <div class="font-extrabold text-stone-900 truncate mt-0.5" title="${escHTML(rr.emitente)}">${escHTML(rr.emitente)}</div>
@@ -12450,11 +12425,6 @@
                 <div class="text-[10px] font-bold uppercase text-stone-500">Valor Final Pago</div>
                 <div class="text-base font-extrabold text-[#C85A32] mt-0.5">${fmtBRL(rr.valor_pago)}</div>
                 <div class="text-[10px] text-stone-500">${rr.desconto_total > 0 ? `Desconto rateado: −${fmtBRL(rr.desconto_total)}` : 'Sem desconto global'}</div>
-              </div>
-              <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200">
-                <div class="text-[10px] font-bold uppercase text-amber-800">Tributos Est. (Lei 12.741)</div>
-                <div class="text-base font-extrabold text-amber-950 mt-0.5">${rr.tributos_aprox != null ? fmtBRL(rr.tributos_aprox) : 'Não informado'}</div>
-                <div class="text-[10px] text-amber-800/90">${tribPct !== null ? `${fmtNum(tribPct, 1)}% do cupom` : 'Custo integral mantido'}</div>
               </div>
               <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
                 <div class="text-[10px] font-bold uppercase text-stone-500">Integração Automática</div>
@@ -12556,7 +12526,7 @@
                 <div class="text-xs font-extrabold text-stone-900">1. Importar Cupom Fiscal (Foto ou SEFAZ-SP via QR Code)</div>
                 <p class="text-[11px] text-stone-600"><strong>Mais rápido:</strong> clique em <strong>Ler por Foto</strong> para extrair tudo direto da imagem. Se preferir usar o QR Code da SEFAZ-SP (que exige CAPTCHA), escaneie o QR, clique em <strong>Abrir na SEFAZ-SP</strong> e cole o texto da nota abaixo.</p>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors" title="Extrair itens, preços e tributos diretamente pela foto do cupom">
+                  <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors" title="Extrair itens e preços diretamente pela foto do cupom">
                     <i data-lucide="camera" class="w-4 h-4"></i>
                     <span>${st.file ? 'Trocar Foto do Cupom' : 'Ler por Foto (Recomendado)'}</span>
                     <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNfcePhotoSelected(event)" />
@@ -12665,7 +12635,7 @@
         nfceModalState.compressedBase64 = res.compressedBase64;
         nfceModalState.mimeType = res.mimeType;
         if (res.qrUrl) nfceModalState.qrUrl = normalizeSefazSpUrl(res.qrUrl) || res.qrUrl;
-        nfceModalState.statusMsg = 'Foto pronta! Extraindo itens, preços e tributos diretamente da imagem...';
+        nfceModalState.statusMsg = 'Foto pronta! Extraindo itens e preços diretamente da imagem...';
         renderNfceScannerModal();
         await processNfceCapture(true);
       } catch (err) {
@@ -12711,8 +12681,8 @@
       st.loading = true;
       st.statusTone = 'info';
       st.statusMsg = preferPhotoOnly
-        ? 'Lendo itens, preços e tributos diretamente da foto via Edge Function segura...'
-        : (sendQr ? 'Consultando link NFC-e SP via Edge Function segura...' : 'Lendo itens e tributos da foto via Edge Function segura...');
+        ? 'Lendo itens e preços diretamente da foto via Edge Function segura...'
+        : (sendQr ? 'Consultando link NFC-e SP via Edge Function segura...' : 'Lendo itens e preços da foto via Edge Function segura...');
       renderNfceScannerModal();
 
       try {
@@ -12782,10 +12752,7 @@
         ],
         subtotal: 166.63,
         desconto_total: 6.63,
-        valor_pago: 160.00,
-        tributos_aprox: 24.80,
-        tributos_federal: 9.60,
-        tributos_estadual: 15.20
+        valor_pago: 160.00
       };
       nfceModalState.rawReceipt = demoReceipt;
       nfceModalState.cleanedItems = autoCleanNfceForAllTabs(demoReceipt, ed);
@@ -12856,7 +12823,7 @@
           }
         }
 
-        // 3) Alimentar Nível 3 (Aba 9) + Metadados Fiscais (Impostos) + Custo Total (Aba 1)
+        // 3) Alimentar Nível 3 (Aba 9) + Metadados do Cupom + Custo Total (Aba 1)
         const newSkus = st.cleanedItems
           .filter(it => it.sendToLevel3)
           .map(it => ({
@@ -12879,9 +12846,6 @@
           subtotal: Number(rr.subtotal) || 0,
           desconto_total: Number(rr.desconto_total) || 0,
           valor_pago: Number(rr.valor_pago) || 0,
-          tributos_aprox: rr.tributos_aprox != null ? Number(rr.tributos_aprox) : null,
-          tributos_federal: rr.tributos_federal != null ? Number(rr.tributos_federal) : null,
-          tributos_estadual: rr.tributos_estadual != null ? Number(rr.tributos_estadual) : null,
           itens_count: newSkus.length,
           importado_em: new Date().toISOString()
         };
