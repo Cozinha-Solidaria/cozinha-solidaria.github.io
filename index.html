@@ -1036,71 +1036,38 @@
     }
 
     /* =========================================================================
-       MUMU — ASSISTENTE DE VOZ IMERSIVO (TELA CHEIA BORRADA + ONDAS DE VOZ)
+       MUMU — ASSISTENTE DE VOZ (LEVE, SEM ANIMAÇÃO DE CANVAS, OTIMIZADO P/ MOBILE)
        ========================================================================= */
     #voice-assistant-dock {
       position: fixed;
-      bottom: 1.35rem;
-      left: 1.35rem;
+      bottom: 1.15rem;
+      left: 1.15rem;
       z-index: 60;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 0.75rem;
       pointer-events: none;
-      transition: opacity 0.36s var(--ease-smooth), transform 0.36s var(--ease-spring), visibility 0.36s ease;
     }
     #voice-assistant-dock > * {
       pointer-events: auto;
     }
-    /* Quando o usuário dispensa o Mumu ("vai embora"), ele some da tela até ser chamado de novo */
     #voice-assistant-dock.is-vanished {
       opacity: 0 !important;
-      transform: translateY(28px) scale(0.72) !important;
       pointer-events: none !important;
       visibility: hidden !important;
     }
 
-    @keyframes voiceFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes voiceAmbientRing {
-      0% { transform: scale(0.95); opacity: 0.58; }
-      70% { transform: scale(1.42); opacity: 0; }
-      100% { transform: scale(1.42); opacity: 0; }
-    }
-    @keyframes voicePulseWave {
-      0% { transform: scale(1); opacity: 0.74; }
-      100% { transform: scale(1.95); opacity: 0; }
-    }
-    @keyframes voiceEqDance {
-      0%, 100% { transform: scaleY(0.32); }
-      50% { transform: scaleY(1); }
-    }
-    @keyframes voiceShimmerSweep {
-      0% { transform: translateX(-140%) skewX(-22deg); }
-      35%, 100% { transform: translateX(240%) skewX(-22deg); }
-    }
-    @keyframes mumuStageIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    @keyframes mumuCardIn {
-      from { opacity: 0; transform: translateY(24px) scale(0.92); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
     @keyframes voiceFieldFlashAnim {
       0% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55); background-color: rgba(200, 90, 50, 0.16); }
       55% { box-shadow: 0 0 0 6px rgba(200, 90, 50, 0.18); background-color: rgba(200, 90, 50, 0.10); }
       100% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0); }
     }
     .voice-field-flash {
-      animation: voiceFieldFlashAnim 1.25s var(--ease-smooth);
+      animation: voiceFieldFlashAnim 1.1s ease-out;
       border-color: #C85A32 !important;
     }
     html[data-theme="dark"] .voice-field-flash {
-      animation: voiceFieldFlashDark 1.25s var(--ease-smooth);
+      animation: voiceFieldFlashDark 1.1s ease-out;
       border-color: #FBD908 !important;
     }
     @keyframes voiceFieldFlashDark {
@@ -1109,128 +1076,33 @@
       100% { box-shadow: 0 0 0 0 rgba(251, 217, 8, 0); }
     }
 
-    /* Botão Flutuante MAIOR e fácil de tocar na tela */
-    .voice-fab-row {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.7rem;
-      animation: voiceFloat 3.6s ease-in-out infinite;
-    }
-    .voice-fab-row:hover,
-    .voice-fab-row.is-listening {
-      animation-play-state: paused;
-    }
+    /* Botão flutuante grande e direto para toque no celular */
     .voice-fab-btn {
-      position: relative;
-      min-width: 72px;
-      height: 72px;
-      padding: 0 22px 0 18px;
+      min-width: 64px;
+      height: 60px;
+      padding: 0 20px 0 16px;
       border-radius: 9999px;
       background: linear-gradient(135deg, #C85A32 0%, #9E3E1C 100%);
       color: #FFFFFF;
-      border: 2.5px solid rgba(255, 255, 255, 0.80);
-      box-shadow: 0 14px 32px -6px rgba(200, 90, 50, 0.56), 0 6px 14px rgba(28, 25, 23, 0.20);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 24px -6px rgba(200, 90, 50, 0.52), 0 4px 10px rgba(28, 25, 23, 0.20);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       cursor: pointer;
-      overflow: visible !important;
       touch-action: manipulation;
-      transition: transform 0.28s var(--ease-spring), box-shadow 0.28s ease, background 0.28s ease;
-    }
-    .voice-fab-btn:hover {
-      transform: scale(1.06) translateY(-2px);
-      box-shadow: 0 18px 36px -6px rgba(200, 90, 50, 0.66), 0 8px 18px rgba(28, 25, 23, 0.24);
-    }
-    .voice-fab-btn .voice-shimmer-clip {
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .voice-fab-btn .voice-shimmer-bar {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 45%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-      animation: voiceShimmerSweep 4.6s ease-in-out infinite;
-    }
-    .voice-ambient-ring {
-      position: absolute;
-      inset: -5px;
-      border-radius: 9999px;
-      border: 2px solid rgba(200, 90, 50, 0.48);
-      pointer-events: none;
-      animation: voiceAmbientRing 2.8s ease-out infinite;
-    }
-    .voice-radar-wave {
-      position: absolute;
-      inset: -3px;
-      border-radius: 9999px;
-      border: 2.5px solid #EF4444;
-      opacity: 0;
-      pointer-events: none;
     }
     .voice-fab-btn.is-listening {
       background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
-      box-shadow: 0 14px 34px -4px rgba(220, 38, 38, 0.60);
-    }
-    .voice-fab-btn.is-listening .voice-ambient-ring {
-      display: none;
-    }
-    .voice-fab-btn.is-listening .voice-radar-wave {
-      animation: voicePulseWave 1.45s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-    }
-    .voice-fab-btn.is-listening .voice-radar-wave--2 {
-      animation-delay: 0.72s;
+      box-shadow: 0 10px 26px -4px rgba(220, 38, 38, 0.58);
     }
     .voice-fab-btn.is-standby:not(.is-listening) {
       background: linear-gradient(135deg, #2F6F4E 0%, #1F5137 100%);
-      box-shadow: 0 14px 30px -6px rgba(47, 111, 78, 0.56);
+      box-shadow: 0 10px 24px -6px rgba(47, 111, 78, 0.52);
     }
 
-    /* Mini equalizador sobre o botão */
-    .voice-eq-bars {
-      display: inline-flex;
-      align-items: center;
-      gap: 2.5px;
-      height: 18px;
-    }
-    .voice-eq-bar {
-      width: 3px;
-      height: 100%;
-      border-radius: 9999px;
-      background: currentColor;
-      transform: scaleY(0.38);
-      opacity: 0.88;
-      transition: transform 0.2s ease, opacity 0.2s ease;
-    }
-    .voice-fab-btn:hover .voice-eq-bar,
-    .voice-fab-btn.is-listening .voice-eq-bar,
-    .voice-fab-btn.is-standby .voice-eq-bar {
-      opacity: 1;
-      animation: voiceEqDance 0.65s ease-in-out infinite;
-    }
-    .voice-fab-btn:hover .voice-eq-bar:nth-child(2),
-    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(2),
-    .voice-fab-btn.is-standby .voice-eq-bar:nth-child(2) {
-      animation-delay: 0.16s;
-    }
-    .voice-fab-btn:hover .voice-eq-bar:nth-child(3),
-    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(3),
-    .voice-fab-btn.is-standby .voice-eq-bar:nth-child(3) {
-      animation-delay: 0.32s;
-    }
-    .voice-fab-btn.is-listening .voice-eq-bar {
-      animation-duration: 0.40s;
-    }
-
-    /* Overlay em TELA CHEIA com fundo borrado e painel do Mumu centralizado */
+    /* Overlay centralizado leve */
     #voice-fullscreen-stage {
       position: fixed;
       inset: 0;
@@ -1238,112 +1110,48 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.25rem;
-      background: rgba(18, 15, 12, 0.56);
-      backdrop-filter: blur(18px) saturate(135%);
-      -webkit-backdrop-filter: blur(18px) saturate(135%);
-      animation: mumuStageIn 0.26s ease-out forwards;
+      padding: 1rem;
+      background: rgba(18, 15, 12, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
     #voice-fullscreen-stage.hidden {
       display: none !important;
     }
     #voice-panel {
-      width: min(560px, calc(100vw - 1.75rem));
-      max-height: calc(100vh - 2.25rem);
-      border-radius: 1.75rem;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1.5px solid rgba(214, 211, 209, 0.95);
-      box-shadow: 0 32px 70px -16px rgba(18, 15, 12, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.4) inset;
+      width: min(540px, calc(100vw - 1.5rem));
+      max-height: calc(100vh - 2rem);
+      border-radius: 1.5rem;
+      background: #FFFFFF;
+      border: 1.5px solid #D6D3D1;
+      box-shadow: 0 24px 56px -14px rgba(18, 15, 12, 0.45);
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      animation: mumuCardIn 0.34s var(--ease-spring) forwards;
     }
 
-    /* Palco das ondas da voz ao vivo */
-    .mumu-wave-stage {
-      position: relative;
-      height: 112px;
-      border-radius: 1.25rem;
-      overflow: hidden;
-      background: linear-gradient(135deg, #1E1915 0%, #2C211B 55%, #17271F 100%);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.45);
-    }
-    #mumu-wave-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .mumu-wave-pill {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: rgba(0, 0, 0, 0.42);
-      backdrop-filter: blur(6px);
-      color: #FAF8F5;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .mumu-mic-hero-btn {
-      position: absolute;
-      right: 12px;
-      bottom: 12px;
-      width: 54px;
-      height: 54px;
-      border-radius: 9999px;
-      background: linear-gradient(135deg, #C85A32 0%, #A64422 100%);
-      color: #FFFFFF;
-      border: 2px solid rgba(255, 255, 255, 0.78);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .mumu-mic-hero-btn.is-listening {
-      background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
-      box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.28), 0 8px 24px rgba(220, 38, 38, 0.52);
-    }
-
-    /* Adaptação total ao Modo Noite (Preto Obsidiana + Amarelo Ouro #FBD908) */
+    /* Adaptação ao Modo Noite (Preto Obsidiana + Amarelo Ouro #FBD908) */
     html[data-theme="dark"] .voice-fab-btn {
       background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%);
       color: #110F0B;
       border-color: rgba(255, 255, 255, 0.30);
-      box-shadow: 0 14px 32px -6px rgba(251, 217, 8, 0.46), 0 6px 14px rgba(0, 0, 0, 0.60);
-    }
-    html[data-theme="dark"] .voice-fab-btn:hover {
-      box-shadow: 0 18px 36px -6px rgba(251, 217, 8, 0.64), 0 8px 18px rgba(0, 0, 0, 0.70);
-    }
-    html[data-theme="dark"] .voice-ambient-ring {
-      border-color: rgba(251, 217, 8, 0.50);
+      box-shadow: 0 10px 24px -6px rgba(251, 217, 8, 0.44), 0 4px 10px rgba(0, 0, 0, 0.60);
     }
     html[data-theme="dark"] .voice-fab-btn.is-listening {
       background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
       color: #FFFFFF;
-      box-shadow: 0 14px 34px -4px rgba(239, 68, 68, 0.62);
     }
     html[data-theme="dark"] .voice-fab-btn.is-standby:not(.is-listening) {
       background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
       color: #0B0A08;
     }
     html[data-theme="dark"] #voice-fullscreen-stage {
-      background: rgba(5, 5, 4, 0.72);
+      background: rgba(5, 5, 4, 0.76);
     }
     html[data-theme="dark"] #voice-panel {
-      background: rgba(19, 17, 13, 0.97);
+      background: #14120E;
       border-color: rgba(251, 217, 8, 0.34);
-      box-shadow: 0 34px 74px -14px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(251, 217, 8, 0.14) inset;
+      box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.88);
       color: #FAF5E8;
     }
     html[data-theme="dark"] #voice-panel .voice-panel-sub {
@@ -1368,14 +1176,6 @@
       background-color: #1E1A14 !important;
       border-color: #3D3324 !important;
       color: #FAF5E8 !important;
-    }
-    html[data-theme="dark"] .mumu-wave-stage {
-      background: linear-gradient(135deg, #090806 0%, #1B1609 55%, #0A1D14 100%);
-      border-color: rgba(251, 217, 8, 0.30);
-    }
-    html[data-theme="dark"] .mumu-mic-hero-btn:not(.is-listening) {
-      background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%);
-      color: #110F0B;
     }
 
     @media print {
@@ -2920,73 +2720,67 @@
   </footer>
 
   <!-- TOASTS -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 max-w-sm"></div>
 
-  <!-- MUMU — ASSISTENTE DE VOZ FLUTUANTE (BOTÃO GRANDE DE TOQUE FÁCIL) -->
+  <!-- MUMU — ASSISTENTE DE VOZ FLUTUANTE (OTIMIZADO PARA CHROME MOBILE) -->
   <div id="voice-assistant-dock" aria-live="polite">
-    <div id="voice-fab-row" class="voice-fab-row">
-      <button type="button" id="voice-fab-btn" onclick="openMumuAndListen()" aria-label="Chamar o Mumu (Alt+V)" title="Chamar o Mumu por toque ou diga 'Mumu' (Alt+V)" class="voice-fab-btn">
-        <span class="voice-ambient-ring" aria-hidden="true"></span>
-        <span class="voice-radar-wave" aria-hidden="true"></span>
-        <span class="voice-radar-wave voice-radar-wave--2" aria-hidden="true"></span>
-        <span class="voice-shimmer-clip" aria-hidden="true"><span class="voice-shimmer-bar"></span></span>
-        <span class="relative z-10 inline-flex items-center gap-2.5">
-          <i id="voice-fab-icon" data-lucide="mic" class="w-6 h-6 shrink-0"></i>
-          <span class="flex flex-col items-start leading-tight text-left">
-            <span class="text-sm font-extrabold tracking-tight">Mumu</span>
-            <span id="voice-fab-sub" class="text-[10px] font-semibold opacity-90">Toque ou chame</span>
-          </span>
-          <span class="voice-eq-bars" aria-hidden="true">
-            <span class="voice-eq-bar"></span>
-            <span class="voice-eq-bar"></span>
-            <span class="voice-eq-bar"></span>
-          </span>
-        </span>
-      </button>
-    </div>
+    <button type="button" id="voice-fab-btn" onclick="openMumuAndListen()" aria-label="Falar com o Mumu (Alt+V)" title="Toque para falar com o Mumu (Alt+V)" class="voice-fab-btn">
+      <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" x2="12" y1="19" y2="22"/>
+      </svg>
+      <span class="flex flex-col items-start leading-tight text-left">
+        <span class="text-sm font-extrabold tracking-tight">Mumu</span>
+        <span id="voice-fab-sub" class="text-[10px] font-semibold opacity-90">Toque para falar</span>
+      </span>
+    </button>
   </div>
 
-  <!-- MUMU — OVERLAY CENTRALIZADO EM TELA CHEIA COM FUNDO BORRADO + ONDAS DE VOZ -->
+  <!-- MUMU — PAINEL DE COMANDOS DE VOZ (SEM ANIMAÇÃO DE CANVAS) -->
   <div id="voice-fullscreen-stage" class="hidden" onclick="if (event.target === this) dismissMumu(true)" role="dialog" aria-modal="true" aria-label="Assistente de Voz Mumu">
     <div id="voice-panel">
       <!-- Cabeçalho do Mumu -->
-      <div class="px-5 py-4 border-b border-stone-200/80 voice-panel-sub bg-stone-50/90 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#C85A32] to-[#9E3E1C] text-white flex items-center justify-center shadow-md shrink-0">
-            <i data-lucide="audio-waveform" class="w-5 h-5"></i>
+      <div class="px-4 sm:px-5 py-3.5 border-b border-stone-200/80 voice-panel-sub bg-stone-50 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#C85A32] to-[#9E3E1C] text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
           </div>
           <div class="min-w-0">
             <div class="text-base font-extrabold text-stone-900 flex items-center gap-1.5">
               <span>Mumu</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Assistente da Cozinha</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Voz pt-BR</span>
               <button type="button" class="info-i-btn" onclick="openGlossaryTerm('web_speech_api', event)" title="Como funciona o Mumu?">i</button>
             </div>
-            <div id="voice-status-text" class="text-xs font-medium text-stone-500 truncate">Tô te ouvindo! Fale do seu jeito ou diga "Mumu, pode ir embora".</div>
+            <div id="voice-status-text" class="text-xs font-medium text-stone-500 truncate">Toque no botão verde abaixo e fale seu comando.</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar voz do Mumu" class="p-2.5 rounded-xl text-stone-600 bg-white border border-stone-200 hover:bg-stone-100 transition-colors">
-            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar voz falada do Mumu" class="px-2.5 py-2 rounded-xl text-xs font-bold text-stone-700 bg-white border border-stone-200 hover:bg-stone-100 transition-colors">
+            🔇
           </button>
-          <button type="button" id="voice-handsfree-btn" onclick="toggleVoiceHandsFree()" title="Manter escuta 'Mumu' ativa em segundo plano após dispensar" class="px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors">
-            Escutar "Mumu"
+          <button type="button" id="voice-handsfree-btn" onclick="toggleVoiceHandsFree()" title="Escuta automática em segundo plano (recomendado no PC)" class="px-2.5 py-2 rounded-xl text-[11px] font-bold border border-stone-300 bg-white text-stone-700 transition-colors">
+            Standby OFF
           </button>
-          <button type="button" onclick="dismissMumu(true)" aria-label="Dispensar o Mumu" title="Dispensar o Mumu (ou diga 'pode ir embora')" class="p-2.5 rounded-xl text-stone-500 bg-white border border-stone-200 hover:bg-red-50 hover:text-red-700 transition-colors">
-            <i data-lucide="x" class="w-4 h-4"></i>
+          <button type="button" onclick="dismissMumu(true)" aria-label="Fechar o Mumu" title="Fechar o Mumu" class="px-2.5 py-2 rounded-xl text-xs font-bold text-stone-600 bg-white border border-stone-200 hover:bg-red-50 hover:text-red-700 transition-colors">
+            ✕
           </button>
         </div>
       </div>
 
-      <div class="p-5 space-y-4">
-        <!-- Palco Visual das Ondas da Voz -->
-        <div class="mumu-wave-stage">
-          <canvas id="mumu-wave-canvas"></canvas>
-          <div class="mumu-wave-pill">
-            <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-            <span id="voice-api-badge">Ouvindo sua voz · pt-BR</span>
+      <div class="p-4 sm:p-5 space-y-3.5">
+        <!-- Barra Direta de Status do Microfone (sem animação pesada) -->
+        <div class="px-4 py-3 rounded-2xl bg-stone-900 text-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="voice-status-dot" class="w-3 h-3 rounded-full bg-stone-400 shrink-0"></span>
+            <span id="voice-api-badge" class="text-xs font-bold truncate">Pronto para ouvir · pt-BR</span>
           </div>
-          <button type="button" id="mumu-hero-mic-btn" onclick="toggleMumuActiveMic()" title="Pausar ou retomar microfone" aria-label="Alternar microfone do Mumu" class="mumu-mic-hero-btn">
-            <i id="mumu-hero-mic-icon" data-lucide="mic" class="w-6 h-6"></i>
+          <button type="button" id="mumu-hero-mic-btn" onclick="toggleMumuActiveMic()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#2F6F4E] hover:bg-[#24593D] text-white shrink-0">
+            <span id="mumu-hero-mic-label">Ouvir agora</span>
           </button>
         </div>
 
@@ -2994,42 +2788,53 @@
         <div class="p-3.5 rounded-2xl voice-panel-sub bg-stone-50 border border-stone-200/80 space-y-1.5">
           <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500">
             <span>O que você falou</span>
-            <span class="text-[10px] font-semibold text-stone-400">Atalho: Alt+V</span>
+            <span class="text-[10px] font-semibold text-stone-400">Fale natural · pt-BR</span>
           </div>
           <div id="voice-transcript-box" class="text-sm font-bold text-stone-900 min-h-[24px] break-words">
-            <span class="text-stone-400 font-normal">Pode falar à vontade — ex.: "bota no campeão", "solta o relógio", "tira 7 pratos" ou "pode ir embora"</span>
+            <span class="text-stone-400 font-normal">Ex.: "bota no campeão", "solta o relógio", "tira 7 pratos", "vai pra última aba" ou "pode ir embora"</span>
           </div>
           <div id="voice-feedback-box" class="hidden text-xs font-bold pt-2 border-t border-stone-200/70"></div>
         </div>
 
-        <!-- Barra de Comando por Texto (para digitar se quiser) -->
+        <!-- Botão Principal Grande de Microfone (Fácil para o Polegar no Celular) -->
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="mumu-footer-mic-btn" onclick="toggleMumuActiveMic()" class="flex-1 py-3.5 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <span id="mumu-footer-mic-label">Falar com o Mumu</span>
+          </button>
+          <button type="button" onclick="dismissMumu(true)" class="py-3.5 px-4 rounded-2xl text-sm font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 shrink-0">
+            Fechar
+          </button>
+        </div>
+
+        <!-- Barra de Comando por Texto -->
         <form onsubmit="submitVoiceManualCommand(event)" class="flex items-center gap-2">
-          <input type="text" id="voice-manual-input" placeholder="Ou escreva aqui como se estivesse falando com o Mumu..." class="flex-1 px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+          <input type="text" id="voice-manual-input" placeholder="Ou escreva aqui como se estivesse falando..." class="flex-1 px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
           <button type="submit" class="px-4 py-2.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Enviar</button>
         </form>
 
-        <!-- Botões Rápidos Grandes (Toque Fácil) -->
+        <!-- Atalhos Rápidos -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Toque ou fale com o Mumu</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Comandos rápidos</span>
             <button type="button" onclick="toggleVoiceCheatsheet()" id="voice-cheat-toggle" class="text-xs font-bold text-[#C85A32] hover:underline">Ver tudo que o Mumu faz</button>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="runVoiceCommandText('Bota no campeão')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Bota no campeão"</button>
-            <button type="button" onclick="runVoiceCommandText('Solta o relógio')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Solta o relógio"</button>
-            <button type="button" onclick="runVoiceCommandText('Vai pra última aba')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Última aba"</button>
-            <button type="button" onclick="runVoiceCommandText('Desfazer 7 pratos')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Desfazer 7 pratos"</button>
-            <button type="button" onclick="runVoiceCommandText('Qual a previsão pra semana que vem?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Qual a previsão?"</button>
-            <button type="button" onclick="runVoiceCommandText('Pode ir embora')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700">"Mumu, pode ir embora"</button>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="runVoiceCommandText('Bota no campeão')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Bota no campeão"</button>
+            <button type="button" onclick="runVoiceCommandText('Solta o relógio')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Solta o relógio"</button>
+            <button type="button" onclick="runVoiceCommandText('Vai pra última aba')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Última aba"</button>
+            <button type="button" onclick="runVoiceCommandText('Desfazer 7 pratos')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Desfazer 7 pratos"</button>
+            <button type="button" onclick="runVoiceCommandText('Qual a previsão pra semana que vem?')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Qual a previsão?"</button>
+            <button type="button" onclick="runVoiceCommandText('Pode ir embora')" class="voice-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 border border-red-200 text-red-700">"Pode ir embora"</button>
           </div>
         </div>
 
         <!-- Guia Completo Colapsável -->
-        <div id="voice-cheatsheet" class="hidden max-h-52 overflow-y-auto p-3 rounded-2xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2">
-          <div>
-            <strong class="text-stone-900 block">Chamar e Dispensar o Mumu:</strong>
-            Diga <strong>"Mumu"</strong>, <strong>"Ei Mumu"</strong> ou <strong>"Mumu, solta o relógio"</strong> para acordar · Diga <strong>"Pode ir embora"</strong>, <strong>"Tchau Mumu"</strong> ou <strong>"Dorme"</strong> para ele sumir da tela até você chamar de novo.
-          </div>
+        <div id="voice-cheatsheet" class="hidden max-h-48 overflow-y-auto p-3 rounded-2xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2">
           <div>
             <strong class="text-stone-900 block">Abas (Fala Livre):</strong>
             "Vai pro final" · "Volta pro começo" · "Passa pro lado" · "Pula 2 abas" · "Cadê o estoque" · "Bora cozinhar" · "Mostra os desvios"
@@ -3046,18 +2851,6 @@
             <strong class="text-stone-900 block">Lançar Dados, Estoque, CAPEX, Compras & Perguntas:</strong>
             "Hoje vai ter feijoada" · "Gastamos 260 conto" · "Levou duas horas e meia" · "Gastamos 2 arroz" · "O que tá vencendo?" · "Faltou esmeril" · "Manda pro zap" · "Apaga a luz / Acende a luz" · "Quanto sai cada prato?"
           </div>
-        </div>
-
-        <!-- Rodapé com Botões Grandes para Toque -->
-        <div class="pt-1 flex items-center gap-2.5">
-          <button type="button" id="mumu-footer-mic-btn" onclick="toggleMumuActiveMic()" class="flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm">
-            <i data-lucide="mic" class="w-4 h-4"></i>
-            <span id="mumu-footer-mic-label">Ouvindo você...</span>
-          </button>
-          <button type="button" onclick="dismissMumu(true)" class="py-3 px-5 rounded-2xl text-sm font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 inline-flex items-center justify-center gap-1.5">
-            <i data-lucide="eye-off" class="w-4 h-4"></i>
-            <span>Ir embora</span>
-          </button>
         </div>
       </div>
     </div>
@@ -4599,10 +4392,10 @@
         term: 'Mumu — Assistente de Voz (Web Speech API)',
         full: 'Assistente Conversacional Nativo do Navegador (pt-BR · R$ 0)',
         category: 'operacao',
-        summary: 'Chame "Mumu" (ou toque no botão grande) para abrir o painel centralizado com fundo borrado e ondas reativas à sua voz. Controla todas as 9 abas com fala informal ("bota no campeão", "solta o relógio", "errei 7 pratos", "gastamos 2 arroz", "qual a previsão?"). Diga "pode ir embora" para ele sumir da tela e ficar aguardando você chamar "Mumu" novamente.',
-        formula: 'Voz ("Mumu") → Web Speech API (pt-BR) + Ondas Web Audio → NLU Informal Local → Ação no Painel (respeitando RBAC)',
-        example: 'Diga "Mumu, solta o relógio", "Bota no campeão", "Desfaz 7 pratos", "O que tá vencendo?" ou "Mumu, pode ir embora".',
-        note: '100% gratuito, sem chave de API nem tabelas SQL extras. Funciona nativamente no Chrome, Edge e Safari sobre HTTPS (como o GitHub Pages). Todas as ações de escrita respeitam a trava da Área da Gestão.',
+        summary: 'Toque no botão Mumu (ou aperte Alt+V no PC) para falar comandos naturalmente em português. Controla todas as 9 abas ("bota no campeão", "solta o relógio", "errei 7 pratos", "gastamos 2 arroz", "qual a previsão?", "pode ir embora"). Otimizado para Chrome no celular Android e navegadores de computador.',
+        formula: 'Voz (pt-BR) → Web Speech API → NLU Informal Local → Ação no Painel (respeitando RBAC)',
+        example: 'Toque em Mumu e diga "Solta o relógio", "Bota no campeão", "Desfaz 7 pratos", "O que tá vencendo?" ou "Pode ir embora".',
+        note: '100% gratuito, sem chave de API nem tabelas SQL extras. Requer HTTPS (como GitHub Pages) e permissão de microfone no Chrome. Todas as ações de escrita respeitam a trava da Área da Gestão.',
         related: ['bpmn', 'mise_en_place', 'auditoria']
       }
     };
@@ -11202,7 +10995,7 @@
 
 
     // =========================================================================
-    // 10. MUMU — ASSISTENTE DE VOZ V4 (WAKE-WORD "MUMU" + TELA CHEIA BORRADA + ONDAS + NLU INFORMAL)
+    // 10. MUMU — ASSISTENTE DE VOZ V4.1 (WAKE-WORD "MUMU" + TELA CHEIA BORRADA + ONDAS REATIVAS + NLU INFORMAL)
     // =========================================================================
     const VOICE_TAB_ORDER = [
       { id: 'global', label: 'Controle Global', aliases: ['controle global', 'global', 'edicoes', 'edicao', 'inicio', 'home', 'principal', 'lancamentos', 'historico', 'comeco'] },
@@ -11222,35 +11015,39 @@
       { id: 'holt', label: 'Suavização Exponencial Dupla (Holt)' }
     ];
 
-    const MUMU_WAKE_PREFIX = /^(?:(?:ok|ei|oi|ola|fala|chama\s+o?|vem\s+ca|vem|acorda|bom\s+dia|boa\s+tarde|boa\s+noite|eae|e\s+ai|salve|opa|alou|alo)\s+)*(?:mumu|mu\s*mu|mu-mu|momo|mumo|mumuzao|cozinha|boi)\b[,:\-!\s]*(.*)$/i;
-    const MUMU_WAKE_ANYWHERE = /\b(?:mumu|mu\s+mu|momo|mumo|mumuzao|ei\s+boi|oi\s+boi|ei\s+cozinha|oi\s+cozinha)\b/i;
+    const MUMU_WAKE_PREFIX = /^(?:(?:ok|ei|oi|ola|fala|chama\s+o?|vem\s+ca|vem|acorda|bom\s+dia|boa\s+tarde|boa\s+noite|eae|e\s+ai|salve|opa|alou|alo|o)\s+)*(?:mumu|mu\s*mu|mu-mu|momo|mo\s*mo|mumo|mu\s*mo|mumuzao|mumuzinho|bumu|bubu|cozinha|boi)\b[,:\-!\s]*(.*)$/i;
+    const MUMU_WAKE_ANYWHERE = /\b(?:mumu|mu\s+mu|mu-mu|momo|mo\s+mo|mumo|mu\s+mo|mumuzao|mumuzinho|bumu|bubu|ei\s+boi|oi\s+boi|ei\s+cozinha|oi\s+cozinha)\b/i;
+
+    const IS_MOBILE_VOICE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
 
     const voiceState = {
       supported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
       recognition: null,
+      sessionId: 0,
       listening: false,
-      mode: 'idle',          // 'idle' | 'active' (tela cheia) | 'standby' (escuta silenciosa por "Mumu")
-      standbyEnabled: true,  // quando dispensado, continua ouvindo "Mumu" para voltar
-      vanished: false,       // quando o usuário manda o Mumu ir embora, some da tela até ser chamado
+      starting: false,
+      startGuardTimer: null,
+      mode: 'idle',          // 'idle' | 'active' | 'standby'
+      standbyEnabled: !IS_MOBILE_VOICE,
+      vanished: false,
       ttsEnabled: false,
+      ttsSpeaking: false,
       panelOpen: false,
       lastFocusedEl: null,
       restartTimer: null,
-      rapidEnds: 0,
-      lastEndTs: 0,
-      audioCtx: null,
-      // Ondas de voz ao vivo (Web Audio + pulso de fala)
-      waveRaf: null,
-      wavePhase: 0,
-      waveLevel: 0.08,
-      speechPulse: 0,
+      watchdogTimer: null,
+      rapidErrors: 0,
+      lastErrTs: 0,
+      lastErrorCode: '',
+      lastFinalKey: '',
+      lastFinalTs: 0,
+      pendingInterim: '',
+      handledFinalThisSession: false,
+      mobileChainCount: 0,
       isSpeakingNow: false,
-      micStream: null,
-      micAnalyser: null,
-      micDataArray: null
+      audioCtx: null
     };
 
-    // Normalização NLU V4: ultra-tolerante a fala informal brasileira, gírias, contrações e pontuação da Web Speech API
     function normalizeVoiceText(str) {
       let s = String(str || '')
         .toLowerCase()
@@ -11262,7 +11059,6 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      // Contrações, gírias e formas coloquiais do português falado
       s = s
         .replace(/\bpra\b/g, 'para a')
         .replace(/\bpras\b/g, 'para as')
@@ -11288,7 +11084,7 @@
       let s = String(str || '').trim().replace(/[.!?]+$/g, '').trim();
       for (let i = 0; i < 4; i++) {
         const next = s
-          .replace(/^(?:por favor|por gentileza|pfv|ei|oi|ola|olá|ok|entao|então|bom|olha\s+so|olha\s+só|olha|escuta|fala|salve|opa|eae|e\s+ai|e\s+aí|mano|cara|vei|véi|parca|parça|meu\s+filho|meu\s+chapa|amigo|bro|mumu|mu\s*mu|momo|sistema|painel|assistente|cozinha|boi)[,:\s]+/i, '')
+          .replace(/^(?:por favor|por gentileza|pfv|ei|oi|ola|olá|ok|entao|então|bom|olha\s+so|olha\s+só|olha|escuta|fala|salve|opa|eae|e\s+ai|e\s+aí|mano|cara|vei|véi|parca|parça|meu\s+filho|meu\s+chapa|amigo|bro|mumu|mu\s*mu|mu-mu|momo|mumo|bumu|bubu|mumuzao|mumuzinho|sistema|painel|assistente|cozinha|boi)[,:\s]+/i, '')
           .replace(/^(?:eu\s+)?(?:quero|queria|gostaria\s+de|preciso|precisava|vamos|bora|partiu|tenta|tente|faz\s+o\s+seguinte|faca\s+o\s+seguinte|faça\s+o\s+seguinte|faz\s+a\s+boa|da\s+um\s+jeito\s+de|dá\s+um\s+jeito\s+de|manda\s+ver\s+e|me\s+ve|me\s+vê|voce\s+pode|você\s+pode|voce\s+consegue|você\s+consegue|pode|poderia|consegue|tipo\s+assim|tipo)\s+(?:que\s+voce\s+|que\s+você\s+|que\s+|me\s+|ai\s+|aí\s+)?/i, '')
           .replace(/[,;\s]+(?:por favor|por gentileza|pfv|agora|ai|aí|pra mim|para mim|mano|cara|vei|véi|mumu|beleza|valeu|suave|de boa|fechou|ta|tá|ne|né)$/i, '')
           .trim();
@@ -11305,6 +11101,9 @@
     }
 
     function playVoiceTone(kind = 'ok') {
+      // No celular Android/iOS, AudioContext disputa o foco de áudio com o microfone do sistema
+      if (IS_MOBILE_VOICE) return;
+      if (kind === 'start' || kind === 'wake') return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -11316,47 +11115,22 @@
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
-        if (kind === 'wake') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.setValueAtTime(587.3, now + 0.08);
-          osc.frequency.setValueAtTime(880, now + 0.16);
-          gain.gain.setValueAtTime(0.07, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-          osc.start(now);
-          osc.stop(now + 0.31);
-        } else if (kind === 'bye') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          osc.start(now);
-          osc.stop(now + 0.26);
-        } else if (kind === 'start') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-          osc.start(now);
-          osc.stop(now + 0.14);
-        } else if (kind === 'ok') {
+        if (kind === 'ok') {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(660, now);
-          osc.frequency.setValueAtTime(880, now + 0.08);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           osc.start(now);
-          osc.stop(now + 0.2);
+          osc.stop(now + 0.17);
         } else {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(300, now);
-          osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
-          gain.gain.setValueAtTime(0.055, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           osc.start(now);
-          osc.stop(now + 0.19);
+          osc.stop(now + 0.17);
         }
       } catch (e) {}
     }
@@ -11367,149 +11141,23 @@
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(String(text));
         u.lang = 'pt-BR';
-        u.rate = 1.08;
+        u.rate = 1.06;
+        u.onstart = () => { voiceState.ttsSpeaking = true; };
+        u.onend = () => {
+          voiceState.ttsSpeaking = false;
+          if (!IS_MOBILE_VOICE && wantMumuListening() && !voiceState.listening && !voiceState.starting) {
+            startMumuRecognitionLoop(false);
+          }
+        };
+        u.onerror = () => { voiceState.ttsSpeaking = false; };
         window.speechSynthesis.speak(u);
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // MOTOR DE ONDAS DE VOZ AO VIVO (WEB AUDIO API + FALLBACK REATIVO À FALA)
-    // =========================================================================
-    async function startMumuMicAnalyser() {
-      if (voiceState.micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!voiceState.audioCtx) voiceState.audioCtx = new AudioCtx();
-        if (voiceState.audioCtx.state === 'suspended') await voiceState.audioCtx.resume();
-        const src = voiceState.audioCtx.createMediaStreamSource(stream);
-        const analyser = voiceState.audioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.78;
-        src.connect(analyser);
-        voiceState.micStream = stream;
-        voiceState.micAnalyser = analyser;
-        voiceState.micDataArray = new Uint8Array(analyser.frequencyBinCount);
       } catch (e) {
-        // Fallback silencioso: ondas continuam reagindo dinamicamente aos eventos de fala do SpeechRecognition
+        voiceState.ttsSpeaking = false;
       }
     }
 
-    function stopMumuMicAnalyser() {
-      if (voiceState.micStream) {
-        try { voiceState.micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
-      }
-      voiceState.micStream = null;
-      voiceState.micAnalyser = null;
-      voiceState.micDataArray = null;
-    }
-
-    function startMumuWaveAnimation() {
-      const canvas = document.getElementById('mumu-wave-canvas');
-      if (!canvas) return;
-      if (voiceState.waveRaf) cancelAnimationFrame(voiceState.waveRaf);
-
-      const draw = () => {
-        if (!voiceState.panelOpen) {
-          voiceState.waveRaf = null;
-          return;
-        }
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(240, rect.width || 460);
-        const h = Math.max(90, rect.height || 112);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-        const ctx = canvas.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-
-        // Calcula energia real do microfone (quando disponível) + pulso de fala da Web Speech API
-        let micEnergy = 0;
-        if (voiceState.micAnalyser && voiceState.micDataArray && voiceState.listening) {
-          voiceState.micAnalyser.getByteTimeDomainData(voiceState.micDataArray);
-          let sumSq = 0;
-          for (let i = 0; i < voiceState.micDataArray.length; i++) {
-            const v = (voiceState.micDataArray[i] - 128) / 128;
-            sumSq += v * v;
-          }
-          const rms = Math.sqrt(sumSq / voiceState.micDataArray.length);
-          micEnergy = Math.min(1, rms * 5.2);
-        }
-
-        // Decaimento suave do pulso de fala
-        voiceState.speechPulse *= 0.91;
-        const speakingFloor = voiceState.isSpeakingNow ? 0.55 : (voiceState.listening ? 0.14 : 0.04);
-        const targetLevel = Math.min(1, Math.max(speakingFloor, micEnergy, voiceState.speechPulse));
-        voiceState.waveLevel += (targetLevel - voiceState.waveLevel) * 0.22;
-
-        const speed = 0.045 + voiceState.waveLevel * 0.11;
-        voiceState.wavePhase += speed;
-
-        const dark = isDarkTheme();
-        const midY = h * 0.52;
-        const maxAmp = h * 0.36;
-
-        // Linha central sutil de referência
-        ctx.beginPath();
-        ctx.moveTo(0, midY);
-        ctx.lineTo(w, midY);
-        ctx.strokeStyle = dark ? 'rgba(251, 217, 8, 0.14)' : 'rgba(255, 255, 255, 0.12)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        const waves = dark
-          ? [
-              { amp: 1.00, freq: 2.3, phase: 0.0, width: 3.2, color: '#FBD908', glow: 'rgba(251, 217, 8, 0.55)' },
-              { amp: 0.72, freq: 3.4, phase: 1.4, width: 2.4, color: '#34D399', glow: 'rgba(52, 211, 153, 0.45)' },
-              { amp: 0.52, freq: 4.7, phase: 2.7, width: 1.8, color: '#FDE047', glow: 'rgba(253, 224, 71, 0.35)' },
-              { amp: 0.36, freq: 6.1, phase: 4.1, width: 1.3, color: 'rgba(255, 255, 255, 0.65)', glow: 'rgba(255,255,255,0.2)' }
-            ]
-          : [
-              { amp: 1.00, freq: 2.3, phase: 0.0, width: 3.2, color: '#F97316', glow: 'rgba(249, 115, 22, 0.55)' },
-              { amp: 0.74, freq: 3.4, phase: 1.4, width: 2.4, color: '#FBD908', glow: 'rgba(251, 217, 8, 0.45)' },
-              { amp: 0.54, freq: 4.7, phase: 2.7, width: 1.8, color: '#34D399', glow: 'rgba(52, 211, 153, 0.40)' },
-              { amp: 0.36, freq: 6.1, phase: 4.1, width: 1.3, color: 'rgba(255, 255, 255, 0.65)', glow: 'rgba(255,255,255,0.2)' }
-            ];
-
-        for (const wv of waves) {
-          ctx.save();
-          ctx.beginPath();
-          const steps = 90;
-          for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            const x = t * w;
-            // Envelope de Hann para suavizar as bordas esquerda/direita
-            const env = Math.sin(t * Math.PI);
-            const harmonic = Math.sin(t * Math.PI * 2 * wv.freq - voiceState.wavePhase + wv.phase)
-                           + 0.35 * Math.sin(t * Math.PI * 2 * (wv.freq * 1.7) + voiceState.wavePhase * 1.3);
-            const y = midY + harmonic * env * env * maxAmp * wv.amp * (0.16 + voiceState.waveLevel * 0.92);
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = wv.color;
-          ctx.lineWidth = wv.width;
-          ctx.shadowColor = wv.glow;
-          ctx.shadowBlur = 12;
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        voiceState.waveRaf = requestAnimationFrame(draw);
-      };
-      voiceState.waveRaf = requestAnimationFrame(draw);
-    }
-
-    function stopMumuWaveAnimation() {
-      if (voiceState.waveRaf) {
-        cancelAnimationFrame(voiceState.waveRaf);
-        voiceState.waveRaf = null;
-      }
-      stopMumuMicAnalyser();
-    }
+    function startMumuWaveAnimation() {}
+    function stopMumuWaveAnimation() {}
 
     // =========================================================================
     // PARSERS DE NÚMEROS, DURAÇÕES ("duas horas e meia") E DATAS EM PT-BR
@@ -11637,7 +11285,6 @@
       return parsePtNumber(m[1]);
     }
 
-    // Converte durações faladas ("meia hora", "duas horas e meia", "2h20", "150 min") em minutos inteiros
     function parsePtDurationMinutes(raw) {
       const s = normalizeVoiceText(raw);
       if (!s) return null;
@@ -11765,9 +11412,7 @@
       setTimeout(() => el.classList.remove('voice-field-flash'), 1400);
     }
 
-    // Mapa completo de campos manipuláveis por voz em todas as 9 abas
     const VOICE_FIELD_SPECS = [
-      // Aba 1: Controle Global
       { key: 'cardapio', label: 'Cardápio do Dia', tab: 'global', elId: 'inp-cardapio', type: 'text', requiresGestao: true, aliases: ['cardapio do dia', 'cardapio', 'prato do dia', 'menu', 'comida'] },
       { key: 'local', label: 'Local', tab: 'global', elId: 'inp-local', type: 'text', requiresGestao: true, aliases: ['local da edicao', 'local', 'endereco', 'bloco', 'andar'] },
       { key: 'data', label: 'Data', tab: 'global', elId: 'inp-data', type: 'date', requiresGestao: true, aliases: ['data da edicao', 'data', 'dia da edicao'] },
@@ -11776,7 +11421,6 @@
       { key: 'tempo', label: 'Duração (min)', tab: 'global', elId: 'inp-tempo', type: 'duration', requiresGestao: true, aliases: ['duracao', 'tempo de operacao', 'tempo da edicao', 'minutos da edicao'] },
       { key: 'custo', label: 'Custo Total (R$)', tab: 'global', elId: 'inp-custo', type: 'float', requiresGestao: true, aliases: ['custo total', 'valor total', 'gasto total', 'custo da edicao', 'gasto da edicao', 'custo', 'gasto'], onAfter: () => updateLiveFormPreview() },
 
-      // Aba 2: Custos & SROI
       {
         key: 'simulador_escala', label: 'Simulador de Escala', tab: 'custos', elId: 'sim-scale-slider', type: 'int', requiresGestao: false,
         aliases: ['simulador de escala', 'simulador', 'escala', 'pessoas simulacao'],
@@ -11814,7 +11458,6 @@
         }
       },
 
-      // Aba 3: Parâmetros SES / Holt (alfa e beta)
       {
         key: 'pred_alpha', label: 'Parâmetro α (Suavização)', tab: 'preditivo', elId: 'pred-controls-area', type: 'float', requiresGestao: false,
         aliases: ['alfa', 'alpha', 'parametro alfa', 'suavizacao alfa'],
@@ -11842,13 +11485,11 @@
         }
       },
 
-      // Aba 4: Ficha de Estoque
       { key: 'stk_item', label: 'Item do Estoque', tab: 'estoque', elId: 'stk-item', type: 'text', requiresGestao: true, aliases: ['item do estoque', 'item estoque', 'nome do item', 'item'] },
       { key: 'stk_unid', label: 'Unidades (Q)', tab: 'estoque', elId: 'stk-unid', type: 'int', requiresGestao: true, aliases: ['unidades estoque', 'unidades', 'unidade'] },
       { key: 'stk_qtd', label: 'Quantidade / Peso', tab: 'estoque', elId: 'stk-qtd', type: 'text', requiresGestao: true, aliases: ['quantidade estoque', 'quantidade', 'peso', 'medida'] },
       { key: 'stk_val', label: 'Validade', tab: 'estoque', elId: 'stk-val', type: 'date', requiresGestao: true, aliases: ['validade', 'data de validade', 'vencimento'] },
 
-      // Aba 5: Equipamentos & CAPEX
       { key: 'cpx_item', label: 'Equipamento (CAPEX)', tab: 'capex', elId: 'cpx-item', type: 'text', requiresGestao: true, aliases: ['equipamento', 'nome do equipamento', 'utensilio'] },
       { key: 'cpx_just', label: 'Justificativa CAPEX', tab: 'capex', elId: 'cpx-just', type: 'text', requiresGestao: true, aliases: ['justificativa operacional', 'justificativa', 'motivo'] },
       { key: 'cpx_custo', label: 'Custo Estimado CAPEX', tab: 'capex', elId: 'cpx-custo', type: 'float', requiresGestao: true, aliases: ['custo estimado', 'preco estimado', 'valor equipamento'] },
@@ -11863,7 +11504,6 @@
         }
       },
 
-      // Aba 7: Receitas & Compras (BOM)
       {
         key: 'bom_target', label: 'Demanda Alvo (BOM)', tab: 'receitas', elId: 'bom-target-q', type: 'int', requiresGestao: false,
         aliases: ['demanda alvo', 'alvo de compras', 'pessoas receita', 'demanda receita', 'alvo'],
@@ -11907,7 +11547,6 @@
         customSet: (v) => { updateGoldenField('margem_seguranca_pct', v); highlightVoiceField(document.getElementById('gr-margem')); return `${Math.round(v)}%`; }
       },
 
-      // Aba 9: Variações & Desvios (Horngren / CMA)
       {
         key: 'var_pp', label: 'Benchmark Global (R$)', tab: 'variacoes', elId: 'var-global-pp', type: 'float', requiresGestao: false,
         aliases: ['benchmark global', 'benchmark', 'custo padrao', 'padrao global'],
@@ -12153,71 +11792,48 @@
       return voiceFuzzyFind(state.editions, q, e => `${e.cardapio} ${fmtDateBR(e.data)}`, 0.45);
     }
 
-    // Detecta se o usuário mandou o Mumu ir embora / dormir / sumir
     function isMumuDismissPhrase(norm) {
       return /\b(?:vai\s+embora|va\s+embora|pode\s+ir\s+embora|pode\s+ir|tchau|adeus|ate\s+logo|ate\s+mais|ate\s+breve|falou|flw|xo|sai\s+daqui|sai\s+fora|pode\s+sair|some\s+daqui|suma|sumir|desaparece|desapareca|dorme|vai\s+dormir|descansa|pode\s+descansar|dispensado|fechar\s+mumu|fecha\s+o?\s*mumu|encerrar\s+mumu|esconde\s+o?\s*mumu|pode\s+fechar|ja\s+deu|chega\s+mumu|valeu\s+mumu|obrigado\s+mumu)\b/.test(norm);
     }
 
-    // Consultas faladas informais sobre os dados vivos do sistema
     function tryVoiceLiveQuery(norm) {
       const isQuestion = /\b(?:qual|quais|quanto|quantos|quantas|como\s+esta|tem\s+quanto|sobrou|resumo|me\s+diz|me\s+fala|me\s+diga|informe|o\s+que\s+tem|o\s+que\s+falta|o\s+que\s+esta|cade|tem)\b/.test(norm);
       if (!isQuestion) return null;
 
-      // 1) Previsão da próxima edição
       if (/\b(?:previsao|proxima\s+edicao|proxima\s+semana|semana\s+que\s+vem|vao\s+vir|vai\s+vir|vai\s+colar|esperamos|publico\s+esperado)\b/.test(norm)) {
         const champ = getChampionForecast();
-        return {
-          ok: true,
-          msg: `Previsão (${champ.name}): ${champ.point} pessoas (IC 95%: ${champ.lower} a ${champ.upper}).`
-        };
+        return { ok: true, msg: `Previsão (${champ.name}): ${champ.point} pessoas (IC 95%: ${champ.lower} a ${champ.upper}).` };
       }
 
-      // 2) Custo médio por prato
       if (/\b(?:custo\s+medio|media\s+de\s+custo|custa\s+cada\s+prato|saindo\s+cada\s+prato|sai\s+cada\s+prato|valor\s+por\s+prato|preco\s+por\s+prato|por\s+prato)\b/.test(norm)) {
         const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
         const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
         const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
         const avg = totQ ? totCost / totQ : 0;
-        return {
-          ok: true,
-          msg: `Cada prato tá saindo em média ${fmtBRL(avg)} no caixa (${totQ} pratos em ${closed.length} edições fechadas).`
-        };
+        return { ok: true, msg: `Cada prato tá saindo em média ${fmtBRL(avg)} no caixa (${totQ} pratos em ${closed.length} edições fechadas).` };
       }
 
-      // 3) SROI / Retorno Social
       if (/\b(?:sroi|retorno\s+social|multiplicador)\b/.test(norm)) {
         const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
         const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
         const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
         const mealVal = state.sroiParams.valor_refeicao_mercado || 20;
         const sroi = totCost > 0 ? (totQ * mealVal) / totCost : 0;
-        return {
-          ok: true,
-          msg: `O SROI em caixa tá em ${fmtNum(sroi, 2)}x — cada R$ 1,00 vira ${fmtBRL(sroi)} em refeições.`
-        };
+        return { ok: true, msg: `O SROI em caixa tá em ${fmtNum(sroi, 2)}x — cada R$ 1,00 vira ${fmtBRL(sroi)} em refeições.` };
       }
 
-      // 4) Tempo do cronômetro
       if (/\b(?:cronometro|relogio|tempo\s+decorrido|falta\s+de\s+tempo|tempo\s+ja\s+deu|quanto\s+tempo)\b/.test(norm)) {
         const sec = getTimerTotalSec();
         const mins = Math.floor(sec / 60);
         const rem = 180 - mins;
-        return {
-          ok: true,
-          msg: `Cronômetro (${opSession.timerRunning ? 'rodando' : 'pausado'}): ${mins} min · ${rem >= 0 ? `ainda faltam ${rem} min pra meta de 180` : `${Math.abs(rem)} min acima da meta`}.`
-        };
+        return { ok: true, msg: `Cronômetro (${opSession.timerRunning ? 'rodando' : 'pausado'}): ${mins} min · ${rem >= 0 ? `ainda faltam ${rem} min pra meta de 180` : `${Math.abs(rem)} min acima da meta`}.` };
       }
 
-      // 5) Pratos servidos na expedição
       if (/\b(?:pratos?|expedicao|servimos|servidos|sairam|atendidos|pico)\b/.test(norm) && !/\bestoque\b|\bmedia\b|\bcusto\b/.test(norm)) {
         const st = computeExpeditionStats();
-        return {
-          ok: true,
-          msg: `Expedição ao vivo: ${st.total} pratos servidos (${st.padrao} padrão · ${st.veg} veg).${st.peakCount ? ` Pico: ${st.peakCount} em 10 min (${st.peakLabel}).` : ''}`
-        };
+        return { ok: true, msg: `Expedição ao vivo: ${st.total} pratos servidos (${st.padrao} padrão · ${st.veg} veg).${st.peakCount ? ` Pico: ${st.peakCount} em 10 min (${st.peakLabel}).` : ''}` };
       }
 
-      // 6) Itens vencendo no estoque ("o que tá vencendo?", "o que vai estragar?")
       if (/\b(?:vencendo|vai\s+vencer|vai\s+estragar|estragando|validade)\b/.test(norm)) {
         switchTab('estoque');
         state.stockFilters.expiryOnly = true;
@@ -12226,7 +11842,6 @@
         return { ok: true, msg: `Filtrei os ${withExp.length} itens com validade registrada no estoque pra você conferir.` };
       }
 
-      // 7) Consulta de item no estoque ("tem arroz?", "quanto tem de óleo?", "sobrou cebola?")
       const qStockMatch = norm.match(/(?:quanto\s+tem\s+de|tem\s+quanto\s+de|temos\s+quanto\s+de|estoque\s+de|sobrou|tem)\s+([a-z0-9\s]{3,28}?)(?:\s+(?:no\s+estoque|na\s+dispensa|na\s+despensa|na\s+geladeira|ai))?$/);
       if (qStockMatch && !/\b(?:edicoes|pratos|gargalo|previsao|sroi|tempo|geladeira|dispensa)\b/.test(qStockMatch[1])) {
         const qItem = qStockMatch[1].trim();
@@ -12240,7 +11855,6 @@
         }
       }
 
-      // 8) Prioridade CAPEX ("qual o maior gargalo?", "o que falta comprar de equipamento?")
       if (/\b(?:capex|equipamento|equipamentos|prioridade|gargalo|comprar\s+de\s+equipamento)\b/.test(norm)) {
         const top = [...state.capex].filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a)).slice(0, 3);
         if (top.length) {
@@ -12248,7 +11862,6 @@
         }
       }
 
-      // 9) Resumo geral / quantas edições
       if (/\b(?:edicoes|resumo|total\s+de\s+pratos|quantas\s+cozinhas)\b/.test(norm)) {
         const totQ = state.editions.reduce((s, e) => s + getDemanda(e), 0);
         return { ok: true, msg: `Já são ${state.editions.length} edições registradas e ${totQ} refeições entregues no CRUSP!` };
@@ -12257,7 +11870,6 @@
       return null;
     }
 
-    // Fallback universal: aciona botões, checkboxes ou opções de <select> visíveis no modal aberto ou na aba ativa
     function tryVoiceDomAction(original, norm) {
       const cleanTarget = norm
         .replace(/^(?:clicar em|clique em|clicar no|clique no|clicar na|clique na|apertar|aperte|aperta|pressionar|pressione|acionar|acione|ativar|ative|ativa|desativar|desative|desativa|marcar|marque|marca|desmarcar|desmarque|alternar|alterne|selecionar|selecione|escolher|escolha|usar|use|usa|abrir|abra|abre|executar|execute|ligar|ligue|desligar|desligue|mudar\s+para|mude\s+para|trocar\s+para|troque\s+para|coloca\s+em|coloca\s+no|coloca\s+na)\s+/i, '')
@@ -12348,9 +11960,6 @@
     function executeSingleVoiceCommand(rawCommand) {
       const rawNorm = normalizeVoiceText(rawCommand);
 
-      // ---------------------------------------------------------------------
-      // 0. COMANDOS DE DISPENSAR / CUMPRIMENTAR / AJUDA DO MUMU
-      // ---------------------------------------------------------------------
       if (isMumuDismissPhrase(rawNorm)) {
         return { ok: true, dismiss: true, msg: 'Beleza! Tô indo — quando precisar, é só chamar "Mumu"!' };
       }
@@ -12358,8 +11967,7 @@
       const original = stripVoiceFillers(rawCommand);
       const norm = normalizeVoiceText(original);
 
-      // Se o usuário só chamou o Mumu ou cumprimentou ("oi mumu", "e aí mumu", "tudo bem?")
-      if (!norm || /^(?:oi|ola|e\s+ai|eae|fala|salve|tudo\s+bem|tudo\s+certo|beleza|suave|opa|bom\s+dia|boa\s+tarde|boa\s+noite|mumu|acorda)$/.test(norm)) {
+      if (!norm || /^(?:oi|ola|e\s+ai|eae|fala|salve|tudo\s+bem|tudo\s+certo|beleza|suave|opa|bom\s+dia|boa\s+tarde|boa\s+noite|mumu|mu\s*mu|momo|mumo|acorda)$/.test(norm)) {
         return { ok: true, msg: 'Oi! Aqui é o Mumu — tô te ouvindo, pode mandar o comando!' };
       }
       if (/\b(?:quem\s+e\s+voce|o\s+que\s+voce\s+faz|me\s+ajuda|preciso\s+de\s+ajuda|quais\s+comandos|lista\s+de\s+comandos)\b/.test(norm)) {
@@ -12370,9 +11978,7 @@
 
       const curIdx = Math.max(0, VOICE_TAB_ORDER.findIndex(t => t.id === state.activeTab));
 
-      // ---------------------------------------------------------------------
-      // 1. NAVEGAÇÃO NATURAL ENTRE AS 9 ABAS
-      // ---------------------------------------------------------------------
+      // 1. NAVEGAÇÃO ENTRE AS 9 ABAS
       if (/\b(?:ultima\s+aba|aba\s+final|aba\s+do\s+final|fim\s+das\s+abas|ultima\s+guia|ultima\s+tela|la\s+para\s+o\s+final|para\s+o\s+final|para\s+o\s+fim)\b/.test(norm) || (/^(?:ir|va|vai|pular|pule|mudar|mude|coloca)\s+(?:para\s+a?\s*)?ultima$/.test(norm))) {
         const lastTab = VOICE_TAB_ORDER[VOICE_TAB_ORDER.length - 1];
         switchTab(lastTab.id);
@@ -12422,12 +12028,9 @@
         }
       }
 
-      // ---------------------------------------------------------------------
-      // 2. ABA 3: MODELOS PREDITIVOS (CAMPEÃO, TROCA LIVRE, SES/HOLT/MQO, ALFA/BETA)
-      // ---------------------------------------------------------------------
+      // 2. ABA 3: MODELOS PREDITIVOS
       const isExplainReq = /\b(?:explicar|explique|explica|o que e|que diabos e|significado|definir|defina)\b/.test(norm);
 
-      // 2A. Modelo Campeão
       if (!isExplainReq && !/\bprevisao\s+pontual\b|\bprevisao\s+campea\b/.test(norm) && (/\b(?:modelo\s+(?:o\s+)?campeao|auto\s*forecast|melhor\s+modelo|mais\s+preciso|modo\s+automatico|no\s+automatico)\b/.test(norm) || (/\bcampeao\b/.test(norm) && (/\b(?:modelo|usar|use|usa|ativar|ative|ativa|coloca|colocar|mudar|mude|muda|trocar|troque|troca|selecionar|selecione|escolher|escolha|ir|va|vai|ver|deixa)\b/.test(norm) || state.activeTab === 'preditivo')))) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         const champ = getChampionForecast();
@@ -12435,7 +12038,6 @@
         return { ok: true, msg: `Botei no modelo campeão: ${champ.name} (previsão: ${champ.point} pessoas).` };
       }
 
-      // 2B. Suavização Exponencial Simples (SES) / Dupla (Holt) / Regressão (MQO)
       const isSesPhrase = /\b(?:suavizacao\s+exponencial\s+simples|suavizacao\s+simples|exponencial\s+simples|modelo\s+simples|modelo\s+ses|ses)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|troca|usar|use|usa|coloca|testa|testar)\b/.test(norm) && /\bsimples\b/.test(norm));
       const isHoltPhrase = /\b(?:suavizacao\s+exponencial\s+dupla|suavizacao\s+dupla|exponencial\s+dupla|exponencial\s+avancada|suavizacao\s+de\s+holt|modelo\s+holt|modelo\s+dupla|holt)\b/.test(norm) || (state.activeTab === 'preditivo' && /\b(?:mudar|mude|muda|trocar|troque|troca|usar|use|usa|coloca|testa|testar)\b/.test(norm) && /\bdupla\b/.test(norm));
       const isMqoPhrase = /\b(?:minimos\s+quadrados(?:\s+ordinarios)?|regressao\s+multipla|regressao\s+linear|regressao|modelo\s+mqo|mqo)\b/.test(norm) && !/\b(?:puxar|puxe|puxa|controlar|ferias|quebras)\b/.test(norm);
@@ -12458,7 +12060,6 @@
         }
       }
 
-      // 2C. Troca genérica / cíclica de modelo ("mudar de modelo", "passa pro outro modelo", "modelo anterior")
       if (!isExplainReq && /\b(?:mudar\s+de\s+modelo|muda\s+de\s+modelo|mude\s+de\s+modelo|mudar\s+o\s+modelo|mude\s+o\s+modelo|muda\s+esse\s+modelo|trocar\s+de\s+modelo|troca\s+de\s+modelo|troque\s+de\s+modelo|trocar\s+o\s+modelo|troque\s+o\s+modelo|troca\s+o\s+modelo|alterar\s+o\s+modelo|alterar\s+modelo|alternar\s+modelo|proximo\s+modelo|outro\s+modelo|modelo\s+seguinte|modelo\s+anterior|voltar\s+modelo)\b/.test(norm)) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         const idxM = Math.max(0, VOICE_MODEL_CYCLE.findIndex(m => m.id === state.activeModel));
@@ -12468,7 +12069,6 @@
         return { ok: true, msg: `Troquei o modelo pra ${nextM.label}.` };
       }
 
-      // 2D. Otimizar / subir / descer alfa e beta
       if (/\b(?:otimizar|otimize|otimiza|calibrar|calibre|acha\s+o\s+melhor|ajustar\s+automaticamente)\b/.test(norm) && (/\b(?:alfa|alpha|beta|ses|holt|suavizacao|modelo|rmse)\b/.test(norm) || state.activeTab === 'preditivo')) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
         if (/\b(?:beta|holt|dupla)\b/.test(norm) || state.activeModel === 'holt') {
@@ -12501,7 +12101,6 @@
         return { ok: true, msg: `Parâmetro α (SES) agora tá em ${fmtNum(state.sesAlpha, 2)}.` };
       }
 
-      // 2E. Burn-in, Janela, Dummy de quebras e Diagnósticos Econométricos
       const burnMatch = norm.match(/(?:burn\s*in|descartar\s+inicio|excluir\s+(?:as\s+)?primeiras?|tirar\s+(?:as\s+)?primeiras?|tira\s+(?:as\s+)?primeiras?)\s*(?:para|em|como|=)?\s*([a-z0-9]+)/) || norm.match(/(?:tira|tirar|excluir)\s+as\s+([a-z0-9]+)\s+primeiras/);
       if (burnMatch || /\busar\s+todas\s+no\s+rmse\b/.test(norm)) {
         const val = burnMatch ? parsePtNumber(burnMatch[1]) : 0;
@@ -12570,16 +12169,11 @@
         }
       }
 
-      // ---------------------------------------------------------------------
-      // 3. CONSULTAS FALADAS AO VIVO (PERGUNTAS INFORMAIS SOBRE OS DADOS)
-      // ---------------------------------------------------------------------
+      // 3. CONSULTAS FALADAS AO VIVO
       const queryRes = tryVoiceLiveQuery(norm);
       if (queryRes) return queryRes;
 
-      // ---------------------------------------------------------------------
-      // 4. ABA 8: CRONÔMETRO, CHECKLIST BPMN & EXPEDIÇÃO (INCLUI DESFAZER/ADICIONAR EM LOTE)
-      // ---------------------------------------------------------------------
-      // 4A. Cronômetro / Relógio (super informal: "solta o relógio", "começa a contar", "dá um pause", "segura o tempo")
+      // 4. ABA 8: CRONÔMETRO, CHECKLIST BPMN & EXPEDIÇÃO
       const mentionsTimer = /\b(?:cronometro|relogio)\b/.test(norm) || /\b(?:solta\s+o\s+tempo|soltar\s+o\s+tempo|roda\s+o\s+tempo|rodar\s+o\s+tempo|comeca\s+a\s+contar|comecar\s+a\s+contar|segura\s+o\s+tempo|trava\s+o\s+tempo|pausa\s+o\s+tempo|zera\s+o\s+tempo)\b/.test(norm) || (state.activeTab === 'operacao' && /\b(?:ativar|ative|ativa|iniciar|inicie|inicia|comecar|comece|ligar|ligue|pausar|pause|pausa|parar|pare|zerar|zere|zera|desativar|desative)\b/.test(norm) && /\btempo\b/.test(norm));
       if (mentionsTimer) {
         if (/\b(?:pausar|pause|pausa|parar|pare|desativar|desative|desativa|desligar|desligue|travar|trava|trave|segura|segurar|interromper)\b/.test(norm)) {
@@ -12615,7 +12209,6 @@
         return { ok: true, msg: 'Cronômetro ativado! Meta de 180 min rodando.' };
       }
 
-      // Somar ou subtrair minutos/horas no cronômetro ("soma meia hora", "mais 15 minutos", "tira 10 minutos")
       const deltaTimerMatch = norm.match(/(adicionar|adicione|adiciona|somar|some|soma|aumentar|mais|coloca|colocar|tirar|tire|tira|diminuir|remover|menos)\s+(.+?)\s*(minutos?|min|horas?|h)\b/);
       if (deltaTimerMatch && !/\b(?:duracao|levou|demorou|durou)\b/.test(norm)) {
         const mins = parsePtDurationMinutes(`${deltaTimerMatch[2]} ${deltaTimerMatch[3]}`);
@@ -12630,7 +12223,6 @@
         }
       }
 
-      // 4B. Expedição: DESFAZER / ERREI / TIRAR / VOLTAR N PRATOS ("desfazer 7 pratos", "errei 7", "volta 3 pratos", "tira 2 veg")
       const isUndoVerb = /\b(?:desfazer|desfaca|desfaz|errei|tirar|tire|tira|retirar|retire|retira|remover|remova|remove|apagar|apague|apaga|diminuir|diminua|cancelar|cancele|volta|voltar|menos)\b/.test(norm);
       const isPlateWord = /\b(?:pratos?|porcoes|porcao|vegetarianos?|vegetariana|veg|pts|ultimo|ultima)\b/.test(norm);
       if (isUndoVerb && (isPlateWord || (/\berrei\b/.test(norm) && extractNumberFromText(norm) !== null)) && !/\b(?:estoque|dispensa|despensa|geladeira|gargalo|capex|aba|abas)\b/.test(norm)) {
@@ -12648,7 +12240,6 @@
         return voiceUndoPlatesBatch(1, null);
       }
 
-      // 4C. Expedição: ADICIONAR / SERVIR N PRATOS ("mais 5 pratos", "saiu 3 pratos", "servi 2 veg", "saiu 1")
       const isAddPlateVerb = /\b(?:mais|adicionar|adicione|adiciona|servir|sirva|servi|serviu|servimos|registrar|registre|registra|saiu|sairam|chegou|chegaram|somar|some|coloca|colocar|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|\d+)\b/.test(norm);
       if (isAddPlateVerb && /\b(?:vegetarianos?|vegetariana|veg|pts)\b/.test(norm) && !/\b(?:cota|minimo|receita|explicar|o que e)\b/.test(norm)) {
         const nExtracted = extractNumberFromText(norm);
@@ -12665,7 +12256,6 @@
         return voiceAddPlatesBatch(qty, 'padrao');
       }
 
-      // 4D. Outros comandos da Expedição e Sub-abas BPMN
       if (/\b(?:marcar|marque|marca|registrar|registre|fizemos|avisa\s+que)\s+(?:a\s+)?divulgacao\b|\bdivulgacao\s+feita\b|\bdivulgamos\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('expedicao');
@@ -12717,7 +12307,6 @@
         return { ok: true, msg: 'Checklist BPMN reiniciado!' };
       }
 
-      // 4E. Marcar / Desmarcar qualquer uma das 19 tarefas do BPMN (super natural: "já fizemos o mise en place", "fogo principal ligado", "compras feitas")
       const bpmnTaskMatch = norm.match(/^(marcar|marque|marca|concluir|conclua|finalizar|finalize|checar|cheque|ja\s+fizemos|fizemos|ja\s+fiz|fiz|ja\s+definimos|ja\s+abrimos|ja\s+limpamos|desmarcar|desmarque|desmarca)\s+(?:que\s+(?:a\s+gente\s+)?|a\s+tarefa\s+|a\s+etapa\s+|etapa\s+|tarefa\s+)?(.+)$/) || norm.match(/^(.+?)\s+(feitas?|feito|concluid[oa]|pront[oa]|ligad[oa]|abert[oa]|divulgad[oa])$/);
       if (bpmnTaskMatch && !/\b(?:divulgacao|quebra|como\s+(?:adquirido|pendente|orcamento|aberto|fechado|comprado)|prato\s+especial|dia\s+atipico)\b/.test(norm)) {
         const isSuffixStyle = /^(?:feitas?|feito|concluid[oa]|pront[oa]|ligad[oa]|abert[oa]|divulgad[oa])$/.test(bpmnTaskMatch[2]);
@@ -12741,9 +12330,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
       // 5. ABA 2 (CUSTOS & SROI) E ABA 9 (VARIAÇÕES & DESVIOS)
-      // ---------------------------------------------------------------------
       if (/\b(?:baixa\s+escala|atipicos|dias?\s+(?:fracos?|vazios?)|menos\s+de\s+(?:20|vinte))\b/.test(norm)) {
         const wantOff = /\b(?:incluir|inclua|mostrar|mostre|volta|voltar|desmarcar|desmarque|desativar|desative|nao\s+ignorar)\b/.test(norm);
         const wantOn = /\b(?:ignorar|ignore|ignora|tira|tirar|excluir|exclua|remover|ativar|ative|marcar|marque)\b/.test(norm);
@@ -12771,7 +12358,6 @@
         return { ok: true, msg: 'Salvando parâmetros padrão de SROI...' };
       }
 
-      // Simulador informal de escala ("e se colar 55 pessoas?", "simula aí pra 50", "quanto sai pra 45 pratos?")
       if (/\b(?:simular|simule|simula|e\s+se\s+(?:vierem|colar|colarem)|quanto\s+(?:custa|sai)\s+para|escala\s+(?:de|para))\b/.test(norm)) {
         const q = extractNumberFromText(norm);
         if (q !== null && q >= 5 && q <= 200) {
@@ -12780,7 +12366,6 @@
         }
       }
 
-      // Aba 9: Regime Contábil, Custeio, Origem, Regressão, MOD, Inflação, Filtros e Nível 3 SKU
       if (!isExplainReq && /\b(?:regime\s+de\s+)?competencia\b|\bcmv\b/.test(norm)) {
         if (state.activeTab !== 'variacoes') switchTab('variacoes');
         state.varParams.regime_contabil = 'competencia';
@@ -12858,9 +12443,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
-      // 6. ABA 4 (ESTOQUE): FILTROS, ORDENAÇÃO, STATUS, CRIAÇÃO E MOVIMENTAÇÃO INFORMAL
-      // ---------------------------------------------------------------------
+      // 6. ABA 4 (ESTOQUE)
       const newStockSentence = original.match(/^(?:novo\s+item|cadastrar\s+item|adicionar\s+novo\s+item)(?:\s+no\s+estoque)?[:\s]+(.+)$/i);
       if (newStockSentence) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para cadastrar itens no estoque.' };
@@ -12938,7 +12521,6 @@
         return { ok: true, msg: `Estoque ordenado por ${sortStkMatch[1]}.` };
       }
 
-      // Informal status estoque ("abrimos o arroz", "fecha o sal", "marcar arroz como aberto")
       const informalOpenStk = norm.match(/^(abrimos|abri|abriram|fechamos|fechei|fecha)\s+(?:o\s+|a\s+)?(.+)$/);
       if (informalOpenStk && !/\b(?:cozinha|modal|janela|pdf|previa|painel|mumu|expedicao|diagnostico|dicionario|backup)\b/.test(informalOpenStk[2])) {
         const found = voiceFuzzyFind(state.inventory, informalOpenStk[2], it => it.item, 0.56);
@@ -12963,7 +12545,6 @@
         }
       }
 
-      // Movimentação informal de estoque ("gastamos 2 arroz", "usamos 3 óleo", "chegou 5 leite", "compramos 3 cebola", "tirar 2 arroz")
       const stockDeltaMatch = norm.match(/^(tirar|tire|tira|retirar|retire|retira|remover|remova|remove|baixar|baixe|baixa|dar\s+baixa\s+em|diminuir|diminua|gastamos|gastei|usamos|usei|acabou|acabaram|somar|some|soma|adicionar|adicione|adiciona|coloca|colocar|coloque|aumentar|aumente|chegou|chegaram|compramos|comprei|botamos)\s+(.+?)\s+(?:unidades?\s+de\s+|pacotes?\s+de\s+|litros?\s+de\s+|garrafas?\s+de\s+)?(.+?)(?:\s+(?:do|da|no|na)\s+(?:estoque|dispensa|despensa|geladeira))?$/);
       if (stockDeltaMatch) {
         const verb = stockDeltaMatch[1];
@@ -12982,10 +12563,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
       // 7. ABA 5 (EQUIPAMENTOS & CAPEX) E ABA 6 (AUDITORIA)
-      // ---------------------------------------------------------------------
-      // Informal CAPEX: "faltou esmeril", "o esmeril fez falta", "mais 1 gargalo no esmeril"
       const capexMissingMatch = norm.match(/^(?:faltou|faltaram|fez\s+falta|fizeram\s+falta)\s+(?:o\s+|a\s+|um\s+|uma\s+)?(.+?)(?:\s+de\s+novo|\s+hoje)?$/) || norm.match(/^(?:o\s+|a\s+)?(.+?)\s+(?:fez\s+falta|faltou)(?:\s+de\s+novo|\s+hoje)?$/);
       if (capexMissingMatch) {
         const found = voiceFuzzyFind(state.capex, capexMissingMatch[1], c => c.item, 0.48);
@@ -13066,9 +12644,7 @@
         if (ft && /\breceitas\b/.test(norm)) { ft.value = 'receitas_padrao'; renderAuditoriaTab(); return { ok: true, msg: 'Auditoria filtrada: Receitas & Compras.' }; }
       }
 
-      // ---------------------------------------------------------------------
       // 8. ABA 7 (RECEITAS & COMPRAS / BOM)
-      // ---------------------------------------------------------------------
       if (/\b(?:trocar\s+de\s+receita|troca\s+a?\s*receita|mudar\s+de\s+receita|proxima\s+receita|outra\s+receita)\b/.test(norm)) {
         if (state.activeTab !== 'receitas') switchTab('receitas');
         if (state.recipes.length) {
@@ -13140,9 +12716,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
-      // 9. PREENCHER CAMPOS & ALTERAR NÚMEROS (FALA ULTRA-INFORMAL + DITADO)
-      // ---------------------------------------------------------------------
+      // 9. PREENCHER CAMPOS & ALTERAR NÚMEROS
       const naturalCardapio = original.match(/^(?:(?:o\s+)?(?:card[aá]pio|rango|janta|comida)(?:\s+de\s+hoje|\s+do\s+dia)?\s+(?:e|é|sera|será|vai\s+ser)|hoje\s+(?:vai\s+ter|tem|e|é)|vamos\s+fazer)\s+(.+)$/i);
       if (naturalCardapio) {
         return applyVoiceFieldSpec(VOICE_FIELD_SPECS.find(s => s.key === 'cardapio'), naturalCardapio[1]);
@@ -13190,9 +12764,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
       // 10. FORMULÁRIOS, EDIÇÃO, IMPORTAÇÃO E EXPORTAÇÕES
-      // ---------------------------------------------------------------------
       if (/\b(?:salvar|salve|salva|gravar|grava|registrar|registre)\s+(?:a\s+|essa\s+)?edicao\b|\bmanda\s+salvar\b/.test(norm)) {
         if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar edições.' };
         switchTab('global');
@@ -13266,9 +12838,7 @@
         if (/\bedicoes\b|\bglobal\b|\bcsv\b/.test(norm)) { downloadEditionsCSV(); return { ok: true, msg: 'Exportando Histórico de Edições (.CSV)...' }; }
       }
 
-      // ---------------------------------------------------------------------
       // 11. BUSCA RÁPIDA NAS TABELAS
-      // ---------------------------------------------------------------------
       const searchMatch = original.match(/^(?:buscar|busque|busca|pesquisar|pesquise|pesquisa|procurar|procure|procura)\s+(?:no estoque|na dispensa|na geladeira|edicao|edição|equipamento|em\s+\w+)?\s*(.+)$/i);
       if (searchMatch) {
         const q = searchMatch[1].trim();
@@ -13287,9 +12857,7 @@
         }
       }
 
-      // ---------------------------------------------------------------------
-      // 12. TEMA (INCLUI "APAGA A LUZ" / "ACENDE A LUZ"), PDF, BACKUP, DICIONÁRIO, ACESSO & ANIMAÇÃO
-      // ---------------------------------------------------------------------
+      // 12. TEMA, PDF, BACKUP, DICIONÁRIO, ACESSO & ANIMAÇÃO
       if (/\b(?:modo\s+noite|modo\s+noturno|tema\s+escuro|tema\s+noite|modo\s+escuro|escurecer|apaga\s+a\s+luz|apagar\s+a\s+luz|fica\s+escuro|coloca\s+no\s+escuro|coloca\s+no\s+preto|coloca\s+no\s+noite)\b|^noite$|^escuro$/.test(norm)) {
         applyTheme('dark', false);
         return { ok: true, msg: 'Luz apagada — Modo Noite ativado!' };
@@ -13373,9 +12941,7 @@
         return { ok: true, msg: 'Descendo pro final da página.' };
       }
 
-      // ---------------------------------------------------------------------
-      // 13. NAVEGAÇÃO POR NOME / ASSUNTO INFORMAL DA ABA ("cadê o estoque", "bora cozinhar")
-      // ---------------------------------------------------------------------
+      // 13. NAVEGAÇÃO POR NOME / ASSUNTO INFORMAL DA ABA
       const navTarget = norm
         .replace(/^(?:ir\s+para|va\s+para|vai\s+para|abrir|abra|abre|mostrar|mostre|mostra|mudar\s+para|mude\s+para|muda\s+para|entrar\s+em|entrar\s+na|entrar\s+no|ver|da\s+uma\s+olhada|deixa\s+eu\s+ver|quero\s+ver|leva\s+para|cade|bora)\s+/g, '')
         .replace(/^(?:a\s+aba\s+de|a\s+aba\s+do|a\s+aba\s+da|a\s+parte\s+de|a\s+tela\s+de|aba\s+de|aba|no|na|nos|nas|os|as|o|a)\s+/g, '')
@@ -13397,15 +12963,11 @@
         return { ok: true, msg: `Abri a aba ${matchedTab.label}!` };
       }
 
-      // ---------------------------------------------------------------------
-      // 14. FALLBACK UNIVERSAL DE INTERFACE (BOTÕES, CHECKBOXES E SELECTS VISÍVEIS)
-      // ---------------------------------------------------------------------
+      // 14. FALLBACK UNIVERSAL DE INTERFACE
       const domRes = tryVoiceDomAction(original, norm);
       if (domRes) return domRes;
 
-      // ---------------------------------------------------------------------
       // 15. FALLBACK DE ESCRITA NO CAMPO ATUALMENTE FOCADO
-      // ---------------------------------------------------------------------
       const writeFocusedMatch = original.match(/^(?:escreva|escrever|digite|digitar|coloque|coloca|inserir)\s*[:\-]?\s*(.+)$/i);
       if (writeFocusedMatch && voiceState.lastFocusedEl) {
         const el = voiceState.lastFocusedEl;
@@ -13454,15 +13016,342 @@
     }
 
     // =========================================================================
-    // CONTROLE VISUAL & CICLO DE VIDA DO MUMU (CHAMAR / ATIVO / IR EMBORA)
+    // MOTOR ÚNICO DE RECONHECIMENTO DE VOZ (SEM RACE CONDITION & SEM ROUBO DE MIC)
+    // =========================================================================
+    function wantMumuListening() {
+      return voiceState.mode === 'active' || voiceState.mode === 'standby';
+    }
+
+    function teardownMumuRecognition(useStop = false) {
+      clearTimeout(voiceState.restartTimer);
+      clearTimeout(voiceState.startGuardTimer);
+      voiceState.sessionId++;
+      voiceState.starting = false;
+      voiceState.listening = false;
+      voiceState.isSpeakingNow = false;
+      voiceState.pendingInterim = '';
+      voiceState.handledFinalThisSession = false;
+      if (voiceState.recognition) {
+        const old = voiceState.recognition;
+        voiceState.recognition = null;
+        old.onstart = old.onsoundstart = old.onspeechstart = old.onspeechend = old.onresult = old.onerror = old.onend = null;
+        try {
+          if (useStop) old.stop();
+          else old.abort();
+        } catch (e) {}
+      }
+    }
+
+    function dispatchVoiceUtterance(rawText, fromStandby = false) {
+      const cmd = String(rawText || '').trim();
+      if (!cmd) return;
+      const dedupKey = normalizeVoiceText(cmd);
+      const now = Date.now();
+      if (dedupKey && dedupKey === voiceState.lastFinalKey && (now - voiceState.lastFinalTs) < 1200) {
+        return;
+      }
+      voiceState.lastFinalKey = dedupKey;
+      voiceState.lastFinalTs = now;
+      voiceState.pendingInterim = '';
+
+      if (fromStandby) {
+        const normFinal = normalizeVoiceText(cmd);
+        const mWake = normFinal.match(MUMU_WAKE_PREFIX);
+        const afterCmd = mWake ? mWake[1].trim() : '';
+        openVoicePanel();
+        if (afterCmd) {
+          const res = executeVoiceCommand(afterCmd);
+          renderVoiceResult(cmd, res, !res.dismiss);
+          if (res.dismiss) setTimeout(() => dismissMumu(true), 260);
+        } else {
+          renderVoiceResult(cmd, { ok: true, msg: 'Oi! Tô te ouvindo — pode mandar o comando!' }, false);
+        }
+        return;
+      }
+
+      const result = executeVoiceCommand(cmd);
+      renderVoiceResult(cmd, result, !result.dismiss);
+      if (result.dismiss) {
+        setTimeout(() => dismissMumu(true), 260);
+      }
+    }
+
+    function startMumuRecognitionLoop(fromUserGesture = false) {
+      if (!voiceState.supported) return;
+      if (voiceState.ttsSpeaking) return;
+
+      // Se já está ouvindo com o microfone aberto, reaproveita a sessão atual sem derrubar o mic no Android
+      if (voiceState.listening || voiceState.starting) {
+        updateVoiceUI();
+        return;
+      }
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+
+      clearTimeout(voiceState.restartTimer);
+      clearTimeout(voiceState.startGuardTimer);
+
+      // Libera referência antiga morta sem chamar abort() sincronamente se já estava parada
+      if (voiceState.recognition) {
+        const prev = voiceState.recognition;
+        voiceState.recognition = null;
+        prev.onstart = prev.onsoundstart = prev.onspeechstart = prev.onspeechend = prev.onresult = prev.onerror = prev.onend = null;
+        try { prev.stop(); } catch (e) {}
+      }
+
+      voiceState.sessionId++;
+      const mySession = voiceState.sessionId;
+      const rec = new SR();
+      rec.lang = 'pt-BR';
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      // continuous=false garante compatibilidade total no Chrome Android (sem travar nem duplicar frases)
+      rec.continuous = false;
+
+      voiceState.recognition = rec;
+      voiceState.starting = true;
+      voiceState.pendingInterim = '';
+      voiceState.handledFinalThisSession = false;
+      if (fromUserGesture) {
+        voiceState.lastErrorCode = '';
+        voiceState.rapidErrors = 0;
+        voiceState.mobileChainCount = 0;
+      }
+
+      // Guarda de segurança: nunca deixa o botão travado em "Ligando microfone..."
+      voiceState.startGuardTimer = setTimeout(() => {
+        if (mySession !== voiceState.sessionId) return;
+        if (voiceState.starting && !voiceState.listening) {
+          voiceState.starting = false;
+          voiceState.recognition = null;
+          voiceState.lastErrorCode = 'timeout';
+          if (IS_MOBILE_VOICE && voiceState.mode === 'active') {
+            voiceState.mode = 'idle';
+          }
+          updateVoiceUI();
+        }
+      }, 3000);
+
+      rec.onstart = () => {
+        if (mySession !== voiceState.sessionId) return;
+        clearTimeout(voiceState.startGuardTimer);
+        voiceState.listening = true;
+        voiceState.starting = false;
+        voiceState.lastErrorCode = '';
+        voiceState.rapidErrors = 0;
+        updateVoiceUI();
+      };
+
+      rec.onspeechstart = () => {
+        if (mySession !== voiceState.sessionId) return;
+        voiceState.isSpeakingNow = true;
+        updateVoiceUI();
+      };
+
+      rec.onspeechend = () => {
+        if (mySession !== voiceState.sessionId) return;
+        voiceState.isSpeakingNow = false;
+        updateVoiceUI();
+      };
+
+      rec.onresult = (event) => {
+        if (mySession !== voiceState.sessionId) return;
+
+        // Com continuous=false, ler desde 0 garante capturar toda a frase no Chrome Android sem perder palavras
+        const finalParts = [];
+        const interimParts = [];
+        const allAlternatives = [];
+
+        for (let i = 0; i < event.results.length; i++) {
+          const res = event.results[i];
+          const primary = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
+          for (let a = 0; a < res.length; a++) {
+            if (res[a] && res[a].transcript) allAlternatives.push(res[a].transcript.trim());
+          }
+          if (!primary) continue;
+          if (res.isFinal) finalParts.push(primary);
+          else interimParts.push(primary);
+        }
+
+        const finalText = finalParts.join(' ').trim();
+        const interimText = interimParts.join(' ').trim();
+        const liveChunk = (finalText || interimText).trim();
+
+        if (voiceState.mode === 'standby') {
+          const matchedAlt = allAlternatives.find(t => MUMU_WAKE_ANYWHERE.test(normalizeVoiceText(t)));
+          if (matchedAlt) {
+            if (finalText) {
+              voiceState.handledFinalThisSession = true;
+              dispatchVoiceUtterance(matchedAlt, true);
+            } else {
+              voiceState.pendingInterim = matchedAlt;
+              openVoicePanel();
+              const tBox = document.getElementById('voice-transcript-box');
+              if (tBox) tBox.textContent = `“${liveChunk}”`;
+            }
+          }
+          return;
+        }
+
+        if (voiceState.mode !== 'active') return;
+
+        const tBox = document.getElementById('voice-transcript-box');
+        if (tBox && liveChunk) {
+          tBox.textContent = `“${liveChunk}”`;
+        }
+
+        if (finalText) {
+          voiceState.isSpeakingNow = false;
+          voiceState.handledFinalThisSession = true;
+          dispatchVoiceUtterance(finalText, false);
+        } else if (interimText) {
+          voiceState.pendingInterim = interimText;
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (mySession !== voiceState.sessionId) return;
+        clearTimeout(voiceState.startGuardTimer);
+        const err = event && event.error ? event.error : 'unknown';
+        voiceState.starting = false;
+        voiceState.listening = false;
+        voiceState.isSpeakingNow = false;
+        voiceState.lastErrorCode = err;
+
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          voiceState.mode = 'idle';
+          voiceState.vanished = false;
+          const isFileProto = window.location && window.location.protocol === 'file:';
+          const msg = isFileProto
+            ? 'Abra o painel pelo GitHub Pages (HTTPS) — arquivos locais bloqueiam o microfone no Chrome.'
+            : 'Microfone bloqueado no Chrome. Toque no ícone de cadeado/configurações ao lado da URL, permita o Microfone e toque em "Falar com o Mumu".';
+          renderVoiceResult('Permissão de Microfone', { ok: false, msg }, false);
+          updateVoiceUI();
+          return;
+        }
+
+        if (err === 'no-speech') {
+          if (IS_MOBILE_VOICE && voiceState.mode === 'active') {
+            // No celular, para de forma calma após silêncio (evita loop infinito de bipes do Android)
+            voiceState.mode = 'idle';
+            const fBox = document.getElementById('voice-feedback-box');
+            if (fBox) {
+              fBox.classList.remove('hidden');
+              fBox.className = 'text-xs font-bold pt-2 border-t border-stone-200/70 text-stone-600';
+              fBox.textContent = 'Microfone aguardando. Toque em "Falar com o Mumu" e fale logo após o sinal.';
+            }
+          }
+          updateVoiceUI();
+          return;
+        }
+
+        if (err === 'aborted') {
+          if (IS_MOBILE_VOICE && voiceState.mode === 'active') {
+            voiceState.mode = 'idle';
+          }
+          updateVoiceUI();
+          return;
+        }
+
+        const now = Date.now();
+        voiceState.rapidErrors = (now - voiceState.lastErrTs < 4000) ? voiceState.rapidErrors + 1 : 1;
+        voiceState.lastErrTs = now;
+
+        if (err === 'audio-capture') {
+          voiceState.mode = 'idle';
+          voiceState.vanished = false;
+          renderVoiceResult('Microfone', { ok: false, msg: 'Nenhum microfone encontrado ou está ocupado por outro app no celular.' }, false);
+        } else if (err === 'network') {
+          if (IS_MOBILE_VOICE) voiceState.mode = 'idle';
+          renderVoiceResult('Rede', { ok: false, msg: 'O reconhecimento de voz do Chrome precisa de internet ativa (serviço de fala do Google).' }, false);
+        }
+        updateVoiceUI();
+      };
+
+      rec.onend = () => {
+        if (mySession !== voiceState.sessionId) return;
+        clearTimeout(voiceState.startGuardTimer);
+        const leftover = voiceState.pendingInterim;
+        const alreadyHandled = voiceState.handledFinalThisSession;
+        const wasActive = voiceState.mode === 'active';
+
+        voiceState.recognition = null;
+        voiceState.listening = false;
+        voiceState.starting = false;
+        voiceState.isSpeakingNow = false;
+        voiceState.pendingInterim = '';
+        voiceState.handledFinalThisSession = false;
+
+        // Segurança Android Chrome: se captou fala parcial mas encerrou sem isFinal, executa mesmo assim!
+        let executedNow = alreadyHandled;
+        if (!alreadyHandled && leftover && wasActive) {
+          executedNow = true;
+          dispatchVoiceUtterance(leftover, false);
+        }
+
+        // No Chrome do celular, evita loop infinito de bipes; após comando bem-sucedido, pausa pronto para o próximo toque
+        if (IS_MOBILE_VOICE) {
+          if (voiceState.mode === 'active') {
+            voiceState.mode = 'idle';
+            updateVoiceUI();
+            return;
+          }
+          if (voiceState.mode === 'standby' && voiceState.standbyEnabled && voiceState.lastErrorCode !== 'not-allowed' && voiceState.rapidErrors < 3) {
+            clearTimeout(voiceState.restartTimer);
+            voiceState.restartTimer = setTimeout(() => {
+              if (voiceState.mode === 'standby' && !voiceState.listening && !voiceState.starting && !voiceState.ttsSpeaking) {
+                startMumuRecognitionLoop(false);
+              }
+            }, 650);
+          } else if (voiceState.mode === 'standby') {
+            voiceState.mode = 'idle';
+            voiceState.vanished = false;
+          }
+          updateVoiceUI();
+          return;
+        }
+
+        updateVoiceUI();
+
+        // No PC (Desktop), mantém escuta contínua limpa enquanto ativo ou em standby
+        if (wantMumuListening() && !voiceState.ttsSpeaking) {
+          const delay = voiceState.rapidErrors >= 3 ? 1200 : (executedNow ? 320 : 220);
+          clearTimeout(voiceState.restartTimer);
+          voiceState.restartTimer = setTimeout(() => {
+            if (wantMumuListening() && !voiceState.listening && !voiceState.starting && !voiceState.ttsSpeaking) {
+              startMumuRecognitionLoop(false);
+            }
+          }, delay);
+        }
+      };
+
+      // CHAMA rec.start() SINCRONAMENTE DENTRO DO GESTO DE TOQUE (CRÍTICO NO CHROME ANDROID!)
+      try {
+        rec.start();
+      } catch (e) {
+        clearTimeout(voiceState.startGuardTimer);
+        voiceState.starting = false;
+        voiceState.recognition = null;
+        voiceState.lastErrorCode = (e && e.name) ? e.name : 'start-error';
+        if (IS_MOBILE_VOICE) voiceState.mode = 'idle';
+      }
+      updateVoiceUI();
+    }
+
+    function stopMumuRecognition() {
+      teardownMumuRecognition(true);
+    }
+
+    // =========================================================================
+    // CONTROLE VISUAL & CICLO DE VIDA DO MUMU (SEM RE-RENDER PESADO DE ÍCONES)
     // =========================================================================
     function updateVoiceUI() {
       const dock = document.getElementById('voice-assistant-dock');
       const fabBtn = document.getElementById('voice-fab-btn');
-      const fabRow = document.getElementById('voice-fab-row');
       const fabSub = document.getElementById('voice-fab-sub');
       const heroMicBtn = document.getElementById('mumu-hero-mic-btn');
-      const heroMicIcon = document.getElementById('mumu-hero-mic-icon');
+      const heroMicLbl = document.getElementById('mumu-hero-mic-label');
       const footerMicBtn = document.getElementById('mumu-footer-mic-btn');
       const footerMicLabel = document.getElementById('mumu-footer-mic-label');
       const statusDot = document.getElementById('voice-status-dot');
@@ -13473,59 +13362,81 @@
 
       if (!fabBtn) return;
 
-      // Some da tela quando dispensado em standby OU enquanto a tela cheia centralizada está aberta
+      // No celular nunca esconde o botão quando o painel está fechado; no PC só esconde se standby estiver de fato ouvindo
+      const hideDock = voiceState.panelOpen || (!IS_MOBILE_VOICE && voiceState.vanished && voiceState.mode === 'standby' && voiceState.listening);
       if (dock) {
-        dock.classList.toggle('is-vanished', voiceState.vanished || voiceState.panelOpen);
+        dock.classList.toggle('is-vanished', hideDock);
       }
 
       const isActiveListening = voiceState.panelOpen && voiceState.listening;
       fabBtn.classList.toggle('is-listening', isActiveListening);
       fabBtn.classList.toggle('is-standby', voiceState.mode === 'standby' && voiceState.listening);
-      if (fabRow) fabRow.classList.toggle('is-listening', isActiveListening);
 
       if (fabSub) {
-        if (voiceState.mode === 'standby' && voiceState.listening) fabSub.textContent = 'Diga "Mumu"';
-        else fabSub.textContent = voiceState.supported ? 'Toque ou chame' : 'Modo texto';
+        if (voiceState.mode === 'standby' && voiceState.listening) fabSub.textContent = 'Ouvindo "Mumu"';
+        else fabSub.textContent = voiceState.supported ? 'Toque para falar' : 'Modo texto';
       }
 
-      if (heroMicBtn) heroMicBtn.classList.toggle('is-listening', isActiveListening);
-      if (heroMicIcon) heroMicIcon.setAttribute('data-lucide', isActiveListening ? 'mic-off' : 'mic');
+      if (heroMicBtn && heroMicLbl) {
+        if (isActiveListening) {
+          heroMicBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white shrink-0';
+          heroMicLbl.textContent = 'Parar mic';
+        } else if (voiceState.starting) {
+          heroMicBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-600 text-white shrink-0';
+          heroMicLbl.textContent = 'Ligando...';
+        } else {
+          heroMicBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#2F6F4E] hover:bg-[#24593D] text-white shrink-0';
+          heroMicLbl.textContent = 'Ouvir agora';
+        }
+      }
 
       if (footerMicBtn && footerMicLabel) {
         if (isActiveListening) {
-          footerMicBtn.className = 'flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-red-600 hover:bg-red-700 inline-flex items-center justify-center gap-2 shadow-sm';
-          footerMicLabel.textContent = 'Ouvindo você... (toque p/ pausar)';
+          footerMicBtn.className = 'flex-1 py-3.5 px-4 rounded-2xl text-sm font-extrabold text-white bg-red-600 hover:bg-red-700 inline-flex items-center justify-center gap-2 shadow-sm';
+          footerMicLabel.textContent = 'Ouvindo você... (toque p/ parar)';
+        } else if (voiceState.starting) {
+          footerMicBtn.className = 'flex-1 py-3.5 px-4 rounded-2xl text-sm font-extrabold text-white bg-amber-600 inline-flex items-center justify-center gap-2 shadow-sm';
+          footerMicLabel.textContent = 'Ligando microfone...';
         } else {
-          footerMicBtn.className = 'flex-1 py-3 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm';
-          footerMicLabel.textContent = voiceState.supported ? 'Falar com o Mumu' : 'Use o campo de texto acima';
+          footerMicBtn.className = 'flex-1 py-3.5 px-4 rounded-2xl text-sm font-extrabold text-white bg-[#2F6F4E] hover:bg-[#24593D] inline-flex items-center justify-center gap-2 shadow-sm';
+          footerMicLabel.textContent = voiceState.supported ? 'Falar com o Mumu' : 'Digite seu comando abaixo';
         }
       }
 
       if (isActiveListening) {
-        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse shrink-0';
-        if (statusText) statusText.textContent = 'Tô te ouvindo! Fale naturalmente ou diga "pode ir embora".';
-        if (apiBadge) apiBadge.textContent = voiceState.isSpeakingNow ? 'Captando sua voz...' : 'Mumu ouvindo · pt-BR';
+        if (statusDot) statusDot.className = 'w-3 h-3 rounded-full bg-red-400 animate-pulse shrink-0';
+        if (statusText) statusText.textContent = 'Microfone ligado! Pode falar seu comando agora.';
+        if (apiBadge) apiBadge.textContent = voiceState.isSpeakingNow ? 'Captando sua voz agora...' : 'Mumu ouvindo · pt-BR';
+      } else if (voiceState.starting) {
+        if (statusDot) statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0';
+        if (statusText) statusText.textContent = 'Conectando ao microfone do Chrome...';
+        if (apiBadge) apiBadge.textContent = 'Conectando microfone...';
       } else {
-        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-        if (statusText) statusText.textContent = voiceState.supported ? 'Microfone pausado · Toque no botão abaixo para falar.' : 'Navegador sem Web Speech API · Digite seu comando abaixo.';
-        if (apiBadge) apiBadge.textContent = voiceState.supported ? 'Em pausa · pt-BR' : 'Modo Texto';
+        if (statusDot) statusDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shrink-0';
+        if (statusText) {
+          if (!voiceState.supported) statusText.textContent = 'Navegador sem Web Speech API · Use o campo de texto.';
+          else if (voiceState.lastErrorCode === 'not-allowed') statusText.textContent = 'Microfone bloqueado — libere no cadeado da URL.';
+          else if (voiceState.lastErrorCode && voiceState.lastErrorCode !== 'no-speech' && voiceState.lastErrorCode !== 'aborted') statusText.textContent = `Microfone parado (${voiceState.lastErrorCode}). Toque em "Falar com o Mumu".`;
+          else statusText.textContent = 'Pronto! Toque no botão verde abaixo e fale.';
+        }
+        if (apiBadge) {
+          if (!voiceState.supported) apiBadge.textContent = 'Modo Texto (sem API de voz)';
+          else if (voiceState.lastErrorCode && voiceState.lastErrorCode !== 'no-speech' && voiceState.lastErrorCode !== 'aborted') apiBadge.textContent = `Parado (${voiceState.lastErrorCode}) · toque p/ tentar`;
+          else apiBadge.textContent = 'Pronto para ouvir · pt-BR';
+        }
       }
 
       if (hfBtn) {
         hfBtn.className = voiceState.standbyEnabled
-          ? 'px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors'
-          : 'px-3 py-2 rounded-xl text-xs font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors';
-        hfBtn.textContent = voiceState.standbyEnabled ? 'Escutar "Mumu" ON' : 'Escutar "Mumu" OFF';
+          ? 'px-2.5 py-2 rounded-xl text-[11px] font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors'
+          : 'px-2.5 py-2 rounded-xl text-[11px] font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors';
+        hfBtn.textContent = voiceState.standbyEnabled ? 'Standby ON' : 'Standby OFF';
       }
 
       if (ttsBtn) {
-        ttsBtn.innerHTML = voiceState.ttsEnabled
-          ? '<i data-lucide="volume-2" class="w-4 h-4 text-[#2F6F4E]"></i>'
-          : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        ttsBtn.textContent = voiceState.ttsEnabled ? '🔊' : '🔇';
         ttsBtn.title = voiceState.ttsEnabled ? 'Voz do Mumu ATIVADA (clique para silenciar)' : 'Ativar resposta falada do Mumu (TTS)';
       }
-
-      lucide.createIcons();
     }
 
     function openVoicePanel() {
@@ -13535,7 +13446,6 @@
       voiceState.panelOpen = true;
       voiceState.vanished = false;
       voiceState.mode = 'active';
-      startMumuWaveAnimation();
       updateVoiceUI();
     }
 
@@ -13543,21 +13453,20 @@
       dismissMumu(false);
     }
 
-    // Dispensa o Mumu: fecha o overlay borrado e, se o usuário pediu pra ir embora, some da tela e fica em standby ouvindo "Mumu"
     function dismissMumu(vanishFromScreen = true) {
       const stage = document.getElementById('voice-fullscreen-stage');
       if (stage) stage.classList.add('hidden');
       voiceState.panelOpen = false;
       voiceState.isSpeakingNow = false;
-      stopMumuWaveAnimation();
-      playVoiceTone('bye');
 
       if (vanishFromScreen && voiceState.supported && voiceState.standbyEnabled) {
-        voiceState.vanished = true;
+        voiceState.vanished = !IS_MOBILE_VOICE;
         voiceState.mode = 'standby';
         updateVoiceUI();
-        startMumuRecognitionLoop();
-        showToast('Mumu saiu da tela. É só chamar "Mumu" (ou apertar Alt+V) que eu volto!', 'info');
+        if (!voiceState.listening && !voiceState.starting) {
+          startMumuRecognitionLoop(false);
+        }
+        showToast('Mumu em espera. Chame "Mumu" (ou toque no botão / Alt+V) para voltar!', 'info');
       } else {
         voiceState.vanished = false;
         voiceState.mode = 'idle';
@@ -13567,16 +13476,24 @@
     }
 
     function openMumuAndListen(greetingMsg = null) {
-      openVoicePanel();
+      const stage = document.getElementById('voice-fullscreen-stage');
+      if (stage) stage.classList.remove('hidden');
+      voiceState.panelOpen = true;
+      voiceState.vanished = false;
+      voiceState.mode = 'active';
+
+      if (!voiceState.supported) {
+        updateVoiceUI();
+        renderVoiceResult('Navegador', { ok: false, msg: 'Este navegador não suporta Web Speech API. Use Chrome ou digite o comando abaixo.' }, false);
+        return;
+      }
+
+      // Inicia o microfone imediatamente dentro do clique do usuário (obrigatório no Chrome do celular)
+      startMumuRecognitionLoop(true);
+
       if (greetingMsg) {
         renderVoiceResult('Mumu', { ok: true, msg: greetingMsg }, false);
       }
-      if (!voiceState.supported) {
-        showToast('Este navegador não suporta Web Speech API. Use Chrome, Edge ou Safari (ou digite no campo do Mumu).', 'warning');
-        return;
-      }
-      startMumuRecognitionLoop();
-      startMumuMicAnalyser();
     }
 
     function toggleMumuActiveMic() {
@@ -13584,15 +13501,13 @@
         showToast('Navegador sem microfone Web Speech — use o campo de texto do Mumu.', 'warning');
         return;
       }
-      if (voiceState.listening && voiceState.mode === 'active') {
+      if ((voiceState.listening || voiceState.starting) && voiceState.mode === 'active') {
         voiceState.mode = 'idle';
         stopMumuRecognition();
-        stopMumuMicAnalyser();
         updateVoiceUI();
       } else {
         voiceState.mode = 'active';
-        startMumuRecognitionLoop();
-        startMumuMicAnalyser();
+        startMumuRecognitionLoop(true);
       }
     }
 
@@ -13618,11 +13533,14 @@
 
     function toggleVoiceHandsFree() {
       voiceState.standbyEnabled = !voiceState.standbyEnabled;
+      try { localStorage.setItem('mumu_standby_pref_v5', voiceState.standbyEnabled ? '1' : '0'); } catch (e) {}
       updateVoiceUI();
       showToast(
         voiceState.standbyEnabled
-          ? 'Escuta "Mumu" ativada! Quando você me mandar ir embora, continuo aguardando você chamar "Mumu".'
-          : 'Escuta em segundo plano desativada (o botão grande ficará sempre visível).',
+          ? (IS_MOBILE_VOICE
+              ? 'Standby ativado. Atenção: no Chrome do celular o Android pode emitir bipes ou pausar após silêncio.'
+              : 'Escuta "Mumu" ativada! Ao dispensar, continuo aguardando você chamar "Mumu".')
+          : 'Escuta em segundo plano desativada (toque no botão Mumu quando quiser falar).',
         'info'
       );
     }
@@ -13649,7 +13567,6 @@
       const clean = String(text || '').trim();
       if (!clean) return;
       if (!voiceState.panelOpen) openVoicePanel();
-      voiceState.speechPulse = 0.95;
       const result = executeVoiceCommand(clean);
       renderVoiceResult(clean, result, !result.dismiss);
       if (result.dismiss) {
@@ -13666,159 +13583,6 @@
       runVoiceCommandText(cmd);
     }
 
-    function stopMumuRecognition() {
-      clearTimeout(voiceState.restartTimer);
-      voiceState.listening = false;
-      voiceState.isSpeakingNow = false;
-      if (voiceState.recognition) {
-        try { voiceState.recognition.onend = null; voiceState.recognition.stop(); } catch (e) {}
-        voiceState.recognition = null;
-      }
-    }
-
-    function setupSpeechRecognition() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return null;
-      const rec = new SR();
-      rec.lang = 'pt-BR';
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-      rec.continuous = true;
-
-      rec.onstart = () => {
-        voiceState.listening = true;
-        if (voiceState.mode === 'active') playVoiceTone('start');
-        updateVoiceUI();
-      };
-
-      rec.onsoundstart = () => {
-        voiceState.speechPulse = Math.max(voiceState.speechPulse, 0.55);
-      };
-      rec.onspeechstart = () => {
-        voiceState.isSpeakingNow = true;
-        voiceState.speechPulse = 0.92;
-        updateVoiceUI();
-      };
-      rec.onspeechend = () => {
-        voiceState.isSpeakingNow = false;
-        updateVoiceUI();
-      };
-
-      rec.onresult = (event) => {
-        let interim = '';
-        let finalText = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalText += piece;
-          else interim += piece;
-        }
-
-        const liveChunk = (finalText || interim).trim();
-        if (liveChunk) {
-          voiceState.speechPulse = 1.0;
-          voiceState.isSpeakingNow = !finalText;
-        }
-
-        // MODO STANDBY SILENCIOSO: só acorda quando ouvir "Mumu" (mesmo em resultado parcial pra ser instantâneo!)
-        if (voiceState.mode === 'standby') {
-          if (liveChunk && MUMU_WAKE_ANYWHERE.test(normalizeVoiceText(liveChunk))) {
-            // Se já veio em resultado final, executa o que veio depois de "Mumu"
-            if (finalText.trim()) {
-              const normFinal = normalizeVoiceText(finalText.trim());
-              const mWake = normFinal.match(MUMU_WAKE_PREFIX);
-              const afterCmd = mWake ? mWake[1].trim() : '';
-              playVoiceTone('wake');
-              openVoicePanel();
-              startMumuMicAnalyser();
-              if (afterCmd) {
-                const res = executeVoiceCommand(afterCmd);
-                renderVoiceResult(finalText.trim(), res, !res.dismiss);
-                if (res.dismiss) setTimeout(() => dismissMumu(true), 260);
-              } else {
-                renderVoiceResult(finalText.trim(), { ok: true, msg: 'Oi! Tô aqui — pode falar o que precisa!' }, false);
-              }
-            } else {
-              // Acorda instantaneamente no meio da frase assim que ouvir "Mumu"!
-              playVoiceTone('wake');
-              openVoicePanel();
-              startMumuMicAnalyser();
-              const tBox = document.getElementById('voice-transcript-box');
-              if (tBox) tBox.textContent = `“${liveChunk}”`;
-            }
-          }
-          return;
-        }
-
-        // MODO ATIVO (TELA CHEIA BORRADA): exibe transcrição ao vivo e executa
-        const tBox = document.getElementById('voice-transcript-box');
-        if (tBox && liveChunk) {
-          tBox.textContent = `“${liveChunk}”`;
-        }
-        if (finalText.trim()) {
-          voiceState.isSpeakingNow = false;
-          const cmd = finalText.trim();
-          const result = executeVoiceCommand(cmd);
-          renderVoiceResult(cmd, result, !result.dismiss);
-          if (result.dismiss) {
-            setTimeout(() => dismissMumu(true), 260);
-          }
-        }
-      };
-
-      rec.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-          voiceState.mode = 'idle';
-          voiceState.listening = false;
-          voiceState.vanished = false;
-          stopMumuMicAnalyser();
-          updateVoiceUI();
-          showToast('Permissão do microfone negada. Libere o microfone no cadeado da barra de endereço para chamar o Mumu.', 'error');
-        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-          if (voiceState.mode === 'active') {
-            showToast(`Microfone reiniciando (${event.error})...`, 'info');
-          }
-        }
-      };
-
-      rec.onend = () => {
-        voiceState.listening = false;
-        voiceState.isSpeakingNow = false;
-        updateVoiceUI();
-
-        const now = Date.now();
-        if (now - voiceState.lastEndTs < 1200) voiceState.rapidEnds++;
-        else voiceState.rapidEnds = 0;
-        voiceState.lastEndTs = now;
-
-        // Mantém escuta contínua tanto no Modo Ativo quanto no Standby ("Mumu")
-        if (voiceState.mode === 'active' || voiceState.mode === 'standby') {
-          const delay = voiceState.rapidEnds > 3 ? 1100 : 280;
-          clearTimeout(voiceState.restartTimer);
-          voiceState.restartTimer = setTimeout(() => {
-            if ((voiceState.mode === 'active' || voiceState.mode === 'standby') && !voiceState.listening) {
-              startMumuRecognitionLoop();
-            }
-          }, delay);
-        }
-      };
-
-      return rec;
-    }
-
-    function startMumuRecognitionLoop() {
-      if (!voiceState.supported) return;
-      if (voiceState.listening && voiceState.recognition) return;
-      try {
-        stopMumuRecognition();
-        voiceState.recognition = setupSpeechRecognition();
-        if (voiceState.recognition) voiceState.recognition.start();
-      } catch (e) {
-        voiceState.listening = false;
-        updateVoiceUI();
-      }
-    }
-
-    // Mantém compatibilidade com nomes antigos de funções
     function startVoiceListening() { openMumuAndListen(); }
     function stopVoiceListening() { dismissMumu(false); }
     function toggleVoiceListening() {
@@ -13827,6 +13591,12 @@
     }
 
     function initVoiceAssistant() {
+      try {
+        const pref = localStorage.getItem('mumu_standby_pref_v5');
+        if (pref === '0') voiceState.standbyEnabled = false;
+        else if (pref === '1') voiceState.standbyEnabled = true;
+      } catch (e) {}
+
       document.addEventListener('focusin', (e) => {
         const tag = e.target && e.target.tagName;
         if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.target.id !== 'voice-manual-input') {
@@ -13843,6 +13613,19 @@
           dismissMumu(true);
         }
       });
+
+      // Watchdog automático apenas no Desktop (no Android Chrome, start() fora de toque trava o microfone)
+      if (!IS_MOBILE_VOICE) {
+        const reviveIfNeeded = () => {
+          if (document.visibilityState === 'visible' && wantMumuListening() && !voiceState.listening && !voiceState.starting && !voiceState.ttsSpeaking) {
+            startMumuRecognitionLoop(false);
+          }
+        };
+        document.addEventListener('visibilitychange', reviveIfNeeded);
+        window.addEventListener('focus', reviveIfNeeded);
+        clearInterval(voiceState.watchdogTimer);
+        voiceState.watchdogTimer = setInterval(reviveIfNeeded, 4500);
+      }
 
       updateVoiceUI();
     }
