@@ -1715,7 +1715,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="openNfceScannerModal(null)" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Ler QR Code (NFC-e)
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Ler Cupom (Foto / QR)
             </button>
             <button type="button" onclick="openCsvModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar CSV
@@ -4857,7 +4857,7 @@
         term: 'Leitor de Cupom Fiscal (NFC-e SP)',
         full: 'Leitura Integrada por Foto e QR Code → Abas 9, 7, 4 e 1',
         category: 'custos',
-        summary: 'Permite fotografar o cupom fiscal paulista (NFC-e) no celular para extrair automaticamente cada item, quantidade, preço unitário, descontos rateados e tributos estimados (Lei 12.741/2012). O navegador tenta decodificar o QR Code na própria foto e envia à Edge Function segura do Supabase, com leitura visual automática como plano B.',
+        summary: 'Permite importar o cupom fiscal paulista (NFC-e SP) por Foto (leitura visual via Edge Function segura), por QR Code ao vivo (abrindo a nota oficial na SEFAZ-SP para você resolver o CAPTCHA) ou colando o texto copiado da página da SEFAZ-SP diretamente no navegador, extraindo itens, preços, descontos rateados e tributos estimados (Lei 12.741/2012).',
         formula: 'Preço Líquido Item = (Valor Item ÷ Subtotal) × Valor Pago · Conversão automática de embalagens (5KG → 5 kg, 900ML → 0,9 L)',
         example: 'Uma foto de cupom com "ARROZ T1 CAMIL 5KG R$ 29,90" alimenta Nível 3 (5 kg a R$ 5,98/kg), atualiza o custo-padrão do Arroz na Aba 7 (R$ 5,98/kg), dá entrada na Dispensa (Aba 4) e anexa a foto na Aba 1 sem digitação manual.',
         note: 'Privacidade e segurança: exige login na Área da Gestão (JWT validado no servidor), não expõe chaves de API no navegador e descarta CPF do consumidor ou dados de cartão antes de gravar.',
@@ -11642,8 +11642,6 @@
     // 13B. LEITOR DE CUPOM FISCAL (NFC-e SP): FOTO + QR CODE -> ABAS 9, 7, 4 E 1
     // =========================================================================
     const SKU_DEPARA_LOCAL_KEY = 'cozinha_solidaria_sku_depara_v1';
-    const ALLOWED_SEFAZ_SP_HOSTS = ['www.nfce.fazenda.sp.gov.br', 'nfce.fazenda.sp.gov.br', 'www.fazenda.sp.gov.br'];
-
     let nfceModalState = {
       editionId: null,
       file: null,
@@ -11652,6 +11650,8 @@
       mimeType: 'image/jpeg',
       qrUrl: '',
       liveQrActive: false,
+      showSefazPaste: false,
+      sefazPastedText: '',
       statusMsg: '',
       statusTone: 'info',
       loading: false,
@@ -11684,13 +11684,227 @@
         .trim();
     }
 
-    function isValidSefazSpUrl(urlStr) {
+    function normalizeSefazSpUrl(urlStr) {
       try {
-        const u = new URL(String(urlStr || '').trim());
-        return u.protocol === 'https:' && ALLOWED_SEFAZ_SP_HOSTS.includes(u.hostname.toLowerCase());
+        const cleaned = String(urlStr || '').trim();
+        if (!cleaned) return '';
+        const u = new URL(cleaned);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+        const host = u.hostname.toLowerCase();
+        if (host !== 'fazenda.sp.gov.br' && !host.endsWith('.fazenda.sp.gov.br')) return '';
+        u.protocol = 'https:';
+        return u.toString();
       } catch (e) {
-        return false;
+        return '';
       }
+    }
+
+    function isValidSefazSpUrl(urlStr) {
+      return !!normalizeSefazSpUrl(urlStr);
+    }
+
+    function openSefazSpTab() {
+      const raw = (document.getElementById('nfce-qr-manual')?.value || nfceModalState.qrUrl || '').trim();
+      const safeUrl = normalizeSefazSpUrl(raw);
+      if (!safeUrl) {
+        nfceModalState.statusTone = 'warning';
+        nfceModalState.statusMsg = 'Escaneie o QR Code ou cole primeiro o link oficial da SEFAZ-SP (fazenda.sp.gov.br).';
+        renderNfceScannerModal();
+        return;
+      }
+      nfceModalState.qrUrl = safeUrl;
+      nfceModalState.showSefazPaste = true;
+      nfceModalState.statusTone = 'info';
+      nfceModalState.statusMsg = 'Nota aberta na nova aba da SEFAZ-SP. Resolva o CAPTCHA lá, selecione todo o texto da página, copie e cole no quadro abaixo.';
+      renderNfceScannerModal();
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function parseBrDecimalLocal(raw) {
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+      const s = String(raw || '')
+        .replace(/[^\d,.-]/g, '')
+        .replace(/\.(?=\d{3}(?:\D|$))/g, '')
+        .replace(',', '.');
+      const v = parseFloat(s);
+      return Number.isFinite(v) ? v : 0;
+    }
+
+    // Parser 100% local do texto copiado da página oficial da SEFAZ-SP após resolver o CAPTCHA
+    function parsePastedSefazSpText(rawText) {
+      const text = stripNfcePii(String(rawText || '').replace(/\r\n?/g, '\n'));
+      const lines = text.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+      // 1) Emitente: primeira linha útil antes de CNPJ ou cabeçalho DANFE
+      let emitente = 'Mercado / NFC-e SP';
+      const skipRe = /^(documento auxiliar|danfe|consulta|nfce|nfc-e|secretaria da fazenda|governo do estado|chave de acesso|https?:|menu|voltar|imprimir|visualizar)/i;
+      const cnpjIdx = lines.findIndex(l => /cnpj\s*:/i.test(l));
+      if (cnpjIdx > 0) {
+        for (let i = cnpjIdx - 1; i >= Math.max(0, cnpjIdx - 4); i--) {
+          if (lines[i].length >= 3 && !skipRe.test(lines[i])) {
+            emitente = lines[i];
+            break;
+          }
+        }
+      } else {
+        const firstGood = lines.find(l => l.length >= 4 && !skipRe.test(l) && !/^\d+$/.test(l));
+        if (firstGood) emitente = firstGood;
+      }
+
+      // 2) Data de emissão (DD/MM/AAAA)
+      const dateMatch = text.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      const data_emissao = dateMatch ? `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}` : null;
+
+      // 3) Extração de itens (padrão oficial copiado da SEFAZ-SP: descrição + Qtde.: / UN: / Vl. Unit.: / Vl. Total)
+      const itens = [];
+      const itemMetaRe = /Qtde\.?\s*:?\s*([\d.,]+)\s*(?:UN\.?|Unid\.?|Un\.?)\s*:?\s*([A-Za-z0-9]{1,6})\s*Vl\.?\s*Unit\.?\s*:?\s*(?:R\$\s*)?([\d.,]+)/i;
+      const totInlineRe = /Vl\.?\s*Total\s*:?\s*(?:R\$\s*)?([\d.,]+)/i;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        let metaMatch = line.match(itemMetaRe);
+        let spanEnd = i;
+        if (!metaMatch && /Qtde\.?\s*:/i.test(line) && i + 1 < lines.length) {
+          const joined2 = `${line} ${lines[i + 1]}`;
+          metaMatch = joined2.match(itemMetaRe);
+          if (metaMatch) {
+            spanEnd = i + 1;
+          } else if (i + 2 < lines.length) {
+            const joined3 = `${joined2} ${lines[i + 2]}`;
+            metaMatch = joined3.match(itemMetaRe);
+            if (metaMatch) spanEnd = i + 2;
+          }
+        }
+        if (!metaMatch) continue;
+
+        const qtd = parseBrDecimalLocal(metaMatch[1]) || 1;
+        const unidade = String(metaMatch[2] || 'UN').toUpperCase().slice(0, 6);
+        const valor_unit = parseBrDecimalLocal(metaMatch[3]);
+
+        // Descrição do produto: parte antes de "Qtde" na mesma linha ou linha(s) imediatamente anterior(es)
+        let desc = line.slice(0, line.search(/Qtde\.?\s*:/i)).trim();
+        desc = desc.replace(/\(?\s*C[oó]digo\s*:?\s*[\w-]+\s*\)?/gi, '').trim();
+        if (!desc) {
+          for (let back = i - 1; back >= Math.max(0, i - 3); back--) {
+            const cand = lines[back]
+              .replace(/\(?\s*C[oó]digo\s*:?\s*[\w-]+\s*\)?/gi, '')
+              .trim();
+            if (!cand) continue;
+            if (/^(Vl\.?\s*Total|Qtde|UN\b|CNPJ|R\$|[\d.,]+$)/i.test(cand)) continue;
+            desc = cand;
+            break;
+          }
+        }
+
+        // Valor total: na mesma linha ou nas próximas 2 linhas após Vl. Total
+        let valor_total = 0;
+        const windowTxt = lines.slice(i, Math.min(lines.length, spanEnd + 3)).join(' ');
+        const totM = windowTxt.match(totInlineRe);
+        if (totM) {
+          valor_total = parseBrDecimalLocal(totM[1]);
+        } else if (spanEnd + 1 < lines.length && /^[R$\s]*[\d.,]+$/.test(lines[spanEnd + 1])) {
+          valor_total = parseBrDecimalLocal(lines[spanEnd + 1]);
+        }
+        if (!(valor_total > 0) && valor_unit > 0) {
+          valor_total = qtd * valor_unit;
+        }
+        const finalUnit = valor_unit > 0 ? valor_unit : (qtd > 0 ? valor_total / qtd : 0);
+
+        if (desc && valor_total > 0) {
+          itens.push({
+            descricao_bruta: stripNfcePii(desc),
+            qtd: Number(qtd.toFixed(4)),
+            unidade,
+            valor_unit: Number(finalUnit.toFixed(4)),
+            valor_total: Number(valor_total.toFixed(2))
+          });
+        }
+        i = spanEnd;
+      }
+
+      // Fallback genérico para formato DANFE/cupom colado linha a linha: "DESCRICAO ... 2 UN X 8,50 17,00"
+      if (!itens.length) {
+        const altRe = /^(.+?)\s+([\d.,]+)\s*(KG|UN|PCT|PC|LT|L|ML|GR|G|CX|FD|SC)\s*[xX*]\s*(?:R\$\s*)?([\d.,]+)\s+(?:R\$\s*)?([\d.,]+)$/;
+        lines.forEach(l => {
+          const m = l.match(altRe);
+          if (!m) return;
+          const desc = m[1].replace(/^\d{1,3}\s+\d{3,14}\s+/, '').trim();
+          const qtd = parseBrDecimalLocal(m[2]) || 1;
+          const unidade = m[3].toUpperCase();
+          const valor_unit = parseBrDecimalLocal(m[4]);
+          const valor_total = parseBrDecimalLocal(m[5]) || (qtd * valor_unit);
+          if (desc && valor_total > 0) {
+            itens.push({
+              descricao_bruta: stripNfcePii(desc),
+              qtd: Number(qtd.toFixed(4)),
+              unidade,
+              valor_unit: Number(valor_unit.toFixed(4)),
+              valor_total: Number(valor_total.toFixed(2))
+            });
+          }
+        });
+      }
+
+      const sumItems = itens.reduce((s, it) => s + it.valor_total, 0);
+      const flat = lines.join(' ');
+      const descM = flat.match(/Descontos?\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
+      const pagoM =
+        flat.match(/Valor\s+a\s+pagar\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i) ||
+        flat.match(/Valor\s+total\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
+      const tribM =
+        flat.match(/Tributos\s+Totais\s+Incidentes[^\d]{0,45}(?:R\$)?\s*([\d.,]+)/i) ||
+        flat.match(/Tributos\s+aproximados[^\d]{0,35}(?:R\$)?\s*([\d.,]+)/i) ||
+        flat.match(/Val\s+Aprox\s+Tributos[^\d]{0,25}(?:R\$)?\s*([\d.,]+)/i);
+      const fedM = flat.match(/Federais?\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
+      const estM = flat.match(/Estaduais?\s*(?:R\$)?\s*:?\s*(?:R\$)?\s*([\d.,]+)/i);
+
+      const desconto_total = descM ? Math.max(0, parseBrDecimalLocal(descM[1])) : 0;
+      const valor_pago = (pagoM && parseBrDecimalLocal(pagoM[1]) > 0)
+        ? parseBrDecimalLocal(pagoM[1])
+        : Math.max(0, sumItems - desconto_total);
+      const tribTot = tribM ? parseBrDecimalLocal(tribM[1]) : 0;
+      const tribFed = fedM ? parseBrDecimalLocal(fedM[1]) : 0;
+      const tribEst = estM ? parseBrDecimalLocal(estM[1]) : 0;
+
+      return {
+        fonte: 'sefaz_sp_texto',
+        emitente,
+        data_emissao,
+        itens,
+        subtotal: Number(sumItems.toFixed(2)),
+        desconto_total: Number(desconto_total.toFixed(2)),
+        valor_pago: Number(valor_pago.toFixed(2)),
+        tributos_aprox: tribTot > 0 ? Number(tribTot.toFixed(2)) : ((tribFed + tribEst) > 0 ? Number((tribFed + tribEst).toFixed(2)) : null),
+        tributos_federal: tribFed > 0 ? Number(tribFed.toFixed(2)) : null,
+        tributos_estadual: tribEst > 0 ? Number(tribEst.toFixed(2)) : null
+      };
+    }
+
+    function extractFromPastedSefazText() {
+      const raw = (document.getElementById('nfce-sefaz-text')?.value || nfceModalState.sefazPastedText || '').trim();
+      nfceModalState.sefazPastedText = raw;
+      if (!raw) {
+        nfceModalState.statusTone = 'warning';
+        nfceModalState.statusMsg = 'Cole primeiro o texto copiado da página da SEFAZ-SP (Ctrl+A → Ctrl+C na nota aberta).';
+        renderNfceScannerModal();
+        return;
+      }
+
+      const parsed = parsePastedSefazSpText(raw);
+      if (!parsed.itens.length) {
+        nfceModalState.statusTone = 'error';
+        nfceModalState.statusMsg = 'Não encontramos itens com Qtde/UN/Vl. Unit. no texto colado. Certifique-se de selecionar toda a página da nota na SEFAZ-SP (depois de passar pelo CAPTCHA) ou use a leitura por foto.';
+        renderNfceScannerModal();
+        return;
+      }
+
+      const ed = state.editions.find(e => e.id === nfceModalState.editionId);
+      nfceModalState.rawReceipt = parsed;
+      nfceModalState.cleanedItems = autoCleanNfceForAllTabs(parsed, ed);
+      nfceModalState.loading = false;
+      nfceModalState.statusTone = 'success';
+      nfceModalState.statusMsg = `Extração local concluída! ${nfceModalState.cleanedItems.length} item(ns) lidos diretamente do texto da SEFAZ-SP (sem CAPTCHA e sem custo de IA). Confira abaixo e clique em Confirmar.`;
+      renderNfceScannerModal();
     }
 
     function buildNfceMetaBannerHTML(ed) {
@@ -11704,6 +11918,7 @@
       const est = meta.tributos_estadual != null ? Number(meta.tributos_estadual) : null;
       const fonteMap = {
         sefaz_sp_qr: 'QR Code NFC-e SP',
+        sefaz_sp_texto: 'Texto SEFAZ-SP (Colado)',
         gemini_vision_foto: 'Foto do Cupom (OCR)',
         demo_simulado: 'Cupom Simulado (Demo)'
       };
@@ -12131,15 +12346,14 @@
 
               if (foundUrl) {
                 stopLiveQrScanner(false);
-                nfceModalState.qrUrl = foundUrl;
-                // Leitura pura por QR Code: limpa eventual imagem anterior para não acionar OCR à toa
+                nfceModalState.qrUrl = normalizeSefazSpUrl(foundUrl) || foundUrl;
                 nfceModalState.file = null;
                 nfceModalState.previewDataUrl = null;
                 nfceModalState.compressedBase64 = null;
+                nfceModalState.showSefazPaste = true;
                 nfceModalState.statusTone = 'success';
-                nfceModalState.statusMsg = 'QR Code NFC-e SP lido! Consultando os itens na SEFAZ-SP...';
+                nfceModalState.statusMsg = 'QR Code NFC-e SP lido! Clique em "Abrir na SEFAZ-SP" para passar pelo CAPTCHA e colar o texto abaixo, ou clique em "Tentar Auto".';
                 renderNfceScannerModal();
-                await processNfceCapture();
                 return;
               }
             }
@@ -12175,7 +12389,9 @@
         compressedBase64: null,
         mimeType: 'image/jpeg',
         qrUrl: '',
-      liveQrActive: false,
+        liveQrActive: false,
+        showSefazPaste: false,
+        sefazPastedText: '',
         statusMsg: '',
         statusTone: 'info',
         loading: false,
@@ -12228,7 +12444,7 @@
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
                 <div class="text-[10px] font-bold uppercase text-stone-400">Emitente / Origem</div>
                 <div class="font-extrabold text-stone-900 truncate mt-0.5" title="${escHTML(rr.emitente)}">${escHTML(rr.emitente)}</div>
-                <div class="text-[10px] text-stone-500">${rr.fonte === 'sefaz_sp_qr' ? 'QR Code SEFAZ-SP' : (rr.fonte === 'demo_simulado' ? 'Cupom Simulado' : 'Foto NFC-e (OCR)')}</div>
+                <div class="text-[10px] text-stone-500">${rr.fonte === 'sefaz_sp_qr' ? 'QR Code SEFAZ-SP' : (rr.fonte === 'sefaz_sp_texto' ? 'Texto SEFAZ-SP (Colado)' : (rr.fonte === 'demo_simulado' ? 'Cupom Simulado' : 'Foto NFC-e (OCR)'))}</div>
               </div>
               <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200">
                 <div class="text-[10px] font-bold uppercase text-stone-500">Valor Final Pago</div>
@@ -12333,51 +12549,76 @@
             </div>
           </div>
 
-          <!-- Captura Principal: Leitura Direta do QR Code NFC-e SP (Câmera ao Vivo ou Link) + Plano B Foto -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-4 rounded-2xl bg-gradient-to-r from-orange-50/70 via-stone-50 to-emerald-50/50 border border-stone-200">
-            <div class="md:col-span-7 space-y-2">
-              <div class="text-xs font-extrabold text-stone-900">1. Ler QR Code da NFC-e SP (ou Foto como Plano B)</div>
-              <p class="text-[11px] text-stone-600">Aponte a câmera <strong>apenas para o QR Code</strong> para importar os itens direto da SEFAZ-SP (sem precisar guardar a foto aqui). Para guardar a foto do comprovante no banco separadamente, use o botão <strong>📷 Foto</strong> na Aba 1 (Controle Global).</p>
-              <div class="flex flex-wrap items-center gap-2 pt-1">
+          <!-- Captura Principal: Foto do Cupom (Rápido) + QR Code / Abrir na SEFAZ-SP & Colar Texto (Contorno CAPTCHA) -->
+          <div class="space-y-3 p-4 rounded-2xl bg-gradient-to-r from-orange-50/70 via-stone-50 to-emerald-50/50 border border-stone-200">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div class="md:col-span-7 space-y-2">
+                <div class="text-xs font-extrabold text-stone-900">1. Importar Cupom Fiscal (Foto ou SEFAZ-SP via QR Code)</div>
+                <p class="text-[11px] text-stone-600"><strong>Mais rápido:</strong> clique em <strong>Ler por Foto</strong> para extrair tudo direto da imagem. Se preferir usar o QR Code da SEFAZ-SP (que exige CAPTCHA), escaneie o QR, clique em <strong>Abrir na SEFAZ-SP</strong> e cole o texto da nota abaixo.</p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors" title="Extrair itens, preços e tributos diretamente pela foto do cupom">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>${st.file ? 'Trocar Foto do Cupom' : 'Ler por Foto (Recomendado)'}</span>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNfcePhotoSelected(event)" />
+                  </label>
+                  ${st.liveQrActive
+                    ? `<button type="button" onclick="stopLiveQrScanner(true)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors">
+                         <i data-lucide="video-off" class="w-3.5 h-3.5"></i> Parar Câmera QR
+                       </button>`
+                    : `<button type="button" onclick="startLiveQrScanner()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
+                         <i data-lucide="qr-code" class="w-3.5 h-3.5 text-[#C85A32]"></i> Escanear QR Code
+                       </button>`}
+                  <button type="button" onclick="nfceModalState.showSefazPaste = !nfceModalState.showSefazPaste; renderNfceScannerModal();" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">
+                    <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Colar Texto SEFAZ-SP
+                  </button>
+                  <button type="button" onclick="loadDemoSimulatedNfce()" class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Teste
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <input type="url" id="nfce-qr-manual" value="${escHTML(st.qrUrl)}" oninput="nfceModalState.qrUrl = this.value.trim()" placeholder="Link QR Code SEFAZ-SP (http:// ou https://...fazenda.sp.gov.br/...)" class="flex-1 min-w-[200px] px-2.5 py-1.5 text-[11px] bg-white border border-stone-300 rounded-lg" />
+                  <button type="button" onclick="openSefazSpTab()" class="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg shrink-0" title="Abre a nota oficial em nova aba para você resolver o CAPTCHA">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir na SEFAZ-SP
+                  </button>
+                  <button type="button" onclick="processNfceCapture()" ${st.loading ? 'disabled' : ''} class="px-3 py-1.5 text-[11px] font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-50 rounded-lg shrink-0" title="Tentar consulta automática sem abrir aba (se a SEFAZ-SP não pedir CAPTCHA)">
+                    ${st.loading ? 'Lendo...' : 'Tentar Auto'}
+                  </button>
+                </div>
+              </div>
+              <div class="md:col-span-5 flex items-center justify-center">
                 ${st.liveQrActive
-                  ? `<button type="button" onclick="stopLiveQrScanner(true)" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors">
-                       <i data-lucide="video-off" class="w-4 h-4"></i> Parar Câmera QR
-                     </button>`
-                  : `<button type="button" onclick="startLiveQrScanner()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors">
-                       <i data-lucide="qr-code" class="w-4 h-4"></i> Escanear só QR Code (Ao Vivo)
-                     </button>`}
-                <label class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl cursor-pointer transition-colors" title="Plano B: enviar foto do cupom para leitura automática">
-                  <i data-lucide="camera" class="w-3.5 h-3.5 text-[#2F6F4E]"></i>
-                  <span>${st.file ? 'Trocar Foto (Plano B)' : 'Ler por Foto (Plano B)'}</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNfcePhotoSelected(event)" />
-                </label>
-                <button type="button" onclick="loadDemoSimulatedNfce()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular Cupom (Teste)
-                </button>
-              </div>
-              <div class="flex items-center gap-2 pt-1">
-                <input type="url" id="nfce-qr-manual" value="${escHTML(st.qrUrl)}" oninput="nfceModalState.qrUrl = this.value.trim()" placeholder="Ou cole o link do QR Code: https://www.nfce.fazenda.sp.gov.br/qrcode?p=..." class="flex-1 px-2.5 py-1.5 text-[11px] bg-white border border-stone-300 rounded-lg" />
-                <button type="button" onclick="processNfceCapture()" ${st.loading ? 'disabled' : ''} class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-50 rounded-lg shrink-0">
-                  ${st.loading ? 'Lendo...' : 'Ler QR / Extrair'}
-                </button>
+                  ? `<div class="relative w-full overflow-hidden rounded-xl border-2 border-[#C85A32] bg-black shadow-md">
+                       <video id="nfce-qr-video" playsinline muted class="w-full h-44 object-cover block"></video>
+                       <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                         <div class="w-28 h-28 rounded-xl border-2 border-amber-300/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+                       </div>
+                       <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-300 whitespace-nowrap">Enquadre o QR Code da nota</div>
+                     </div>`
+                  : (st.previewDataUrl
+                    ? `<img src="${st.previewDataUrl}" alt="Prévia do Cupom Fiscal" class="max-h-40 rounded-xl border border-stone-300 shadow-sm object-contain bg-white" />`
+                    : `<div class="w-full h-32 rounded-xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-400 text-[11px] p-3 text-center">
+                         <i data-lucide="receipt" class="w-7 h-7 mb-1"></i>
+                         <span>Use <strong>Ler por Foto</strong> ou escaneie o <strong>QR Code</strong></span>
+                       </div>`)}
               </div>
             </div>
-            <div class="md:col-span-5 flex items-center justify-center">
-              ${st.liveQrActive
-                ? `<div class="relative w-full overflow-hidden rounded-xl border-2 border-[#C85A32] bg-black shadow-md">
-                     <video id="nfce-qr-video" playsinline muted class="w-full h-44 object-cover block"></video>
-                     <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                       <div class="w-28 h-28 rounded-xl border-2 border-amber-300/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
-                     </div>
-                     <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-300 whitespace-nowrap">Enquadre o QR Code da nota</div>
-                   </div>`
-                : (st.previewDataUrl
-                  ? `<img src="${st.previewDataUrl}" alt="Prévia do Cupom Fiscal" class="max-h-40 rounded-xl border border-stone-300 shadow-sm object-contain bg-white" />`
-                  : `<div class="w-full h-32 rounded-xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-400 text-[11px] p-3 text-center">
-                       <i data-lucide="qr-code" class="w-7 h-7 mb-1"></i>
-                       <span>Clique em <strong>Escanear só QR Code</strong> para apontar a câmera</span>
-                     </div>`)}
-            </div>
+
+            ${st.showSefazPaste ? `
+              <div id="nfce-sefaz-paste-panel" class="p-3.5 rounded-xl bg-white border border-emerald-200/90 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-stone-900">Colar texto da nota aberta na SEFAZ-SP (Contorno oficial do CAPTCHA · 100% local)</div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Sem OCR · Sem erro de digitação</span>
+                </div>
+                <p class="text-[11px] text-stone-600">Depois de resolver o CAPTCHA na aba da SEFAZ-SP: <strong>1)</strong> Selecione tudo na página (<code>Ctrl+A</code> ou "Selecionar tudo" no celular) → <strong>2)</strong> Copie → <strong>3)</strong> Cole aqui embaixo e clique em <strong>Extrair do Texto</strong>.</p>
+                <textarea id="nfce-sefaz-text" rows="4" oninput="nfceModalState.sefazPastedText = this.value" placeholder="Cole aqui o texto completo copiado da página da NFC-e na SEFAZ-SP..." class="w-full p-2.5 text-xs bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2F6F4E]/30">${escHTML(st.sefazPastedText)}</textarea>
+                <div class="flex justify-end gap-2">
+                  <button type="button" onclick="nfceModalState.sefazPastedText=''; nfceModalState.showSefazPaste=false; renderNfceScannerModal();" class="px-3 py-1.5 text-[11px] font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg">Fechar</button>
+                  <button type="button" onclick="extractFromPastedSefazText()" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-lg shadow-sm">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Extrair do Texto (100% Local)
+                  </button>
+                </div>
+              </div>
+            ` : ''}
           </div>
 
           ${statusBanner}
@@ -12423,12 +12664,10 @@
         nfceModalState.previewDataUrl = res.previewDataUrl;
         nfceModalState.compressedBase64 = res.compressedBase64;
         nfceModalState.mimeType = res.mimeType;
-        if (res.qrUrl) nfceModalState.qrUrl = res.qrUrl;
-        nfceModalState.statusMsg = res.qrUrl
-          ? 'QR Code NFC-e SP detectado na foto! Consultando Edge Function segura...'
-          : 'Foto pronta! Extraindo itens e impostos via Edge Function segura...';
+        if (res.qrUrl) nfceModalState.qrUrl = normalizeSefazSpUrl(res.qrUrl) || res.qrUrl;
+        nfceModalState.statusMsg = 'Foto pronta! Extraindo itens, preços e tributos diretamente da imagem...';
         renderNfceScannerModal();
-        await processNfceCapture();
+        await processNfceCapture(true);
       } catch (err) {
         console.error(err);
         nfceModalState.loading = false;
@@ -12438,21 +12677,22 @@
       }
     }
 
-    async function processNfceCapture() {
+    async function processNfceCapture(preferPhotoOnly = false) {
       const st = nfceModalState;
-      const qr = (document.getElementById('nfce-qr-manual')?.value || st.qrUrl || '').trim();
-      st.qrUrl = qr;
+      const rawQr = (document.getElementById('nfce-qr-manual')?.value || st.qrUrl || '').trim();
+      const safeQr = normalizeSefazSpUrl(rawQr);
+      st.qrUrl = safeQr || rawQr;
 
-      if (!qr && !st.compressedBase64) {
+      if (!rawQr && !st.compressedBase64) {
         st.statusTone = 'warning';
-        st.statusMsg = 'Tire uma foto do cupom, cole um link QR Code NFC-e SP ou clique em "Simular Cupom Real (Teste)".';
+        st.statusMsg = 'Envie uma foto do cupom, escaneie o QR Code ou cole o texto da nota aberta na SEFAZ-SP.';
         renderNfceScannerModal();
         return;
       }
 
-      if (qr && !isValidSefazSpUrl(qr) && !st.compressedBase64) {
+      if (!preferPhotoOnly && rawQr && !safeQr && !st.compressedBase64) {
         st.statusTone = 'error';
-        st.statusMsg = 'Link inválido: apenas URLs oficiais HTTPS da SEFAZ-SP (nfce.fazenda.sp.gov.br) são aceitas por segurança.';
+        st.statusMsg = 'Link inválido: apenas URLs oficiais da SEFAZ-SP (fazenda.sp.gov.br) são aceitas por segurança.';
         renderNfceScannerModal();
         return;
       }
@@ -12460,14 +12700,19 @@
       if (!isCloudMode || !sb) {
         st.loading = false;
         st.statusTone = 'warning';
-        st.statusMsg = 'Você está no modo Demo Local (sem Edge Function em nuvem). Clique em "Simular Cupom Real (Teste)" para testar a limpeza e gravação nas 4 abas agora, ou entre na Área da Gestão conectada ao Supabase.';
+        st.statusMsg = 'Você está no modo Demo Local (sem Edge Function em nuvem). Use "Colar Texto SEFAZ-SP" (funciona 100% local) ou "Teste", ou faça login na Área da Gestão conectada ao Supabase.';
         renderNfceScannerModal();
         return;
       }
 
+      const sendQr = (!preferPhotoOnly && safeQr) ? safeQr : '';
+      const sendImg = st.compressedBase64 || '';
+
       st.loading = true;
       st.statusTone = 'info';
-      st.statusMsg = qr ? 'Lendo NFC-e SP via Edge Function segura (QR Code + plano B foto)...' : 'Lendo itens e tributos da foto via Edge Function segura...';
+      st.statusMsg = preferPhotoOnly
+        ? 'Lendo itens, preços e tributos diretamente da foto via Edge Function segura...'
+        : (sendQr ? 'Consultando link NFC-e SP via Edge Function segura...' : 'Lendo itens e tributos da foto via Edge Function segura...');
       renderNfceScannerModal();
 
       try {
@@ -12488,8 +12733,8 @@
             'apikey': creds.key
           },
           body: JSON.stringify({
-            qr_url: isValidSefazSpUrl(qr) ? qr : '',
-            image_base64: st.compressedBase64 || '',
+            qr_url: sendQr,
+            image_base64: sendImg,
             mime_type: st.mimeType || 'image/jpeg'
           })
         });
@@ -12510,7 +12755,12 @@
         console.error(err);
         st.loading = false;
         st.statusTone = 'error';
-        st.statusMsg = err?.message || 'Erro ao chamar a Edge Function parse-nfce-sp.';
+        if (sendQr && !sendImg) {
+          st.showSefazPaste = true;
+          st.statusMsg = `${err?.message || 'A SEFAZ-SP bloqueou a consulta automática.'} Use "Abrir na SEFAZ-SP" para passar pelo CAPTCHA e colar o texto abaixo, ou use "Ler por Foto".`;
+        } else {
+          st.statusMsg = err?.message || 'Erro ao chamar a Edge Function parse-nfce-sp.';
+        }
         renderNfceScannerModal();
       }
     }
@@ -13353,7 +13603,7 @@
                 <p class="text-[11px] text-stone-500">Quando há nota fiscal itemizada: <code>VP = (Pr − Pp) × Qr</code> (Fornecedores) e <code>VQ = (Qr − Qp) × Pp</code> (Eficiência/Cozinha).</p>
               </div>
               ${gestao ? `<div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openNfceScannerModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler QR Code / Cupom</button>
+                <button type="button" onclick="openNfceScannerModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler Cupom (Foto / QR)</button>
                 <button type="button" onclick="openLevel3SkuModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Lançar Manual</button>
               </div>` : ''}
             </div>
