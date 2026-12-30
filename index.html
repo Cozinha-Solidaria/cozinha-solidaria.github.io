@@ -52,6 +52,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
   <style>
     body {
@@ -1713,6 +1714,9 @@
             </div>
           </div>
           <div class="flex items-center gap-2">
+            <button type="button" onclick="openNfceScannerModal(null)" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Ler Cupom (Foto/QR)
+            </button>
             <button type="button" onclick="openCsvModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar CSV
             </button>
@@ -3600,6 +3604,8 @@
       // Aba 7: Catálogo Persistente de Custos-Padrão por Insumo (Supabase + localStorage)
       recipeCostCatalog: {},
       recipeCostsDirty: false,
+      // De-Para automático de itens de Cupom Fiscal (NFC-e SP -> Abas 9, 7 e 4)
+      skuDepara: {},
       // Aba 3: Simulador de Monte Carlo (5.000 cenários integrados à Receita da Aba 7 + IC 95%)
       mcRecipeId: null,
       mcPlanQ: null,
@@ -3753,6 +3759,13 @@
         state.recipeCostCatalog = loadRecipeCostCatalogLocal();
       }
 
+      const deparaCfg = (cfgs || []).find(c => c.chave === 'sku_depara');
+      if (deparaCfg && deparaCfg.valor && typeof deparaCfg.valor === 'object') {
+        state.skuDepara = { ...deparaCfg.valor };
+      } else {
+        state.skuDepara = loadSkuDeparaLocal();
+      }
+
       // Tabela Fase 3: receitas_padrao (tolerante antes da migração SQL)
       try {
         const { data: recs, error: eRec } = await sb.from('receitas_padrao').select('*').order('id', { ascending: true });
@@ -3838,6 +3851,11 @@
           } else {
             state.recipeCostCatalog = loadRecipeCostCatalogLocal();
           }
+          if (saved.skuDepara && typeof saved.skuDepara === 'object') {
+            state.skuDepara = { ...saved.skuDepara };
+          } else {
+            state.skuDepara = loadSkuDeparaLocal();
+          }
           if (typeof saved.custoPadraoDefault === 'number') state.custoPadraoDefault = saved.custoPadraoDefault;
           syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
@@ -3858,6 +3876,7 @@
       state.capex = structuredClone(INITIAL_CAPEX);
       state.recipes = structuredClone(INITIAL_RECIPES);
       state.recipeCostCatalog = loadRecipeCostCatalogLocal();
+      state.skuDepara = loadSkuDeparaLocal();
       applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
       syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
@@ -3880,9 +3899,11 @@
           goldenRatio: state.goldenRatio,
           varParams: state.varParams,
           recipeCostCatalog: state.recipeCostCatalog,
+          skuDepara: state.skuDepara,
           custoPadraoDefault: state.custoPadraoDefault
         }));
         saveRecipeCostCatalogLocal();
+        saveSkuDeparaLocal();
       } catch (e) {}
     }
 
@@ -4100,7 +4121,8 @@
           sroi_params: state.sroiParams,
           proporcao_aurea: state.goldenRatio,
           variacoes_params: state.varParams,
-          receitas_custos_padrao: state.recipeCostCatalog
+          receitas_custos_padrao: state.recipeCostCatalog,
+          sku_depara: state.skuDepara
         }
       };
       triggerDownload(JSON.stringify(payload, null, 2), `cozinha-solidaria-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
@@ -4334,6 +4356,11 @@
       const ov = document.getElementById('modal-overlay');
       if (!ov || ov.classList.contains('hidden')) return;
       ov.classList.add('hidden');
+      const card = document.getElementById('modal-card');
+      if (card) {
+        card.classList.remove('max-w-5xl');
+        card.classList.add('max-w-2xl');
+      }
     }
 
     function switchTab(tabId) {
@@ -4816,6 +4843,16 @@
         formula: 'VP = (P_real − P_padrão) × Q_real  |  VQ = (Q_real − Q_padrão) × P_padrão',
         example: 'Se a calabresa padrão era 3,0 kg a R$ 28/kg e compramos 3,2 kg a R$ 31/kg: VP (Fornecedores) = +R$ 9,60 (D) e VQ (Eficiência/Cozinha) = +R$ 5,60 (D), fechando exatamente em +R$ 15,20 (D).',
         related: ['variacao_flexivel', 'variacao_fornecedores', 'variacao_gestao']
+      },
+      leitor_nfce: {
+        term: 'Leitor de Cupom Fiscal (NFC-e SP)',
+        full: 'Leitura Integrada por Foto e QR Code → Abas 9, 7, 4 e 1',
+        category: 'custos',
+        summary: 'Permite fotografar o cupom fiscal paulista (NFC-e) no celular para extrair automaticamente cada item, quantidade, preço unitário, descontos rateados e tributos estimados (Lei 12.741/2012). O navegador tenta decodificar o QR Code na própria foto e envia à Edge Function segura do Supabase, com leitura visual automática como plano B.',
+        formula: 'Preço Líquido Item = (Valor Item ÷ Subtotal) × Valor Pago · Conversão automática de embalagens (5KG → 5 kg, 900ML → 0,9 L)',
+        example: 'Uma foto de cupom com "ARROZ T1 CAMIL 5KG R$ 29,90" alimenta Nível 3 (5 kg a R$ 5,98/kg), atualiza o custo-padrão do Arroz na Aba 7 (R$ 5,98/kg), dá entrada na Dispensa (Aba 4) e anexa a foto na Aba 1 sem digitação manual.',
+        note: 'Privacidade e segurança: exige login na Área da Gestão (JWT validado no servidor), não expõe chaves de API no navegador e descarta CPF do consumidor ou dados de cartão antes de gravar.',
+        related: ['nivel3_sku', 'custo_padrao_receita', 'bom', 'auditoria']
       },
       custo_padrao_receita: {
         term: 'Custo-Padrão do Insumo (Aba 7)',
@@ -11536,6 +11573,1012 @@
       }
     }
 
+
+    // =========================================================================
+    // 13B. LEITOR DE CUPOM FISCAL (NFC-e SP): FOTO + QR CODE -> ABAS 9, 7, 4 E 1
+    // =========================================================================
+    const SKU_DEPARA_LOCAL_KEY = 'cozinha_solidaria_sku_depara_v1';
+    const ALLOWED_SEFAZ_SP_HOSTS = ['www.nfce.fazenda.sp.gov.br', 'nfce.fazenda.sp.gov.br', 'www.fazenda.sp.gov.br'];
+
+    let nfceModalState = {
+      editionId: null,
+      file: null,
+      previewDataUrl: null,
+      compressedBase64: null,
+      mimeType: 'image/jpeg',
+      qrUrl: '',
+      statusMsg: '',
+      statusTone: 'info',
+      loading: false,
+      rawReceipt: null,
+      cleanedItems: [],
+      optUpdateEditionCost: true,
+      optAttachReceiptPhoto: true,
+      optReplaceExistingSkus: false
+    };
+
+    function loadSkuDeparaLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SKU_DEPARA_LOCAL_KEY) || '{}');
+        return (raw && typeof raw === 'object') ? raw : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveSkuDeparaLocal() {
+      try {
+        localStorage.setItem(SKU_DEPARA_LOCAL_KEY, JSON.stringify(state.skuDepara || {}));
+      } catch (e) {}
+    }
+
+    function stripNfcePii(text) {
+      return String(text || '')
+        .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[oculto]')
+        .replace(/\b(?:\d{4}[\s-]?){3}\d{4}\b/g, '[oculto]')
+        .trim();
+    }
+
+    function isValidSefazSpUrl(urlStr) {
+      try {
+        const u = new URL(String(urlStr || '').trim());
+        return u.protocol === 'https:' && ALLOWED_SEFAZ_SP_HOSTS.includes(u.hostname.toLowerCase());
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function buildNfceMetaBannerHTML(ed) {
+      const meta = ed?.dados_operacao?.nfce_meta;
+      if (!meta || typeof meta !== 'object') return '';
+      const pago = Number(meta.valor_pago) || 0;
+      const desc = Number(meta.desconto_total) || 0;
+      const trib = meta.tributos_aprox != null ? Number(meta.tributos_aprox) : null;
+      const tribPct = (trib !== null && pago > 0) ? ((trib / pago) * 100) : null;
+      const fed = meta.tributos_federal != null ? Number(meta.tributos_federal) : null;
+      const est = meta.tributos_estadual != null ? Number(meta.tributos_estadual) : null;
+      const fonteMap = {
+        sefaz_sp_qr: 'QR Code NFC-e SP',
+        gemini_vision_foto: 'Foto do Cupom (OCR)',
+        demo_simulado: 'Cupom Simulado (Demo)'
+      };
+      const fonteLabel = fonteMap[meta.fonte] || 'Cupom Fiscal';
+
+      return `
+        <div class="p-3 rounded-xl bg-white border border-stone-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]">${escHTML(fonteLabel)}</span>
+              <strong class="text-stone-900">${escHTML(stripNfcePii(meta.emitente || 'Cupom Fiscal Importado'))}</strong>
+              ${meta.data_emissao ? `<span class="text-stone-400">· ${fmtDateBR(meta.data_emissao)}</span>` : ''}
+            </div>
+            <div class="text-stone-600">
+              Valor Pago: <strong class="text-stone-900">${fmtBRL(pago)}</strong>
+              ${desc > 0 ? ` · Desconto rateado: <strong class="text-[#2F6F4E]">−${fmtBRL(desc)}</strong>` : ''}
+              ${meta.itens_count ? ` · ${meta.itens_count} item(ns) lido(s)` : ''}
+            </div>
+          </div>
+          ${trib !== null ? `
+            <div class="px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-950 shrink-0">
+              <div class="text-[10px] font-bold uppercase tracking-wide text-amber-800">Tributos Estimados (Lei 12.741/12)</div>
+              <div class="font-extrabold text-xs">${fmtBRL(trib)}${tribPct !== null ? ` <span class="font-semibold">(${fmtNum(tribPct, 1)}% do cupom)</span>` : ''}</div>
+              ${(fed !== null || est !== null) ? `<div class="text-[10px] text-amber-800/90">${fed !== null ? `Fed.: ${fmtBRL(fed)}` : ''}${(fed !== null && est !== null) ? ' · ' : ''}${est !== null ? `Est.: ${fmtBRL(est)}` : ''}</div>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function findMatchedRecipeForEdition(cardapio) {
+      const txt = normalizeTextSimple(cardapio || '');
+      const recs = state.recipes || [];
+      let matched = null;
+      if (txt.includes('tropeiro') || txt.includes('baiao') || (txt.includes('feijao') && txt.includes('calabresa'))) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('tropeiro') || normalizeTextSimple(r.nome).includes('baiao'));
+      } else if (txt.includes('strogonoff') || txt.includes('estrogonofe')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('strogonoff') || normalizeTextSimple(r.nome).includes('estrogonofe'));
+      } else if (txt.includes('bolonhesa') || txt.includes('macarrao')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('macarrao') || normalizeTextSimple(r.nome).includes('bolonhesa'));
+      } else if (txt.includes('feijoada')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('feijoada'));
+      } else if (txt.includes('pernil')) {
+        matched = recs.find(r => normalizeTextSimple(r.nome).includes('pernil'));
+      }
+      if (!matched) {
+        const words = txt.split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+        matched = recs.find(r => words.some(w => normalizeTextSimple(r.nome).includes(w))) || null;
+      }
+      return matched;
+    }
+
+    // =========================================================================
+    // MOTOR DE LIMPEZA AUTOMÁTICA (0 ADAPTAÇÃO MANUAL): PDV -> ABAS 9, 7 E 4
+    // =========================================================================
+    const NFCE_CANONICAL_RULES = [
+      { test: /\barroz\b/, name: 'Arroz', recKw: 'arroz', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\bfeijao\s*preto\b/, name: 'Feijão Preto', recKw: 'feijao preto', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\bfeijao\b/, name: 'Feijão', recKw: 'feijao', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(calabresa|ling\w*\s*calab)/, name: 'Linguiça Calabresa', recKw: 'calabresa', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\b(linguica|ling\b|toscana)/, name: 'Linguiça', recKw: 'linguica', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\bbacon\b/, name: 'Bacon', recKw: 'bacon', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\b(frango|peito\s*fgo|sassami|file\s*peito)/, name: 'Peito de Frango', recKw: 'frango', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\bpernil\b/, name: 'Pernil Suíno', recKw: 'pernil', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\b(carne\s*moid|acem|patinho|musculo|bovin|suin)/, name: 'Carne Moída ou Linguiça', recKw: 'carne', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\b(pts|proteina\s*(text|de\s*)?soja|soja\s*text)/, name: 'Proteína de Soja (PTS)', recKw: 'soja', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\bgrao\s*de\s*bico\b/, name: 'Grão-de-Bico', recKw: 'grao', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(macarrao|espaguete|penne|parafuso|massa\s*semola)/, name: 'Macarrão', recKw: 'macarrao', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(farinha\s*mand|far\s*mand)/, name: 'Farinha de Mandioca', recKw: 'farinha de mandioca', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\bfarofa\b/, name: 'Farofa', recKw: 'farofa', unit: 'kg', local: 'Dispensa', cat: 'Outros', fresh: false },
+      { test: /\b(alho\s*(trit|picad|pasta|temper))/, name: 'Alho Triturado', recKw: '__no_alho_in_natura__', unit: 'kg', local: 'Geladeira', cat: 'Temperos', fresh: false },
+      { test: /\balho\b/, name: 'Alho in natura', recKw: 'alho', unit: 'kg', local: 'Dispensa', cat: 'Perecível', fresh: false },
+      { test: /\bcebola\b/, name: 'Cebola', recKw: 'cebola', unit: 'kg', local: 'Dispensa', cat: 'Perecível', fresh: true },
+      { test: /\b(oleo\s*(de\s*)?soja|oleo\s*vegetal|oleo\s*liza|oleo\s*soya)\b/, name: 'Óleo', recKw: 'oleo', unit: 'L', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(creme\s*(de\s*)?leite|cr\s*leite)/, name: 'Creme de Leite', recKw: 'creme de leite', unit: 'L', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(extrato\s*(de\s*)?tomate|ext\s*tom)/, name: 'Extrato de Tomate', recKw: 'extrato de tomate', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(molho\s*(de\s*)?tomate|mol\s*tom|passata)/, name: 'Molho de Tomate', recKw: 'molho de tomate', unit: 'kg', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(ketchup|catchup)/, name: 'Ketchup', recKw: 'ketchup', unit: 'kg', local: 'Dispensa', cat: 'Temperos', fresh: false },
+      { test: /\bmostarda\b/, name: 'Mostarda', recKw: 'mostarda', unit: 'kg', local: 'Dispensa', cat: 'Temperos', fresh: false },
+      { test: /\bbatata\s*palha\b/, name: 'Batata Palha', recKw: 'batata palha', unit: 'kg', local: 'Dispensa', cat: 'Outros', fresh: false },
+      { test: /\b(alface|salada|tomate|couve|repolho|cenoura|cheiro\s*verde|coentro|salsinha)/, name: 'Salada / Legumes', recKw: 'salada', unit: 'kg', local: 'Geladeira', cat: 'Perecível', fresh: true },
+      { test: /\bleite\b/, name: 'Leite', recKw: 'leite', unit: 'L', local: 'Dispensa', cat: 'Essencial', fresh: false },
+      { test: /\b(sal\s*ref|sal\s*cisne|sal\s*marinho)\b/, name: 'Sal', recKw: 'sal', unit: 'kg', local: 'Dispensa', cat: 'Temperos', fresh: false },
+      { test: /\b(copo|guardanapo|luva|marmita|prato\s*desc|talher|garfo|colher|saco\s*lixo|papel\s*toalha)/, name: null, recKw: null, unit: 'un', local: 'Dispensa', cat: 'Descartável', fresh: false },
+      { test: /\b(tempero|cominho|paprica|oregano|colorau|acafrao|pimenta|louro|shoyu|vinagre)/, name: null, recKw: null, unit: 'kg', local: 'Dispensa', cat: 'Temperos', fresh: false }
+    ];
+
+    function parseEmbeddedPackageFromDesc(desc) {
+      const s = String(desc || '').toUpperCase().replace(',', '.');
+      // Captura padrões como 5KG, 5 KG, 900ML, 1.5L, 2LT, 500G, 400GR, 340G
+      const mMass = s.match(/(?:^|\s|X|\()(\d+(?:\.\d+)?)\s*(KG|GR|G|ML|LT|L)\b/);
+      if (mMass) {
+        const val = parseFloat(mMass[1]) || 0;
+        const rawU = mMass[2];
+        if (val > 0) {
+          if (rawU === 'KG') return { qty: val, unit: 'kg', label: `${val}kg` };
+          if (rawU === 'G' || rawU === 'GR') return { qty: val / 1000, unit: 'kg', label: val >= 1000 ? `${val / 1000}kg` : `${Math.round(val)}g` };
+          if (rawU === 'L' || rawU === 'LT') return { qty: val, unit: 'L', label: `${val}L` };
+          if (rawU === 'ML') return { qty: val / 1000, unit: 'L', label: val >= 1000 ? `${val / 1000}L` : `${Math.round(val)}ml` };
+        }
+      }
+      return null;
+    }
+
+    function cleanRawTitleCase(raw) {
+      const cleaned = stripNfcePii(raw).replace(/\s+/g, ' ').trim();
+      if (!cleaned) return 'Item';
+      return cleaned.toLowerCase().replace(/(?:^|\s)\S/g, a => a.toUpperCase());
+    }
+
+    function findRecipeIngredientMatch(normDesc, canonicalRule, allRecipeIngs, editionBomItems) {
+      // Proteção institucional: Alho Triturado/Picado NUNCA casa com Alho in natura
+      const isGarlicPaste = /\balho\b/.test(normDesc) && /(trit|picad|pasta|temper)/.test(normDesc);
+      const tryMatchIn = (list) => {
+        if (!Array.isArray(list) || !list.length) return null;
+        if (canonicalRule?.recKw && canonicalRule.recKw !== '__no_alho_in_natura__') {
+          const kw = normText(canonicalRule.recKw);
+          const hit = list.find(i => {
+            const rn = normText(i.nome);
+            const em = normText(i.estoque_match || '');
+            if (isGarlicPaste && rn.includes('alho')) return false;
+            return rn === kw || em === kw || rn.includes(kw) || kw.includes(rn);
+          });
+          if (hit) return hit;
+        }
+        // Fallback por tokens de >= 4 letras
+        const tokens = normDesc.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^(tipo|trad|sadia|camil|liza|uniao|kicaldo|marca|pacote|caixa|lata|pote)$/.test(w));
+        for (const ing of list) {
+          const rn = normText(ing.nome);
+          if (isGarlicPaste && rn.includes('alho')) continue;
+          const em = normText(ing.estoque_match || '');
+          if (tokens.some(t => rn.includes(t) || (em && em.includes(t)))) return ing;
+        }
+        return null;
+      };
+      return tryMatchIn(editionBomItems) || tryMatchIn(allRecipeIngs);
+    }
+
+    function autoCleanNfceForAllTabs(rawReceipt, edition) {
+      const items = Array.isArray(rawReceipt?.itens) ? rawReceipt.itens : [];
+      const rawSub = items.reduce((s, it) => s + (Number(it.valor_total) || 0), 0);
+      const valorPago = Number(rawReceipt?.valor_pago) || rawSub;
+      const desconto = Math.max(0, Number(rawReceipt?.desconto_total) || Math.max(0, rawSub - valorPago));
+      // Rateio proporcional do desconto global para o Nível 3 fechar centavo a centavo com a Aba 1
+      const discountRatio = (rawSub > 0 && valorPago > 0) ? (valorPago / rawSub) : 1;
+
+      const matchedRecipe = edition ? findMatchedRecipeForEdition(edition.cardapio) : null;
+      const edQ = edition ? Math.max(1, getDemanda(edition)) : (state.bomTargetQ || 35);
+      const edBom = matchedRecipe ? computeScaledBom(matchedRecipe, edQ) : null;
+      const editionBomItems = edBom ? edBom.items : [];
+
+      const allRecipeIngs = [];
+      (state.recipes || []).forEach(r => {
+        (r.ingredientes || []).forEach(ing => allRecipeIngs.push(ing));
+      });
+
+      return items.map((raw, idx) => {
+        const descBruta = stripNfcePii(raw.descricao_bruta || `Item ${idx + 1}`);
+        const normDesc = normText(descBruta);
+        const savedAlias = state.skuDepara?.[normDesc] || null;
+        const rule = NFCE_CANONICAL_RULES.find(r => r.test.test(normDesc)) || null;
+        const recMatch = findRecipeIngredientMatch(normDesc, rule, allRecipeIngs, editionBomItems);
+
+        const rawQtd = Math.max(0.001, Number(raw.qtd) || 1);
+        const rawUn = String(raw.unidade || 'UN').toUpperCase().trim();
+        const grossTotal = Math.max(0, Number(raw.valor_total) || (rawQtd * (Number(raw.valor_unit) || 0)));
+        const netTotal = Number((grossTotal * discountRatio).toFixed(2));
+
+        // 1) Conversão automática de unidade e embalagem (ex: 1 UN de "ARROZ 5KG" -> 5.00 kg)
+        let cleanQty = rawQtd;
+        let cleanUnit = 'un';
+        let stockUnits = Math.max(1, Math.round(rawQtd));
+        let stockPkgLabel = '';
+
+        const pkg = parseEmbeddedPackageFromDesc(descBruta);
+        if (rawUn === 'KG' || rawUn === 'KGS') {
+          cleanQty = rawQtd;
+          cleanUnit = 'kg';
+          stockUnits = 1;
+          stockPkgLabel = `${fmtNum(rawQtd, 2).replace(',', '.')}kg`;
+        } else if (rawUn === 'G' || rawUn === 'GR') {
+          cleanQty = rawQtd / 1000;
+          cleanUnit = 'kg';
+          stockUnits = 1;
+          stockPkgLabel = `${Math.round(rawQtd)}g`;
+        } else if (rawUn === 'L' || rawUn === 'LT' || rawUn === 'LTS') {
+          cleanQty = rawQtd;
+          cleanUnit = 'L';
+          stockUnits = Math.max(1, Math.round(rawQtd));
+          stockPkgLabel = `${fmtNum(rawQtd, 2).replace(',', '.')}L`;
+        } else if (rawUn === 'ML') {
+          cleanQty = rawQtd / 1000;
+          cleanUnit = 'L';
+          stockUnits = 1;
+          stockPkgLabel = `${Math.round(rawQtd)}ml`;
+        } else if (pkg) {
+          cleanQty = rawQtd * pkg.qty;
+          cleanUnit = pkg.unit;
+          stockUnits = Math.max(1, Math.round(rawQtd));
+          stockPkgLabel = pkg.label;
+        } else if (savedAlias && savedAlias.packQty > 0 && savedAlias.targetUnit) {
+          cleanQty = rawQtd * savedAlias.packQty;
+          cleanUnit = savedAlias.targetUnit;
+          stockUnits = Math.max(1, Math.round(rawQtd));
+          stockPkgLabel = savedAlias.stockPkgLabel || '';
+        } else {
+          cleanQty = rawQtd;
+          cleanUnit = 'un';
+          stockUnits = Math.max(1, Math.round(rawQtd));
+        }
+
+        // Ajusta unidade se casou com receita que espera kg/L/un
+        if (recMatch) {
+          const recDispUnit = getDisplayPriceUnit(recMatch.unidade || 'g');
+          if (cleanUnit === 'un' && (recDispUnit === 'kg' || recDispUnit === 'L') && !pkg) {
+            // Mantém 'un' se não há peso na nota, mas avisa o preço por unidade
+            cleanUnit = 'un';
+          }
+        }
+
+        cleanQty = Number(cleanQty.toFixed(3));
+        const netUnitPrice = cleanQty > 0 ? Number((netTotal / cleanQty).toFixed(2)) : 0;
+
+        // 2) Nome limpo unificado (De-Para salvo > Receita > Regra Canônica > Title Case)
+        const cleanName = savedAlias?.targetName
+          || recMatch?.nome
+          || rule?.name
+          || cleanRawTitleCase(descBruta);
+
+        // 3) Q Padrão e P Padrão para o Nível 3 (puxados automaticamente da Aba 7!)
+        let qPadrao = cleanQty;
+        let pPadrao = netUnitPrice;
+        let matchedBomNote = 'Sem ficha na receita (VP=0, VQ=0)';
+
+        if (recMatch) {
+          const recDispUnit = getDisplayPriceUnit(recMatch.unidade || 'g');
+          if (recDispUnit === cleanUnit) {
+            pPadrao = toDisplayStdCost(recMatch);
+            // Se pertence à receita desta edição, puxa a quantidade padrão escalada para Q real!
+            const bomHit = editionBomItems.find(bi => normText(bi.nome) === normText(recMatch.nome));
+            if (bomHit) {
+              const mult = getPriceMultiplier(bomHit.unidade || 'g');
+              qPadrao = Number((bomHit.gross / mult).toFixed(3));
+              matchedBomNote = `Receita (${matchedRecipe.nome.split('+')[0].trim()})`;
+            } else {
+              qPadrao = cleanQty;
+              matchedBomNote = 'Catálogo Aba 7';
+            }
+          }
+        } else {
+          const catHit = state.recipeCostCatalog?.[normText(cleanName)];
+          if (catHit && getDisplayPriceUnit(catHit.unidade || 'g') === cleanUnit) {
+            pPadrao = toDisplayStdCost(catHit);
+            matchedBomNote = 'Catálogo Salvo';
+          }
+        }
+
+        // 4) Classificação limpa para Estoque (Aba 4)
+        const stockLocal = savedAlias?.targetStockLocal || rule?.local || 'Dispensa';
+        const stockCat = savedAlias?.targetStockCat || rule?.cat || 'Outros';
+        const isFreshSameDay = rule ? !!rule.fresh : false;
+        // Padrão inteligente: itens de despensa/secos/descartáveis entram no estoque; carnes/hortifrúti do dia não inflam o estoque por padrão
+        const defaultAddToStock = savedAlias?.addToStock !== undefined ? !!savedAlias.addToStock : !isFreshSameDay;
+        const canUpdateRecipe = !!recMatch && (getDisplayPriceUnit(recMatch.unidade || 'g') === cleanUnit);
+
+        return {
+          idx,
+          descBruta,
+          normDesc,
+          cleanName,
+          cleanQty,
+          cleanUnit,
+          netUnitPrice,
+          netTotal,
+          qPadrao,
+          pPadrao,
+          matchedBomNote,
+          recipeIngredientName: recMatch?.nome || null,
+          recipeUnit: recMatch?.unidade || (cleanUnit === 'kg' ? 'g' : (cleanUnit === 'L' ? 'ml' : 'un')),
+          stockLocal,
+          stockCat,
+          stockUnits,
+          stockPkgLabel,
+          sendToLevel3: true,
+          updateRecipeCost: canUpdateRecipe,
+          addToStock: defaultAddToStock
+        };
+      });
+    }
+
+    // Decodificação client-side de QR Code dentro da foto do cupom (BarcodeDetector + jsQR)
+    async function compressAndDetectQrFromPhoto(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = reject;
+        i.src = dataUrl;
+      });
+
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+
+      let qrUrl = '';
+
+      // Tentativa 1: BarcodeDetector nativo (Chrome Android / Desktop moderno)
+      if ('BarcodeDetector' in window) {
+        try {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(canvas);
+          const hit = (codes || []).find(c => isValidSefazSpUrl(c.rawValue));
+          if (hit) qrUrl = hit.rawValue.trim();
+        } catch (e) {}
+      }
+
+      // Tentativa 2: jsQR sobre imagem inteira e sobre metade inferior (onde fica o QR da NFC-e)
+      if (!qrUrl && typeof window.jsQR === 'function') {
+        try {
+          const fullData = ctx.getImageData(0, 0, w, h);
+          const resFull = window.jsQR(fullData.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (resFull && isValidSefazSpUrl(resFull.data)) {
+            qrUrl = resFull.data.trim();
+          } else {
+            const cropY = Math.floor(h * 0.45);
+            const cropH = Math.max(1, h - cropY);
+            const bottomData = ctx.getImageData(0, cropY, w, cropH);
+            const resBot = window.jsQR(bottomData.data, w, cropH, { inversionAttempts: 'attemptBoth' });
+            if (resBot && isValidSefazSpUrl(resBot.data)) {
+              qrUrl = resBot.data.trim();
+            }
+          }
+        } catch (e) {}
+      }
+
+      const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+      const compressedBase64 = compressedDataUrl.split(',')[1] || '';
+
+      return { previewDataUrl: compressedDataUrl, compressedBase64, mimeType: 'image/jpeg', qrUrl };
+    }
+
+    function openNfceScannerModal(editionId = null) {
+      if (!isGestao()) {
+        showToast('Faça login na Área da Gestão para importar cupons fiscais.', 'warning');
+        return;
+      }
+      // Seleciona edição alvo: passada > selecionada na Aba 9 > edição em edição na Aba 1 > mais recente
+      const editIdForm = parseInt(document.getElementById('edit-id')?.value || '', 10);
+      const targetId = editionId
+        || (state.activeTab === 'variacoes' ? state.varSelectedEditionId : null)
+        || (!isNaN(editIdForm) ? editIdForm : null)
+        || (state.editions[state.editions.length - 1]?.id || null);
+
+      nfceModalState = {
+        editionId: targetId,
+        file: null,
+        previewDataUrl: null,
+        compressedBase64: null,
+        mimeType: 'image/jpeg',
+        qrUrl: '',
+        statusMsg: '',
+        statusTone: 'info',
+        loading: false,
+        rawReceipt: null,
+        cleanedItems: [],
+        optUpdateEditionCost: true,
+        optAttachReceiptPhoto: true,
+        optReplaceExistingSkus: false
+      };
+
+      const card = document.getElementById('modal-card');
+      if (card) {
+        card.classList.remove('max-w-2xl');
+        card.classList.add('max-w-5xl');
+      }
+      renderNfceScannerModal();
+    }
+
+    function renderNfceScannerModal() {
+      const st = nfceModalState;
+      const eds = [...state.editions].sort((a, b) => b.data.localeCompare(a.data));
+      const curEd = state.editions.find(e => e.id === st.editionId) || eds[0] || null;
+      if (curEd) st.editionId = curEd.id;
+
+      const statusBanner = st.statusMsg ? `
+        <div class="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+          st.statusTone === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' :
+          (st.statusTone === 'error' ? 'bg-red-50 border border-red-200 text-red-900' :
+          (st.statusTone === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-950' :
+          'bg-sky-50 border border-sky-200 text-sky-900'))
+        }">
+          <i data-lucide="${st.loading ? 'loader-2' : (st.statusTone === 'success' ? 'check-circle-2' : (st.statusTone === 'error' ? 'alert-circle' : 'info'))}" class="w-4 h-4 shrink-0 ${st.loading ? 'animate-spin' : ''}"></i>
+          <span>${escHTML(st.statusMsg)}</span>
+        </div>
+      ` : '';
+
+      let reviewHTML = '';
+      if (st.rawReceipt && st.cleanedItems.length) {
+        const rr = st.rawReceipt;
+        const totNet = st.cleanedItems.reduce((s, i) => s + (i.sendToLevel3 ? i.netTotal : 0), 0);
+        const countL3 = st.cleanedItems.filter(i => i.sendToLevel3).length;
+        const countRec = st.cleanedItems.filter(i => i.updateRecipeCost).length;
+        const countStk = st.cleanedItems.filter(i => i.addToStock).length;
+        const tribPct = (rr.tributos_aprox != null && rr.valor_pago > 0) ? ((rr.tributos_aprox / rr.valor_pago) * 100) : null;
+
+        reviewHTML = `
+          <div class="space-y-3 pt-2 border-t border-stone-200">
+            <!-- Resumo Fiscal e Tributos -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                <div class="text-[10px] font-bold uppercase text-stone-400">Emitente / Origem</div>
+                <div class="font-extrabold text-stone-900 truncate mt-0.5" title="${escHTML(rr.emitente)}">${escHTML(rr.emitente)}</div>
+                <div class="text-[10px] text-stone-500">${rr.fonte === 'sefaz_sp_qr' ? 'QR Code SEFAZ-SP' : (rr.fonte === 'demo_simulado' ? 'Cupom Simulado' : 'Foto NFC-e (OCR)')}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200">
+                <div class="text-[10px] font-bold uppercase text-stone-500">Valor Final Pago</div>
+                <div class="text-base font-extrabold text-[#C85A32] mt-0.5">${fmtBRL(rr.valor_pago)}</div>
+                <div class="text-[10px] text-stone-500">${rr.desconto_total > 0 ? `Desconto rateado: −${fmtBRL(rr.desconto_total)}` : 'Sem desconto global'}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200">
+                <div class="text-[10px] font-bold uppercase text-amber-800">Tributos Est. (Lei 12.741)</div>
+                <div class="text-base font-extrabold text-amber-950 mt-0.5">${rr.tributos_aprox != null ? fmtBRL(rr.tributos_aprox) : 'Não informado'}</div>
+                <div class="text-[10px] text-amber-800/90">${tribPct !== null ? `${fmtNum(tribPct, 1)}% do cupom` : 'Custo integral mantido'}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                <div class="text-[10px] font-bold uppercase text-stone-500">Integração Automática</div>
+                <div class="font-extrabold text-[#2F6F4E] mt-0.5">${countL3} Nível 3 · ${countRec} Aba 7 · ${countStk} Estoque</div>
+                <div class="text-[10px] text-stone-500">Soma Nível 3: ${fmtBRL(totNet)}</div>
+              </div>
+            </div>
+
+            <!-- Tabela já limpa e convertida (editável só se quiser) -->
+            <div class="overflow-x-auto border border-stone-200 rounded-xl max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 z-10">
+                  <tr class="bg-stone-100 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-600">
+                    <th class="py-2 px-2.5">Item Limpo (← Nota)</th>
+                    <th class="py-2 px-2 text-right">Qtd Conv.</th>
+                    <th class="py-2 px-2 text-right">P Líq. Unit.</th>
+                    <th class="py-2 px-2 text-right">Total Líq.</th>
+                    <th class="py-2 px-2 text-center" title="Lançar na Decomposição Nível 3 (Aba 9)">Nível 3</th>
+                    <th class="py-2 px-2 text-center" title="Atualizar Custo-Padrão na Aba 7 e Monte Carlo">Aba 7</th>
+                    <th class="py-2 px-2 text-center" title="Dar entrada na Ficha de Estoque (Aba 4)">Estoque</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100 bg-white">
+                  ${st.cleanedItems.map((it, i) => `
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-2 px-2.5">
+                        <input type="text" value="${escHTML(it.cleanName)}" onchange="updateNfceItemField(${i}, 'cleanName', this.value)" class="w-full min-w-[140px] px-2 py-1 text-xs font-bold bg-stone-50 border border-stone-200 rounded-lg" />
+                        <div class="text-[10px] text-stone-400 mt-0.5 truncate max-w-[230px]" title="${escHTML(it.descBruta)}">Nota: ${escHTML(it.descBruta)} · ${escHTML(it.matchedBomNote)}</div>
+                      </td>
+                      <td class="py-2 px-2 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                          <input type="number" step="0.01" min="0.01" value="${it.cleanQty}" onchange="updateNfceItemField(${i}, 'cleanQty', this.value)" class="w-16 px-1.5 py-1 text-xs font-bold text-right bg-stone-50 border border-stone-200 rounded-lg" />
+                          <select onchange="updateNfceItemField(${i}, 'cleanUnit', this.value)" class="px-1 py-1 text-[11px] font-bold bg-stone-50 border border-stone-200 rounded-lg">
+                            ${['kg', 'L', 'un'].map(u => `<option value="${u}" ${it.cleanUnit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                          </select>
+                        </div>
+                      </td>
+                      <td class="py-2 px-2 text-right font-bold text-stone-800 whitespace-nowrap">${fmtBRL(it.netUnitPrice)}/${it.cleanUnit}</td>
+                      <td class="py-2 px-2 text-right font-extrabold text-[#C85A32] whitespace-nowrap">${fmtBRL(it.netTotal)}</td>
+                      <td class="py-2 px-2 text-center">
+                        <input type="checkbox" ${it.sendToLevel3 ? 'checked' : ''} onchange="updateNfceItemBool(${i}, 'sendToLevel3', this.checked)" class="w-4 h-4 rounded accent-[#C85A32] cursor-pointer" />
+                      </td>
+                      <td class="py-2 px-2 text-center">
+                        <input type="checkbox" ${it.updateRecipeCost ? 'checked' : ''} onchange="updateNfceItemBool(${i}, 'updateRecipeCost', this.checked)" class="w-4 h-4 rounded accent-[#2F6F4E] cursor-pointer" title="${it.recipeIngredientName ? `Atualizar ${it.recipeIngredientName} na Aba 7` : 'Salvar no catálogo de custos-padrão'}" />
+                      </td>
+                      <td class="py-2 px-2 text-center">
+                        <div class="inline-flex flex-col items-center gap-0.5">
+                          <input type="checkbox" ${it.addToStock ? 'checked' : ''} onchange="updateNfceItemBool(${i}, 'addToStock', this.checked)" class="w-4 h-4 rounded accent-[#1E4E68] cursor-pointer" />
+                          ${it.addToStock ? `<span class="text-[9px] font-semibold text-stone-400">+${it.stockUnits}un · ${it.stockLocal}</span>` : `<span class="text-[9px] text-stone-400">consumo dia</span>`}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Opções Globais de Gravação -->
+            <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+              <label class="inline-flex items-center gap-2 font-semibold text-stone-700 cursor-pointer">
+                <input type="checkbox" ${st.optUpdateEditionCost ? 'checked' : ''} onchange="nfceModalState.optUpdateEditionCost = this.checked" class="rounded accent-[#C85A32]" />
+                <span>Atualizar Custo Total da edição na Aba 1 (${fmtBRL(rr.valor_pago)})</span>
+              </label>
+              ${st.file ? `
+                <label class="inline-flex items-center gap-2 font-semibold text-stone-700 cursor-pointer">
+                  <input type="checkbox" ${st.optAttachReceiptPhoto ? 'checked' : ''} onchange="nfceModalState.optAttachReceiptPhoto = this.checked" class="rounded accent-[#2F6F4E]" />
+                  <span>Anexar foto como Comprovante Fiscal (Aba 1)</span>
+                </label>
+              ` : ''}
+              <label class="inline-flex items-center gap-2 font-semibold text-stone-700 cursor-pointer">
+                <input type="checkbox" ${st.optReplaceExistingSkus ? 'checked' : ''} onchange="nfceModalState.optReplaceExistingSkus = this.checked" class="rounded accent-stone-700" />
+                <span>Substituir SKUs Nível 3 anteriores desta edição</span>
+              </label>
+            </div>
+          </div>
+        `;
+      }
+
+      const bodyHTML = `
+        <div class="space-y-4">
+          <!-- Seleção de Edição Alvo + Selo de Segurança -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-7">
+              <label class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Edição que receberá os dados do cupom</label>
+              <select id="nfce-edition-sel" onchange="handleNfceEditionChange(this.value)" class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl">
+                ${eds.map(e => `<option value="${e.id}" ${curEd && e.id === curEd.id ? 'selected' : ''}>${fmtDateBR(e.data)} — ${escHTML(e.cardapio)} ${e.custo_total == null ? '(Caixa em aberto)' : `(${fmtBRL(e.custo_total)})`}</option>`).join('')}
+              </select>
+            </div>
+            <div class="md:col-span-5 flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950">
+              <i data-lucide="shield-check" class="w-4 h-4 text-[#2F6F4E] shrink-0"></i>
+              <span><strong>Privacidade ativa:</strong> CPF e cartão são descartados; chave da IA fica protegida na Edge Function.</span>
+            </div>
+          </div>
+
+          <!-- Captura Única: Foto do Cupom (com leitura automática do QR Code) -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-4 rounded-2xl bg-gradient-to-r from-orange-50/70 via-stone-50 to-emerald-50/50 border border-stone-200">
+            <div class="md:col-span-8 space-y-2">
+              <div class="text-xs font-extrabold text-stone-900">1. Tire uma foto do Cupom Fiscal (NFC-e SP)</div>
+              <p class="text-[11px] text-stone-600">O sistema tenta ler o <strong>QR Code direto da própria foto</strong> (SEFAZ-SP) e, se não estiver legível, lê os itens pela imagem automaticamente via Edge Function.</p>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>${st.file ? 'Trocar Foto do Cupom' : 'Tirar Foto / Escolher Imagem'}</span>
+                  <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNfcePhotoSelected(event)" />
+                </label>
+                <button type="button" onclick="loadDemoSimulatedNfce()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular Cupom Real (Teste)
+                </button>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <input type="url" id="nfce-qr-manual" value="${escHTML(st.qrUrl)}" oninput="nfceModalState.qrUrl = this.value.trim()" placeholder="Opcional: colar link https://www.nfce.fazenda.sp.gov.br/qrcode?p=..." class="flex-1 px-2.5 py-1.5 text-[11px] bg-white border border-stone-300 rounded-lg" />
+                <button type="button" onclick="processNfceCapture()" ${st.loading ? 'disabled' : ''} class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-50 rounded-lg shrink-0">
+                  ${st.loading ? 'Lendo...' : 'Extrair Dados'}
+                </button>
+              </div>
+            </div>
+            <div class="md:col-span-4 flex items-center justify-center">
+              ${st.previewDataUrl
+                ? `<img src="${st.previewDataUrl}" alt="Prévia do Cupom Fiscal" class="max-h-36 rounded-xl border border-stone-300 shadow-sm object-contain bg-white" />`
+                : `<div class="w-full h-28 rounded-xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-400 text-[11px] p-3 text-center">
+                     <i data-lucide="receipt" class="w-6 h-6 mb-1"></i>
+                     <span>Prévia da nota fiscal</span>
+                   </div>`}
+            </div>
+          </div>
+
+          ${statusBanner}
+          ${reviewHTML}
+        </div>
+      `;
+
+      const footerHTML = `
+        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Cancelar</button>
+        ${st.cleanedItems.length ? `
+          <button type="button" onclick="commitNfceImport()" class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-md">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Confirmar e Alimentar Abas
+          </button>
+        ` : ''}
+      `;
+
+      openModal('Leitor de Cupom Fiscal (NFC-e SP) · Abas 9, 7, 4 e 1', bodyHTML, footerHTML);
+    }
+
+    function handleNfceEditionChange(idStr) {
+      const id = parseInt(idStr, 10);
+      if (!isNaN(id)) {
+        nfceModalState.editionId = id;
+        if (nfceModalState.rawReceipt) {
+          const ed = state.editions.find(e => e.id === id);
+          nfceModalState.cleanedItems = autoCleanNfceForAllTabs(nfceModalState.rawReceipt, ed);
+        }
+        renderNfceScannerModal();
+      }
+    }
+
+    async function handleNfcePhotoSelected(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      nfceModalState.file = file;
+      nfceModalState.loading = true;
+      nfceModalState.statusTone = 'info';
+      nfceModalState.statusMsg = 'Otimizando imagem e procurando QR Code NFC-e SP na foto...';
+      renderNfceScannerModal();
+
+      try {
+        const res = await compressAndDetectQrFromPhoto(file);
+        nfceModalState.previewDataUrl = res.previewDataUrl;
+        nfceModalState.compressedBase64 = res.compressedBase64;
+        nfceModalState.mimeType = res.mimeType;
+        if (res.qrUrl) nfceModalState.qrUrl = res.qrUrl;
+        nfceModalState.statusMsg = res.qrUrl
+          ? 'QR Code NFC-e SP detectado na foto! Consultando Edge Function segura...'
+          : 'Foto pronta! Extraindo itens e impostos via Edge Function segura...';
+        renderNfceScannerModal();
+        await processNfceCapture();
+      } catch (err) {
+        console.error(err);
+        nfceModalState.loading = false;
+        nfceModalState.statusTone = 'error';
+        nfceModalState.statusMsg = 'Não foi possível ler a imagem selecionada. Tente outra foto.';
+        renderNfceScannerModal();
+      }
+    }
+
+    async function processNfceCapture() {
+      const st = nfceModalState;
+      const qr = (document.getElementById('nfce-qr-manual')?.value || st.qrUrl || '').trim();
+      st.qrUrl = qr;
+
+      if (!qr && !st.compressedBase64) {
+        st.statusTone = 'warning';
+        st.statusMsg = 'Tire uma foto do cupom, cole um link QR Code NFC-e SP ou clique em "Simular Cupom Real (Teste)".';
+        renderNfceScannerModal();
+        return;
+      }
+
+      if (qr && !isValidSefazSpUrl(qr) && !st.compressedBase64) {
+        st.statusTone = 'error';
+        st.statusMsg = 'Link inválido: apenas URLs oficiais HTTPS da SEFAZ-SP (nfce.fazenda.sp.gov.br) são aceitas por segurança.';
+        renderNfceScannerModal();
+        return;
+      }
+
+      if (!isCloudMode || !sb) {
+        st.loading = false;
+        st.statusTone = 'warning';
+        st.statusMsg = 'Você está no modo Demo Local (sem Edge Function em nuvem). Clique em "Simular Cupom Real (Teste)" para testar a limpeza e gravação nas 4 abas agora, ou entre na Área da Gestão conectada ao Supabase.';
+        renderNfceScannerModal();
+        return;
+      }
+
+      st.loading = true;
+      st.statusTone = 'info';
+      st.statusMsg = qr ? 'Lendo NFC-e SP via Edge Function segura (QR Code + plano B foto)...' : 'Lendo itens e tributos da foto via Edge Function segura...';
+      renderNfceScannerModal();
+
+      try {
+        const { data: sessData } = await sb.auth.getSession();
+        const token = sessData?.session?.access_token;
+        if (!token) {
+          throw new Error('Sessão de gestão não encontrada. Faça login na Área da Gestão.');
+        }
+
+        const creds = getConfiguredCredentials() || JSON.parse(localStorage.getItem('cozinha_solidaria_cloud_creds') || 'null');
+        if (!creds?.url || !creds?.key) throw new Error('Credenciais do Supabase ausentes.');
+
+        const resp = await fetch(`${creds.url.replace(/\/$/, '')}/functions/v1/parse-nfce-sp`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            'apikey': creds.key
+          },
+          body: JSON.stringify({
+            qr_url: isValidSefazSpUrl(qr) ? qr : '',
+            image_base64: st.compressedBase64 || '',
+            mime_type: st.mimeType || 'image/jpeg'
+          })
+        });
+
+        const payload = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(payload?.error || `Edge Function retornou erro HTTP ${resp.status}. Verifique se "parse-nfce-sp" foi publicada no Supabase.`);
+        }
+
+        const ed = state.editions.find(e => e.id === st.editionId);
+        st.rawReceipt = payload;
+        st.cleanedItems = autoCleanNfceForAllTabs(payload, ed);
+        st.loading = false;
+        st.statusTone = 'success';
+        st.statusMsg = `Leitura concluída! ${st.cleanedItems.length} item(ns) extraídos e convertidos automaticamente. Confira abaixo e clique em Confirmar.`;
+        renderNfceScannerModal();
+      } catch (err) {
+        console.error(err);
+        st.loading = false;
+        st.statusTone = 'error';
+        st.statusMsg = err?.message || 'Erro ao chamar a Edge Function parse-nfce-sp.';
+        renderNfceScannerModal();
+      }
+    }
+
+    function loadDemoSimulatedNfce() {
+      const ed = state.editions.find(e => e.id === nfceModalState.editionId) || state.editions[state.editions.length - 1];
+      const demoReceipt = {
+        fonte: 'demo_simulado',
+        emitente: 'ATACADAO BUTANTA SUPERMERCADOS LTDA',
+        data_emissao: ed?.data || new Date().toISOString().slice(0, 10),
+        itens: [
+          { descricao_bruta: 'ARROZ T1 CAMIL PCT 5KG', qtd: 1, unidade: 'UN', valor_unit: 29.90, valor_total: 29.90 },
+          { descricao_bruta: 'FEIJAO CARIOCA KICALDO 1KG', qtd: 2, unidade: 'UN', valor_unit: 8.50, valor_total: 17.00 },
+          { descricao_bruta: 'LING CALABRESA SADIA KG', qtd: 2.50, unidade: 'KG', valor_unit: 29.90, valor_total: 74.75 },
+          { descricao_bruta: 'OLEO SOJA LIZA PET 900ML', qtd: 2, unidade: 'UN', valor_unit: 6.89, valor_total: 13.78 },
+          { descricao_bruta: 'CEBOLA NACIONAL KG', qtd: 1.20, unidade: 'KG', valor_unit: 6.50, valor_total: 7.80 },
+          { descricao_bruta: 'ALHO TRITURADO POTE 400G', qtd: 1, unidade: 'UN', valor_unit: 11.90, valor_total: 11.90 },
+          { descricao_bruta: 'PTS PROTEINA SOJA ESCURA 500G', qtd: 1, unidade: 'UN', valor_unit: 11.50, valor_total: 11.50 }
+        ],
+        subtotal: 166.63,
+        desconto_total: 6.63,
+        valor_pago: 160.00,
+        tributos_aprox: 24.80,
+        tributos_federal: 9.60,
+        tributos_estadual: 15.20
+      };
+      nfceModalState.rawReceipt = demoReceipt;
+      nfceModalState.cleanedItems = autoCleanNfceForAllTabs(demoReceipt, ed);
+      nfceModalState.loading = false;
+      nfceModalState.statusTone = 'success';
+      nfceModalState.statusMsg = 'Cupom real simulado carregado e limpo automaticamente (repare: desconto de R$ 6,63 já rateado, 5KG convertido em 5 kg e Alho Triturado protegido de sobrescrever Alho in natura).';
+      renderNfceScannerModal();
+    }
+
+    function updateNfceItemField(idx, field, val) {
+      const it = nfceModalState.cleanedItems[idx];
+      if (!it) return;
+      if (field === 'cleanName') {
+        it.cleanName = String(val || '').trim() || it.cleanName;
+      } else if (field === 'cleanQty') {
+        const q = Math.max(0.001, parseFloat(val) || it.cleanQty);
+        it.cleanQty = Number(q.toFixed(3));
+        it.netUnitPrice = Number((it.netTotal / it.cleanQty).toFixed(2));
+      } else if (field === 'cleanUnit') {
+        it.cleanUnit = val;
+        it.recipeUnit = val === 'kg' ? 'g' : (val === 'L' ? 'ml' : 'un');
+      }
+      renderNfceScannerModal();
+    }
+
+    function updateNfceItemBool(idx, field, checked) {
+      const it = nfceModalState.cleanedItems[idx];
+      if (!it) return;
+      it[field] = !!checked;
+      renderNfceScannerModal();
+    }
+
+    async function commitNfceImport() {
+      if (!isGestao()) return;
+      const st = nfceModalState;
+      const ed = state.editions.find(e => e.id === st.editionId);
+      if (!ed || !st.rawReceipt || !st.cleanedItems.length) return;
+
+      const oldEdCopy = structuredClone(ed);
+      const rr = st.rawReceipt;
+
+      try {
+        // 1) Salvar memória de De-Para (configuracoes.sku_depara) para futuras notas
+        st.cleanedItems.forEach(it => {
+          if (!it.normDesc) return;
+          state.skuDepara[it.normDesc] = {
+            targetName: it.cleanName,
+            targetUnit: it.cleanUnit,
+            packQty: it.stockUnits > 0 ? Number((it.cleanQty / it.stockUnits).toFixed(3)) : it.cleanQty,
+            stockPkgLabel: it.stockPkgLabel,
+            targetStockLocal: it.stockLocal,
+            targetStockCat: it.stockCat,
+            addToStock: it.addToStock
+          };
+        });
+        saveSkuDeparaLocal();
+        if (isCloudMode) {
+          await sb.from('configuracoes').upsert({ chave: 'sku_depara', valor: state.skuDepara });
+        }
+
+        // 2) Upload opcional da foto como Comprovante Fiscal da Aba 1
+        let comprovanteUrl = ed.comprovante_url || null;
+        if (st.optAttachReceiptPhoto && st.file) {
+          try {
+            comprovanteUrl = await uploadReceiptFile(st.file, ed.data);
+          } catch (upErr) {
+            console.warn('Falha no upload da foto do comprovante:', upErr);
+          }
+        }
+
+        // 3) Alimentar Nível 3 (Aba 9) + Metadados Fiscais (Impostos) + Custo Total (Aba 1)
+        const newSkus = st.cleanedItems
+          .filter(it => it.sendToLevel3)
+          .map(it => ({
+            insumo: it.cleanName,
+            unidade: it.cleanUnit,
+            q_real: Number(it.cleanQty),
+            q_padrao: Number(it.qPadrao),
+            p_real: Number(it.netUnitPrice),
+            p_padrao: Number(it.pPadrao),
+            origem: rr.fonte || 'nfce'
+          }));
+
+        ed.dados_operacao = { ...(ed.dados_operacao || {}) };
+        const prevSkus = Array.isArray(ed.dados_operacao.nivel3_skus) ? ed.dados_operacao.nivel3_skus : [];
+        ed.dados_operacao.nivel3_skus = st.optReplaceExistingSkus ? newSkus : [...prevSkus, ...newSkus];
+        ed.dados_operacao.nfce_meta = {
+          fonte: rr.fonte || 'nfce',
+          emitente: stripNfcePii(rr.emitente || ''),
+          data_emissao: rr.data_emissao || ed.data,
+          subtotal: Number(rr.subtotal) || 0,
+          desconto_total: Number(rr.desconto_total) || 0,
+          valor_pago: Number(rr.valor_pago) || 0,
+          tributos_aprox: rr.tributos_aprox != null ? Number(rr.tributos_aprox) : null,
+          tributos_federal: rr.tributos_federal != null ? Number(rr.tributos_federal) : null,
+          tributos_estadual: rr.tributos_estadual != null ? Number(rr.tributos_estadual) : null,
+          itens_count: newSkus.length,
+          importado_em: new Date().toISOString()
+        };
+
+        const edUpdatePayload = { dados_operacao: ed.dados_operacao };
+        if (st.optUpdateEditionCost && Number(rr.valor_pago) > 0) {
+          ed.custo_total = Number(rr.valor_pago);
+          edUpdatePayload.custo_total = ed.custo_total;
+        }
+        if (comprovanteUrl && comprovanteUrl !== ed.comprovante_url) {
+          ed.comprovante_url = comprovanteUrl;
+          edUpdatePayload.comprovante_url = comprovanteUrl;
+        }
+
+        if (isCloudMode) {
+          await safeEditionWrite('update', edUpdatePayload, ed.id);
+        }
+        recordLocalAudit('edicoes', 'UPDATE', ed.id, `${ed.cardapio} (NFC-e: ${newSkus.length} SKUs · ${fmtBRL(rr.valor_pago)})`, oldEdCopy, ed);
+
+        // 4) Atualizar Custos-Padrão das Receitas (Aba 7 + Catálogo + Monte Carlo Aba 3)
+        const recItemsToUpdate = st.cleanedItems.filter(it => it.updateRecipeCost && it.netUnitPrice > 0);
+        const touchedRecipeIds = new Set();
+        recItemsToUpdate.forEach(it => {
+          const targetKey = normText(it.recipeIngredientName || it.cleanName);
+          const baseUnit = it.cleanUnit === 'kg' ? 'g' : (it.cleanUnit === 'L' ? 'ml' : 'un');
+          const refPerBaseUnit = fromDisplayStdCost(it.netUnitPrice, baseUnit);
+
+          state.recipeCostCatalog[targetKey] = {
+            nome: it.recipeIngredientName || it.cleanName,
+            unidade: baseUnit,
+            custo_unit_ref: refPerBaseUnit
+          };
+
+          (state.recipes || []).forEach(r => {
+            let changed = false;
+            (r.ingredientes || []).forEach(ing => {
+              const ik = normText(ing.nome);
+              const ingDispUnit = getDisplayPriceUnit(ing.unidade || 'g');
+              if (ik === targetKey && ingDispUnit === it.cleanUnit) {
+                ing.custo_unit_ref = refPerBaseUnit;
+                changed = true;
+              }
+            });
+            if (changed) touchedRecipeIds.add(r.id);
+          });
+        });
+
+        if (recItemsToUpdate.length > 0) {
+          saveRecipeCostCatalogLocal();
+          if (isCloudMode) {
+            await sb.from('configuracoes').upsert({ chave: 'receitas_custos_padrao', valor: state.recipeCostCatalog });
+            if (dbFlags.hasRecipesTable) {
+              for (const rid of touchedRecipeIds) {
+                const rec = state.recipes.find(r => r.id === rid);
+                if (rec) {
+                  await sb.from('receitas_padrao').update({ ingredientes: rec.ingredientes, updated_at: new Date().toISOString() }).eq('id', rid);
+                }
+              }
+            }
+          }
+          // Recalibra o orçamento do Monte Carlo na Aba 3 com os novos custos reais
+          state.mcBudget = null;
+        }
+
+        // 5) Dar Entrada Limpa na Ficha de Estoque (Aba 4)
+        const stockItemsToAdd = st.cleanedItems.filter(it => it.addToStock && it.stockUnits > 0);
+        let stockAddedCount = 0;
+        for (const it of stockItemsToAdd) {
+          const cleanKey = normText(it.cleanName);
+          const existingIdx = state.inventory.findIndex(inv =>
+            normText(inv.item) === cleanKey && inv.local === it.stockLocal && inv.status_uso === 'Fechado'
+          );
+
+          if (existingIdx !== -1) {
+            const oldInv = structuredClone(state.inventory[existingIdx]);
+            const nextUnits = (Number(oldInv.unidades) || 0) + it.stockUnits;
+            const nextQtd = oldInv.quantidade || it.stockPkgLabel || '';
+            state.inventory[existingIdx].unidades = nextUnits;
+            if (!oldInv.quantidade && it.stockPkgLabel) state.inventory[existingIdx].quantidade = it.stockPkgLabel;
+            if (isCloudMode) {
+              await sb.from('estoque_itens').update({ unidades: nextUnits, quantidade: nextQtd }).eq('id', oldInv.id);
+            }
+            recordLocalAudit('estoque_itens', 'UPDATE', oldInv.id, `${oldInv.item} (+${it.stockUnits} via NFC-e)`, oldInv, state.inventory[existingIdx]);
+          } else {
+            const newInvPayload = {
+              local: it.stockLocal,
+              categoria: it.stockCat,
+              item: it.cleanName,
+              unidades: it.stockUnits,
+              quantidade: it.stockPkgLabel || '',
+              status_uso: 'Fechado',
+              validade: null
+            };
+            if (isCloudMode) {
+              const { data: ins, error: eIns } = await sb.from('estoque_itens').insert(newInvPayload).select().single();
+              if (!eIns && ins) {
+                state.inventory.unshift(ins);
+                recordLocalAudit('estoque_itens', 'INSERT', ins.id, `${ins.item} (Entrada NFC-e)`, null, ins);
+              }
+            } else {
+              const newId = state.inventory.length ? Math.max(...state.inventory.map(x => x.id)) + 1 : 1;
+              const rec = { id: newId, ...newInvPayload, validade: '' };
+              state.inventory.unshift(rec);
+              recordLocalAudit('estoque_itens', 'INSERT', newId, `${rec.item} (Entrada NFC-e)`, null, rec);
+            }
+          }
+          stockAddedCount++;
+        }
+
+        saveLocalData();
+        state.varSelectedEditionId = ed.id;
+        closeModal();
+        updateTabBadges();
+        renderActiveTab();
+        if (isCloudMode) setTimeout(() => refreshAuditLogs(true), 600);
+
+        showToast(
+          `Cupom importado! ${newSkus.length} SKUs no Nível 3, ${recItemsToUpdate.length} custo(s) na Aba 7 e ${stockAddedCount} entrada(s) no Estoque.`,
+          'success'
+        );
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao gravar dados do cupom fiscal.', 'error');
+      }
+    }
+
     function buildEditionDiagnosticText(row, m) {
       const mVoe = getVarianceSignMeta(row.voe);
       const mVol = getVolumeMeta(row.deltaQ);
@@ -12127,11 +13170,15 @@
           <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div class="text-xs font-extrabold text-stone-900">Decomposição Nível 3 por Insumos-Chave (Opcional · SKU)${infoBtn('nivel3_sku')}</div>
+                <div class="text-xs font-extrabold text-stone-900">Decomposição Nível 3 por Insumos-Chave (Cupom Fiscal / SKU)${infoBtn('nivel3_sku')}${infoBtn('leitor_nfce')}</div>
                 <p class="text-[11px] text-stone-500">Quando há nota fiscal itemizada: <code>VP = (Pr − Pp) × Qr</code> (Fornecedores) e <code>VQ = (Qr − Qp) × Pp</code> (Eficiência/Cozinha).</p>
               </div>
-              ${gestao ? `<button type="button" onclick="openLevel3SkuModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Lançar Insumo (Nível 3)</button>` : ''}
+              ${gestao ? `<div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openNfceScannerModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler Cupom (Foto / QR)</button>
+                <button type="button" onclick="openLevel3SkuModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Lançar Manual</button>
+              </div>` : ''}
             </div>
+            ${buildNfceMetaBannerHTML(cur.ed)}
             ${cur.skuRows.length ? `
               <div class="overflow-x-auto bg-white rounded-xl border border-stone-200/80">
                 <table class="w-full text-left border-collapse text-xs">
@@ -12402,7 +13449,10 @@
       const pendEl = document.getElementById('var-pending-notice');
       if (pending.length) {
         pendEl.classList.remove('hidden');
-        pendEl.innerHTML = `<strong>Nota contábil:</strong> ${pending.length} edição(ões) sem custo fechado (${pending.map(p => `${fmtDateBR(p.data)} · ${escHTML(p.cardapio)}`).join('; ')}) foram excluídas automaticamente das somas para preservar a consistência das variações.`;
+        pendEl.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+          <div><strong>Nota contábil:</strong> ${pending.length} edição(ões) sem custo fechado (${pending.map(p => `${fmtDateBR(p.data)} · ${escHTML(p.cardapio)}`).join('; ')}) foram excluídas automaticamente das somas até o fechamento do caixa.</div>
+          ${gestao ? `<div class="flex flex-wrap gap-1.5">${pending.map(p => `<button type="button" onclick="openNfceScannerModal(${p.id})" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-lg"><i data-lucide="camera" class="w-3 h-3"></i> Ler Cupom (${fmtDateShort(p.data)})</button>`).join('')}</div>` : ''}
+        </div>`;
       } else {
         pendEl.classList.add('hidden');
       }
@@ -13324,6 +14374,14 @@
           return info && (info.level === 'expired' || info.level === 'soon');
         });
         return { ok: true, msg: `Estoque: ${withExp.length} item(ns) com validade monitorada (${urgent.length} vencido(s) ou vencendo em breve).` };
+      }
+
+      // 3A) Leitor de Cupom Fiscal NFC-e SP ("ler cupom", "foto da nota fiscal", "escanear nota")
+      if (/\b(?:ler\s+cupom|escanear\s+(?:nota|cupom)|foto\s+da\s+nota|importar\s+(?:cupom|nota|nfce)|leitor\s+de\s+cupom)\b/.test(norm)) {
+        if (!isGestao()) return { ok: false, msg: 'Para ler cupons fiscais, entre primeiro na Área da Gestão.' };
+        switchTab('variacoes');
+        openNfceScannerModal(state.varSelectedEditionId || null);
+        return { ok: true, msg: 'Abrindo o leitor de Cupom Fiscal (NFC-e SP). Tire a foto da nota para alimentar as abas automaticamente.' };
       }
 
       // 3B) Simulação de Monte Carlo / Risco de Ruptura ("vai faltar comida?", "qual o risco de ruptura?")
