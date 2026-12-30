@@ -1034,6 +1034,312 @@
     #pdf-preview-overlay .pdf-page-cover {
       overflow: hidden;
     }
+
+    /* =========================================================================
+       ASSISTENTE DE COMANDO DE VOZ (WEB SPEECH API · CANTO INFERIOR ESQUERDO)
+       ========================================================================= */
+    #voice-assistant-dock {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 1.25rem;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+    #voice-assistant-dock > * {
+      pointer-events: auto;
+    }
+    @keyframes voiceFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes voiceAmbientRing {
+      0% { transform: scale(0.95); opacity: 0.55; }
+      70% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    @keyframes voicePulseWave {
+      0% { transform: scale(1); opacity: 0.72; }
+      100% { transform: scale(1.95); opacity: 0; }
+    }
+    @keyframes voiceEqDance {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes voiceShimmerSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      35%, 100% { transform: translateX(240%) skewX(-22deg); }
+    }
+    @keyframes voicePanelIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes voiceFieldFlashAnim {
+      0% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.55); background-color: rgba(200, 90, 50, 0.16); }
+      55% { box-shadow: 0 0 0 6px rgba(200, 90, 50, 0.18); background-color: rgba(200, 90, 50, 0.10); }
+      100% { box-shadow: 0 0 0 0 rgba(200, 90, 50, 0); }
+    }
+    .voice-field-flash {
+      animation: voiceFieldFlashAnim 1.25s var(--ease-smooth);
+      border-color: #C85A32 !important;
+    }
+    html[data-theme="dark"] .voice-field-flash {
+      animation: voiceFieldFlashDark 1.25s var(--ease-smooth);
+      border-color: #FBD908 !important;
+    }
+    @keyframes voiceFieldFlashDark {
+      0% { box-shadow: 0 0 0 0 rgba(251, 217, 8, 0.65); background-color: rgba(251, 217, 8, 0.22); }
+      55% { box-shadow: 0 0 0 6px rgba(251, 217, 8, 0.20); background-color: rgba(251, 217, 8, 0.12); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 217, 8, 0); }
+    }
+
+    .voice-fab-row {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      animation: voiceFloat 3.6s ease-in-out infinite;
+    }
+    .voice-fab-row:hover,
+    .voice-fab-row.is-listening {
+      animation-play-state: paused;
+    }
+    .voice-fab-btn {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #C85A32 0%, #9E3E1C 100%);
+      color: #FFFFFF;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 26px -6px rgba(200, 90, 50, 0.52), 0 4px 10px rgba(28, 25, 23, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: visible !important;
+      transition: transform 0.28s var(--ease-spring), box-shadow 0.28s ease, background 0.28s ease;
+    }
+    .voice-fab-btn:hover {
+      transform: scale(1.1) translateY(-2px);
+      box-shadow: 0 16px 32px -6px rgba(200, 90, 50, 0.62), 0 6px 14px rgba(28, 25, 23, 0.20);
+    }
+    .voice-fab-btn .voice-shimmer-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .voice-fab-btn .voice-shimmer-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+      animation: voiceShimmerSweep 4.6s ease-in-out infinite;
+    }
+    .voice-ambient-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid rgba(200, 90, 50, 0.45);
+      pointer-events: none;
+      animation: voiceAmbientRing 2.8s ease-out infinite;
+    }
+    .voice-radar-wave {
+      position: absolute;
+      inset: -2px;
+      border-radius: 9999px;
+      border: 2.5px solid #EF4444;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .voice-fab-btn.is-listening {
+      background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+      box-shadow: 0 14px 32px -4px rgba(220, 38, 38, 0.58);
+      transform: scale(1.06);
+    }
+    .voice-fab-btn.is-listening .voice-ambient-ring {
+      display: none;
+    }
+    .voice-fab-btn.is-listening .voice-radar-wave {
+      animation: voicePulseWave 1.45s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .voice-fab-btn.is-listening .voice-radar-wave--2 {
+      animation-delay: 0.72s;
+    }
+    .voice-fab-btn.is-handsfree:not(.is-listening) {
+      background: linear-gradient(135deg, #2F6F4E 0%, #1F5137 100%);
+      box-shadow: 0 12px 26px -6px rgba(47, 111, 78, 0.52);
+    }
+
+    /* Mini equalizador sobre o botão (ganha vida no hover e ao ouvir) */
+    .voice-eq-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 14px;
+      margin-left: 2px;
+    }
+    .voice-eq-bar {
+      width: 2.5px;
+      height: 100%;
+      border-radius: 9999px;
+      background: currentColor;
+      transform: scaleY(0.38);
+      opacity: 0.85;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .voice-fab-btn:hover .voice-eq-bar,
+    .voice-fab-btn.is-listening .voice-eq-bar {
+      opacity: 1;
+      animation: voiceEqDance 0.65s ease-in-out infinite;
+    }
+    .voice-fab-btn:hover .voice-eq-bar:nth-child(2),
+    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(2) {
+      animation-delay: 0.16s;
+    }
+    .voice-fab-btn:hover .voice-eq-bar:nth-child(3),
+    .voice-fab-btn.is-listening .voice-eq-bar:nth-child(3) {
+      animation-delay: 0.32s;
+    }
+    .voice-fab-btn.is-listening .voice-eq-bar {
+      animation-duration: 0.42s;
+    }
+
+    /* Etiqueta deslizante no hover */
+    .voice-hover-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 9999px;
+      background: rgba(28, 25, 23, 0.92);
+      color: #FAF8F5;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      box-shadow: 0 10px 24px rgba(28, 25, 23, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      opacity: 0;
+      transform: translateX(-10px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.24s var(--ease-smooth), transform 0.28s var(--ease-spring);
+    }
+    .voice-fab-row:hover .voice-hover-label,
+    .voice-fab-row:focus-within .voice-hover-label,
+    .voice-fab-row.is-listening .voice-hover-label {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    /* Botão discreto de abrir painel/ajuda acoplado no canto superior direito do FAB */
+    .voice-help-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #1C1917;
+      color: #FBD908;
+      border: 1.5px solid #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s var(--ease-spring), background-color 0.2s ease;
+      z-index: 3;
+    }
+    .voice-help-badge:hover {
+      transform: scale(1.16);
+      background: #2F6F4E;
+      color: #FFFFFF;
+    }
+
+    /* Painel flutuante de transcrição e comandos */
+    #voice-panel {
+      width: min(368px, calc(100vw - 2.5rem));
+      border-radius: 1.25rem;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 211, 209, 0.95);
+      box-shadow: 0 22px 46px -14px rgba(28, 25, 23, 0.28);
+      overflow: hidden;
+      animation: voicePanelIn 0.28s var(--ease-spring) forwards;
+    }
+
+    /* Adaptação total ao Modo Noite (Preto Obsidiana + Amarelo Ouro #FBD908) */
+    html[data-theme="dark"] .voice-fab-btn {
+      background: linear-gradient(135deg, #FBD908 0%, #D9A400 100%);
+      color: #110F0B;
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 28px -6px rgba(251, 217, 8, 0.44), 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    html[data-theme="dark"] .voice-fab-btn:hover {
+      box-shadow: 0 16px 34px -6px rgba(251, 217, 8, 0.60), 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+    html[data-theme="dark"] .voice-ambient-ring {
+      border-color: rgba(251, 217, 8, 0.48);
+    }
+    html[data-theme="dark"] .voice-fab-btn.is-listening {
+      background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 14px 34px -4px rgba(239, 68, 68, 0.60);
+    }
+    html[data-theme="dark"] .voice-fab-btn.is-handsfree:not(.is-listening) {
+      background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+      color: #0B0A08;
+    }
+    html[data-theme="dark"] .voice-hover-label {
+      background: rgba(16, 14, 11, 0.96);
+      color: #FBD908;
+      border-color: rgba(251, 217, 8, 0.36);
+    }
+    html[data-theme="dark"] .voice-help-badge {
+      background: #14120E;
+      color: #FBD908;
+      border-color: rgba(251, 217, 8, 0.65);
+    }
+    html[data-theme="dark"] #voice-panel {
+      background: rgba(20, 18, 14, 0.96);
+      border-color: rgba(251, 217, 8, 0.30);
+      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.78);
+      color: #FAF5E8;
+    }
+    html[data-theme="dark"] #voice-panel .voice-panel-sub {
+      background-color: #1C1813 !important;
+      border-color: #2E271E !important;
+    }
+    html[data-theme="dark"] #voice-panel .voice-chip {
+      background-color: #221D16 !important;
+      border-color: #3A3124 !important;
+      color: #EDE6D6 !important;
+    }
+    html[data-theme="dark"] #voice-panel .voice-chip:hover {
+      background-color: rgba(251, 217, 8, 0.16) !important;
+      border-color: #FBD908 !important;
+      color: #FBD908 !important;
+    }
+    html[data-theme="dark"] #voice-panel .text-stone-900 { color: #FAF5E8 !important; }
+    html[data-theme="dark"] #voice-panel .text-stone-700 { color: #D8CFC0 !important; }
+    html[data-theme="dark"] #voice-panel .text-stone-500 { color: #9D9380 !important; }
+    html[data-theme="dark"] #voice-panel input {
+      background-color: #1E1A14 !important;
+      border-color: #3D3324 !important;
+      color: #FAF5E8 !important;
+    }
+
     @media print {
       @page { size: A4 portrait; margin: 0; }
       html, body {
@@ -1044,7 +1350,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      #bull-intro-splash, #institutional-top-bar, header, main, footer, #toast-container, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
+      #bull-intro-splash, #institutional-top-bar, header, main, footer, #toast-container, #voice-assistant-dock, #modal-overlay, #glossary-overlay, #exp-fullscreen-overlay, #pdf-preview-overlay {
         display: none !important;
       }
       #print-report-root {
@@ -2578,6 +2884,120 @@
   <!-- TOASTS -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
+  <!-- ASSISTENTE DE COMANDO DE VOZ FLUTUANTE (CANTO INFERIOR ESQUERDO · WEB SPEECH API) -->
+  <div id="voice-assistant-dock" aria-live="polite">
+    <!-- Painel de Transcrição, Controles e Guia Rápido -->
+    <div id="voice-panel" class="hidden">
+      <div class="px-4 py-3 border-b border-stone-200/80 voice-panel-sub bg-stone-50/90 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="voice-status-dot" class="w-2.5 h-2.5 rounded-full bg-stone-400 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-stone-900 flex items-center gap-1 truncate">
+              <span>Comando de Voz</span>
+              <button type="button" class="info-i-btn" onclick="openGlossaryTerm('web_speech_api', event)" title="Como funciona o Comando de Voz gratuito?">i</button>
+            </div>
+            <div id="voice-status-text" class="text-[11px] font-medium text-stone-500 truncate">Clique no microfone e fale em português</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar retorno falado" class="p-1.5 rounded-lg text-stone-500 hover:bg-stone-200/70 hover:text-stone-900 transition-colors">
+            <i data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="voice-handsfree-btn" onclick="toggleVoiceHandsFree()" title="Modo Mãos Livres (escuta contínua com 'Cozinha, ...' ou 'Boi, ...')" class="px-2 py-1 rounded-lg text-[10px] font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors">
+            Mãos Livres
+          </button>
+          <button type="button" onclick="closeVoicePanel()" aria-label="Fechar painel de voz" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-200/70 hover:text-stone-800 transition-colors">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3.5 space-y-3">
+        <!-- Caixa de Transcrição em Tempo Real -->
+        <div class="p-2.5 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500">
+            <span>Transcrição ao vivo</span>
+            <span id="voice-api-badge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-[#2F6F4E]">pt-BR · Grátis</span>
+          </div>
+          <div id="voice-transcript-box" class="text-xs font-semibold text-stone-800 min-h-[20px] break-words">
+            <span class="text-stone-400 font-normal">Ex.: "Próxima aba" ou "Em cardápio escreva: arroz, feijão e linguiça"</span>
+          </div>
+          <div id="voice-feedback-box" class="hidden text-[11px] font-bold pt-1 border-t border-stone-200/60"></div>
+        </div>
+
+        <!-- Barra de Comando por Texto (útil para testar sem microfone ou em navegadores sem Web Speech) -->
+        <form onsubmit="submitVoiceManualCommand(event)" class="flex items-center gap-1.5">
+          <input type="text" id="voice-manual-input" placeholder="Ou digite um comando para testar..." class="flex-1 px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+          <button type="submit" class="px-2.5 py-1.5 text-[11px] font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Executar</button>
+        </form>
+
+        <!-- Exemplos Clicáveis Rápidos -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Experimente falar ou clicar</span>
+            <button type="button" onclick="toggleVoiceCheatsheet()" id="voice-cheat-toggle" class="text-[11px] font-bold text-[#C85A32] hover:underline">Ver todos</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="runVoiceCommandText('Próxima aba')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Próxima aba"</button>
+            <button type="button" onclick="runVoiceCommandText('Vá para aba anterior')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Aba anterior"</button>
+            <button type="button" onclick="runVoiceCommandText('Em cardápio escreva: arroz, feijão e linguiça')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Em cardápio escreva..."</button>
+            <button type="button" onclick="runVoiceCommandText('Em equipe coloque 8')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Em equipe coloque 8"</button>
+            <button type="button" onclick="runVoiceCommandText('Simular 50 pessoas')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Simular 50 pessoas"</button>
+            <button type="button" onclick="runVoiceCommandText('Mais 1 prato')" class="voice-chip px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Mais 1 prato"</button>
+          </div>
+        </div>
+
+        <!-- Guia Completo Colapsável -->
+        <div id="voice-cheatsheet" class="hidden max-h-48 overflow-y-auto p-2.5 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-[11px] text-stone-600 space-y-2">
+          <div>
+            <strong class="text-stone-900 block">Navegação entre Abas:</strong>
+            "Próxima aba" · "Vá para aba anterior" · "Ir para estoque" · "Abrir variações" · "Aba 7" · "Abrir expedição"
+          </div>
+          <div>
+            <strong class="text-stone-900 block">Escrever Textos & Alterar Números:</strong>
+            "Em cardápio escreva: arroz, feijão e linguiça" · "Em equipe coloque 7" · "Em externos coloque 38" · "Em custo total coloque 245,50" · "Em duração coloque 165" · "Em local escreva 3° andar do Bloco G" · "Em data coloque hoje" · "Demanda alvo 45" · "Alterar benchmark para 8" · "Inflação mercado 4"
+          </div>
+          <div>
+            <strong class="text-stone-900 block">Operação, Estoque & CAPEX:</strong>
+            "Iniciar/pausar cronômetro" · "Mais 2 pratos" · "Mais 1 vegetariano" · "Desfazer último" · "Tirar 1 arroz do estoque" · "Mais 1 gargalo no esmeril"
+          </div>
+          <div>
+            <strong class="text-stone-900 block">Sistema & Atalhos (Alt+V):</strong>
+            "Modo noite" / "Modo dia" · "Gerar PDF" · "Abrir dicionário" · "Explicar SROI" · "Salvar edição" · No Modo Mãos Livres, comece com <strong>"Cozinha, ..."</strong> ou <strong>"Boi, ..."</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botão Flutuante Animado no Canto da Tela -->
+    <div id="voice-fab-row" class="voice-fab-row">
+      <div class="relative inline-flex items-center">
+        <button type="button" id="voice-fab-btn" onclick="toggleVoiceListening()" aria-label="Ativar comando de voz (Alt+V)" title="Comando de Voz (Alt+V) · Clique e fale" class="voice-fab-btn">
+          <span class="voice-ambient-ring" aria-hidden="true"></span>
+          <span class="voice-radar-wave" aria-hidden="true"></span>
+          <span class="voice-radar-wave voice-radar-wave--2" aria-hidden="true"></span>
+          <span class="voice-shimmer-clip" aria-hidden="true"><span class="voice-shimmer-bar"></span></span>
+          <span class="relative z-10 inline-flex items-center justify-center">
+            <i id="voice-fab-icon" data-lucide="mic" class="w-5 h-5"></i>
+            <span class="voice-eq-bars" aria-hidden="true">
+              <span class="voice-eq-bar"></span>
+              <span class="voice-eq-bar"></span>
+              <span class="voice-eq-bar"></span>
+            </span>
+          </span>
+        </button>
+        <button type="button" onclick="toggleVoicePanelOnly(event)" title="Abrir painel de comandos de voz e exemplos" aria-label="Ajuda de comandos de voz" class="voice-help-badge">?</button>
+      </div>
+
+      <div id="voice-hover-label" class="voice-hover-label" aria-hidden="true">
+        <span id="voice-hover-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="voice-hover-text">Comando de Voz · Clique e fale</span>
+        <kbd class="px-1.5 py-0.5 text-[10px] rounded bg-white/15 font-mono">Alt+V</kbd>
+      </div>
+    </div>
+  </div>
+
+
   <!-- DICIONÁRIO INTERATIVO DE SIGLAS E TERMOS (FUNDO EMBAÇADO + CARD COLORIDO) -->
   <div id="glossary-overlay" onclick="if (event.target === this) closeGlossary()" class="fixed inset-0 z-[70] hidden bg-stone-950/55 backdrop-blur-md flex items-center justify-center p-4">
     <div id="glossary-card" class="w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden modal-card-open max-h-[90vh] flex flex-col"></div>
@@ -4108,6 +4528,16 @@
         formula: 'VP = (P_real − P_padrão) × Q_real  |  VQ = (Q_real − Q_padrão) × P_padrão',
         example: 'Se a calabresa padrão era 3,0 kg a R$ 28/kg e compramos 3,2 kg a R$ 31/kg: VP (Fornecedores) = +R$ 9,60 (D) e VQ (Eficiência/Cozinha) = +R$ 5,60 (D), fechando exatamente em +R$ 15,20 (D).',
         related: ['variacao_flexivel', 'variacao_fornecedores', 'variacao_gestao']
+      },
+      web_speech_api: {
+        term: 'Comando de Voz (Web Speech API)',
+        full: 'Reconhecimento de Fala Nativo do Navegador (pt-BR · R$ 0)',
+        category: 'operacao',
+        summary: 'Permite controlar o painel inteiro falando em português — mudar de aba ("próxima aba", "aba anterior", "abrir estoque"), preencher campos ("em cardápio escreva: arroz, feijão e linguiça"), alterar números ("em equipe coloque 8", "simular 50 pessoas") e acionar o cronômetro ou contador de pratos.',
+        formula: 'Microfone → Web Speech API (pt-BR) → Parser JS Local → Ação no Painel (respeitando RBAC)',
+        example: 'Diga "Próxima aba" para avançar, "Vá para aba anterior" para voltar ou "Em custo total coloque duzentos e quarenta reais" para preencher o valor na hora.',
+        note: 'É 100% gratuito e não exige chave de API nem tabelas SQL no Supabase. Funciona nativamente no Chrome, Edge e Safari sobre HTTPS (como o GitHub Pages). Todas as ações de escrita respeitam a trava da Área da Gestão.',
+        related: ['bpmn', 'mise_en_place', 'auditoria']
       }
     };
 
@@ -10704,10 +11134,1230 @@
       lucide.createIcons();
     }
 
+
+    // =========================================================================
+    // 10. ASSISTENTE DE COMANDO DE VOZ (WEB SPEECH API · 100% FRONT-END GRÁTIS)
+    // =========================================================================
+    const VOICE_TAB_ORDER = [
+      { id: 'global', label: 'Controle Global', aliases: ['controle global', 'global', 'edicoes', 'edicao', 'inicio', 'home', 'principal', 'lancamentos'] },
+      { id: 'custos', label: 'Custos & SROI', aliases: ['custos e sroi', 'custos', 'custo', 'sroi', 'escala', 'retorno social', 'trabalho voluntario'] },
+      { id: 'preditivo', label: 'Modelos Preditivos', aliases: ['modelos preditivos', 'modelo preditivo', 'preditivo', 'preditivos', 'previsao', 'econometria', 'mqo', 'holt', 'ses'] },
+      { id: 'estoque', label: 'Ficha de Estoque', aliases: ['ficha de estoque', 'estoque', 'dispensa', 'despensa', 'geladeira', 'inventario'] },
+      { id: 'capex', label: 'Equipamentos & CAPEX', aliases: ['equipamentos e capex', 'equipamentos', 'equipamento', 'capex', 'gargalos', 'matriz capex', 'utensilios'] },
+      { id: 'auditoria', label: 'Auditoria', aliases: ['trilha de auditoria', 'auditoria', 'logs', 'historico de alteracoes', 'trilha'] },
+      { id: 'receitas', label: 'Receitas & Compras', aliases: ['receitas e compras', 'receitas', 'receita', 'compras', 'bom', 'ficha tecnica', 'proporcao aurea', 'lista de compras'] },
+      { id: 'operacao', label: 'Operação & BPMN', aliases: ['operacao e bpmn', 'operacao', 'bpmn', 'cronometro', 'expedicao', 'contador', 'rotina', 'checklist'] },
+      { id: 'variacoes', label: 'Variações & Desvios', aliases: ['variacoes e desvios', 'variacoes', 'variacao', 'desvios', 'desvio', 'horngren', 'cma', 'orcamento flexivel'] }
+    ];
+
+    const voiceState = {
+      supported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+      recognition: null,
+      listening: false,
+      handsFree: false,
+      ttsEnabled: false,
+      panelOpen: false,
+      lastFocusedEl: null,
+      restartTimer: null,
+      audioCtx: null
+    };
+
+    function normalizeVoiceText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[""''«»]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function capitalizeFirst(str) {
+      const clean = String(str || '').trim().replace(/^[:;\-–—,\.\s]+/, '').replace(/[\.\s]+$/, '');
+      if (!clean) return '';
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+
+    function playVoiceTone(kind = 'ok') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!voiceState.audioCtx) voiceState.audioCtx = new AudioCtx();
+        const ctx = voiceState.audioCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (kind === 'start') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (kind === 'ok') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+      } catch (e) {}
+    }
+
+    function speakVoiceFeedback(text) {
+      if (!voiceState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = 'pt-BR';
+        u.rate = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // Conversor completo de números falados em português (ex.: "duzentos e quarenta e sete reais e trinta centavos" -> 247.3)
+    function parsePtNumber(raw) {
+      if (raw === null || raw === undefined) return null;
+      let s = normalizeVoiceText(raw);
+      if (!s) return null;
+
+      let negative = false;
+      if (/^(menos|negativo)\b|^-/.test(s)) {
+        negative = true;
+        s = s.replace(/^(menos|negativo)\s*|^-/, '').trim();
+      }
+      s = s.replace(/r\$\s*/g, '').replace(/por\s+cento|%/g, '').trim();
+
+      // Caso 1: formato "X reais e Y centavos" com dígitos ou palavras
+      const reaisMatch = s.match(/^(.+?)\s+rea(?:l|is)(?:\s+e\s+(.+?)(?:\s+centavos?)?)?$/);
+      if (reaisMatch) {
+        const intPart = parsePtNumber(reaisMatch[1]);
+        const decPart = reaisMatch[2] ? parsePtNumber(reaisMatch[2]) : 0;
+        if (intPart !== null && decPart !== null) {
+          const val = intPart + (decPart >= 10 ? decPart / 100 : (String(reaisMatch[2]).trim().length === 1 ? decPart / 10 : decPart / 100));
+          return negative ? -val : val;
+        }
+      }
+
+      // Caso 2: "X vírgula Y" ou "X ponto Y"
+      const commaWordMatch = s.match(/^(.+?)\s+(?:virgula|ponto)\s+(.+)$/);
+      if (commaWordMatch) {
+        const p1 = parsePtNumber(commaWordMatch[1]);
+        const p2Raw = commaWordMatch[2].trim();
+        const p2 = parsePtNumber(p2Raw);
+        if (p1 !== null && p2 !== null) {
+          const decDigits = String(Math.round(Math.abs(p2)));
+          const scale = Math.pow(10, decDigits.length);
+          const val = Math.abs(p1) + Math.abs(p2) / scale;
+          return negative ? -val : val;
+        }
+      }
+
+      // Caso 3: "X e meio" / "X e meia"
+      const halfMatch = s.match(/^(.+?)\s+e\s+mei[oa]$/);
+      if (halfMatch) {
+        const base = parsePtNumber(halfMatch[1]);
+        if (base !== null) return negative ? -(base + 0.5) : (base + 0.5);
+      }
+      if (s === 'meio' || s === 'meia') return negative ? -0.5 : 0.5;
+
+      // Caso 4: número direto em dígitos (ex.: "247,39", "1.250,50", "45")
+      const directNum = s.match(/-?\d+(?:[.,]\d+)?/);
+      if (directNum && s.replace(/[^\d.,\-]/g, '').length >= directNum[0].length) {
+        let numStr = directNum[0];
+        if (numStr.includes(',') && numStr.includes('.')) {
+          numStr = numStr.replace(/\./g, '').replace(',', '.');
+        } else if (numStr.includes(',')) {
+          numStr = numStr.replace(',', '.');
+        }
+        const parsed = parseFloat(numStr);
+        if (!isNaN(parsed)) return negative ? -Math.abs(parsed) : parsed;
+      }
+
+      // Caso 5: palavras numéricas por extenso em português
+      const UNITS = {
+        zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5,
+        seis: 6, meia: 6, sete: 7, oito: 8, nove: 9,
+        dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14,
+        quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19
+      };
+      const TENS = {
+        vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50,
+        sessenta: 60, setenta: 70, oitenta: 80, noventa: 90
+      };
+      const HUNDREDS = {
+        cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300,
+        quatrocentos: 400, quatrocentas: 400, quinhentos: 500, quinhentas: 500,
+        seiscentos: 600, seiscentas: 600, setecentos: 700, setecentas: 700,
+        oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900
+      };
+      const ORDINALS = {
+        primeira: 1, primeiro: 1, segunda: 2, segundo: 2, terceira: 3, terceiro: 3,
+        quarta: 4, quarto: 4, quinta: 5, quinto: 5, sexta: 6, sexto: 6,
+        setima: 7, setimo: 7, oitava: 8, oitavo: 8, nona: 9, nono: 9
+      };
+
+      const tokens = s.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+      let total = 0;
+      let current = 0;
+      let foundAny = false;
+
+      for (const tok of tokens) {
+        if (tok === 'e' || tok === 'de') continue;
+        if (/^\d+$/.test(tok)) {
+          current += parseInt(tok, 10);
+          foundAny = true;
+        } else if (tok in UNITS) {
+          current += UNITS[tok];
+          foundAny = true;
+        } else if (tok in TENS) {
+          current += TENS[tok];
+          foundAny = true;
+        } else if (tok in HUNDREDS) {
+          current += HUNDREDS[tok];
+          foundAny = true;
+        } else if (tok in ORDINALS) {
+          current += ORDINALS[tok];
+          foundAny = true;
+        } else if (tok === 'mil') {
+          total += (current || 1) * 1000;
+          current = 0;
+          foundAny = true;
+        }
+      }
+
+      if (!foundAny) return null;
+      const result = total + current;
+      return negative ? -result : result;
+    }
+
+    function parsePtDate(raw) {
+      const s = normalizeVoiceText(raw);
+      const today = new Date();
+      const fmtIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      if (s === 'hoje') return fmtIso(today);
+      if (s === 'ontem') { const d = new Date(today); d.setDate(d.getDate() - 1); return fmtIso(d); }
+      if (s === 'amanha') { const d = new Date(today); d.setDate(d.getDate() + 1); return fmtIso(d); }
+
+      const isoMatch = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+
+      const brMatch = s.match(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+      if (brMatch) {
+        const dd = brMatch[1].padStart(2, '0');
+        const mm = brMatch[2].padStart(2, '0');
+        let yyyy = brMatch[3] ? brMatch[3] : String(today.getFullYear());
+        if (yyyy.length === 2) yyyy = '20' + yyyy;
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      const MONTHS = {
+        janeiro: '01', fevereiro: '02', marco: '03', abril: '04', maio: '05', junho: '06',
+        julho: '07', agosto: '08', setembro: '09', outubro: '10', novembro: '11', dezembro: '12'
+      };
+      const extMatch = s.match(/([a-z0-9\s]+?)\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?/);
+      if (extMatch) {
+        const dayNum = parsePtNumber(extMatch[1]);
+        if (dayNum && dayNum >= 1 && dayNum <= 31) {
+          const yyyy = extMatch[3] || String(today.getFullYear());
+          return `${yyyy}-${MONTHS[extMatch[2]]}-${String(Math.round(dayNum)).padStart(2, '0')}`;
+        }
+      }
+      return null;
+    }
+
+    function voiceSimilarity(a, b) {
+      const s1 = normalizeVoiceText(a);
+      const s2 = normalizeVoiceText(b);
+      if (!s1 || !s2) return 0;
+      if (s1 === s2) return 1;
+      if (s2.includes(s1)) return 0.92;
+      if (s1.includes(s2)) return 0.85;
+      const bigrams = (t) => {
+        const arr = [];
+        for (let i = 0; i < t.length - 1; i++) arr.push(t.slice(i, i + 2));
+        return arr;
+      };
+      const b1 = bigrams(s1);
+      const b2 = bigrams(s2);
+      if (!b1.length || !b2.length) return 0;
+      const set2 = new Map();
+      b2.forEach(x => set2.set(x, (set2.get(x) || 0) + 1));
+      let hit = 0;
+      b1.forEach(x => {
+        const c = set2.get(x) || 0;
+        if (c > 0) { hit++; set2.set(x, c - 1); }
+      });
+      return (2 * hit) / (b1.length + b2.length);
+    }
+
+    function voiceFuzzyFind(list, query, labelFn, minScore = 0.45) {
+      let best = null;
+      let bestScore = 0;
+      for (const item of list) {
+        const score = voiceSimilarity(query, labelFn(item));
+        if (score > bestScore) {
+          bestScore = score;
+          best = item;
+        }
+      }
+      return bestScore >= minScore ? best : null;
+    }
+
+    function highlightVoiceField(el) {
+      if (!el) return;
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {}
+      el.classList.remove('voice-field-flash');
+      void el.offsetWidth;
+      el.classList.add('voice-field-flash');
+      setTimeout(() => el.classList.remove('voice-field-flash'), 1400);
+    }
+
+    // Mapa completo de campos manipuláveis por voz em todas as abas
+    const VOICE_FIELD_SPECS = [
+      // Aba 1: Controle Global
+      { key: 'cardapio', label: 'Cardápio do Dia', tab: 'global', elId: 'inp-cardapio', type: 'text', requiresGestao: true, aliases: ['cardapio do dia', 'cardapio', 'prato do dia', 'prato', 'menu'] },
+      { key: 'local', label: 'Local', tab: 'global', elId: 'inp-local', type: 'text', requiresGestao: true, aliases: ['local da edicao', 'local', 'endereco', 'bloco', 'andar'] },
+      { key: 'data', label: 'Data', tab: 'global', elId: 'inp-data', type: 'date', requiresGestao: true, aliases: ['data da edicao', 'data', 'dia'] },
+      { key: 'equipe', label: 'Equipe', tab: 'global', elId: 'inp-equipe', type: 'int', requiresGestao: true, aliases: ['equipe', 'voluntarios', 'numero da equipe', 'pessoas na equipe'], onAfter: () => updateLiveFormPreview() },
+      { key: 'externos', label: 'Externos', tab: 'global', elId: 'inp-externos', type: 'int', requiresGestao: true, aliases: ['publico externo', 'externos', 'externo', 'moradores', 'atendidos'], onAfter: () => updateLiveFormPreview() },
+      { key: 'tempo', label: 'Duração (min)', tab: 'global', elId: 'inp-tempo', type: 'int', requiresGestao: true, aliases: ['duracao', 'tempo de operacao', 'tempo', 'minutos'] },
+      { key: 'custo', label: 'Custo Total (R$)', tab: 'global', elId: 'inp-custo', type: 'float', requiresGestao: true, aliases: ['custo total', 'valor total', 'gasto total', 'custo', 'gasto', 'valor'], onAfter: () => updateLiveFormPreview() },
+
+      // Aba 2: Custos & SROI
+      {
+        key: 'simulador_escala', label: 'Simulador de Escala', tab: 'custos', elId: 'sim-scale-slider', type: 'int', requiresGestao: false,
+        aliases: ['simulador de escala', 'simulador', 'escala', 'pessoas simulacao'],
+        customSet: (v) => {
+          const clamped = Math.min(70, Math.max(10, Math.round(v)));
+          state.costSimQ = clamped;
+          const sl = document.getElementById('sim-scale-slider');
+          if (sl) { sl.value = clamped; highlightVoiceField(sl); }
+          updateScaleSimulator();
+          return `${clamped} pessoas`;
+        }
+      },
+      {
+        key: 'hora_voluntaria', label: 'Hora Voluntária (R$/h)', tab: 'custos', elId: 'inp-sroi-mod', type: 'float', requiresGestao: false,
+        aliases: ['hora voluntaria', 'taxa hora', 'valor da hora', 'taxa mod', 'hora mod'],
+        customSet: (v) => {
+          const val = Math.max(0, Number(v));
+          state.sroiParams.taxa_hora_mod = val;
+          const el = document.getElementById('inp-sroi-mod');
+          if (el) { el.value = val.toFixed(2); highlightVoiceField(el); }
+          renderSroiSection();
+          return fmtBRL(val) + '/h';
+        }
+      },
+      {
+        key: 'refeicao_mercado', label: 'Refeição Mercado (R$)', tab: 'custos', elId: 'inp-sroi-meal', type: 'float', requiresGestao: false,
+        aliases: ['refeicao mercado', 'refeicao de mercado', 'valor da refeicao', 'preco refeicao', 'refeicao'],
+        customSet: (v) => {
+          const val = Math.max(1, Number(v));
+          state.sroiParams.valor_refeicao_mercado = val;
+          const el = document.getElementById('inp-sroi-meal');
+          if (el) { el.value = val.toFixed(2); highlightVoiceField(el); }
+          renderSroiSection();
+          return fmtBRL(val);
+        }
+      },
+
+      // Aba 4: Ficha de Estoque
+      { key: 'stk_item', label: 'Item do Estoque', tab: 'estoque', elId: 'stk-item', type: 'text', requiresGestao: true, aliases: ['item do estoque', 'item estoque', 'nome do item', 'item'] },
+      { key: 'stk_unid', label: 'Unidades (Q)', tab: 'estoque', elId: 'stk-unid', type: 'int', requiresGestao: true, aliases: ['unidades estoque', 'unidades', 'unidade'] },
+      { key: 'stk_qtd', label: 'Quantidade / Peso', tab: 'estoque', elId: 'stk-qtd', type: 'text', requiresGestao: true, aliases: ['quantidade estoque', 'quantidade', 'peso', 'medida'] },
+      { key: 'stk_val', label: 'Validade', tab: 'estoque', elId: 'stk-val', type: 'date', requiresGestao: true, aliases: ['validade', 'data de validade', 'vencimento'] },
+
+      // Aba 5: Equipamentos & CAPEX
+      { key: 'cpx_item', label: 'Equipamento (CAPEX)', tab: 'capex', elId: 'cpx-item', type: 'text', requiresGestao: true, aliases: ['equipamento', 'nome do equipamento', 'utensilio'] },
+      { key: 'cpx_just', label: 'Justificativa CAPEX', tab: 'capex', elId: 'cpx-just', type: 'text', requiresGestao: true, aliases: ['justificativa operacional', 'justificativa', 'motivo'] },
+      { key: 'cpx_custo', label: 'Custo Estimado CAPEX', tab: 'capex', elId: 'cpx-custo', type: 'float', requiresGestao: true, aliases: ['custo estimado', 'preco estimado', 'valor equipamento'] },
+      { key: 'cpx_freq', label: 'Frequência CAPEX', tab: 'capex', elId: 'cpx-freq', type: 'int', requiresGestao: true, aliases: ['frequencia', 'requisicoes'] },
+      { key: 'cpx_imp', label: 'Impacto CAPEX (1–5)', tab: 'capex', elId: 'cpx-imp', type: 'int', requiresGestao: true, aliases: ['impacto', 'nota de impacto'], customSet: (v) => {
+        const clamped = Math.min(5, Math.max(1, Math.round(v)));
+        const el = document.getElementById('cpx-imp');
+        if (el) { el.value = String(clamped); highlightVoiceField(el); }
+        return `nível ${clamped}`;
+      }},
+
+      // Aba 7: Receitas & Compras (BOM)
+      {
+        key: 'bom_target', label: 'Demanda Alvo (BOM)', tab: 'receitas', elId: 'bom-target-q', type: 'int', requiresGestao: false,
+        aliases: ['demanda alvo', 'alvo de compras', 'pessoas receita', 'demanda receita', 'alvo'],
+        customSet: (v) => {
+          const clamped = Math.min(200, Math.max(5, Math.round(v)));
+          state.bomTargetQ = clamped;
+          const el = document.getElementById('bom-target-q');
+          if (el) { el.value = clamped; highlightVoiceField(el); }
+          renderReceitasTab();
+          return `${clamped} pessoas`;
+        }
+      },
+      {
+        key: 'gr_agua', label: 'Proporção Água : Arroz', tab: 'receitas', elId: 'gr-agua-arroz', type: 'float', requiresGestao: false,
+        aliases: ['agua arroz', 'agua por arroz', 'proporcao agua'],
+        customSet: (v) => { updateGoldenField('agua_por_arroz', v); highlightVoiceField(document.getElementById('gr-agua-arroz')); return `${fmtNum(v, 1)} : 1`; }
+      },
+      {
+        key: 'gr_feijao', label: 'Proporção Arroz : Feijão', tab: 'receitas', elId: 'gr-arroz-feijao', type: 'float', requiresGestao: false,
+        aliases: ['arroz feijao', 'arroz por feijao', 'proporcao feijao'],
+        customSet: (v) => { updateGoldenField('arroz_por_feijao', v); highlightVoiceField(document.getElementById('gr-arroz-feijao')); return `${fmtNum(v, 1)} : 1`; }
+      },
+      {
+        key: 'gr_arroz_g', label: 'Arroz por Pessoa (g)', tab: 'receitas', elId: 'gr-arroz-g', type: 'int', requiresGestao: false,
+        aliases: ['arroz por pessoa', 'gramas de arroz'],
+        customSet: (v) => { updateGoldenField('arroz_g_pessoa', v); highlightVoiceField(document.getElementById('gr-arroz-g')); return `${Math.round(v)}g`; }
+      },
+      {
+        key: 'gr_veg_pct', label: 'Cota Vegetariana (%)', tab: 'receitas', elId: 'gr-veg-pct', type: 'int', requiresGestao: false,
+        aliases: ['cota vegetariana', 'cota veg', 'porcentagem vegetariana'],
+        customSet: (v) => { updateGoldenField('cota_veg_pct', v); highlightVoiceField(document.getElementById('gr-veg-pct')); return `${Math.round(v)}%`; }
+      },
+      {
+        key: 'gr_veg_min', label: 'Mínimo Vegetariano', tab: 'receitas', elId: 'gr-veg-min', type: 'int', requiresGestao: false,
+        aliases: ['minimo vegetariano', 'minimo veg'],
+        customSet: (v) => { updateGoldenField('cota_veg_min', v); highlightVoiceField(document.getElementById('gr-veg-min')); return `${Math.round(v)} pessoas`; }
+      },
+      {
+        key: 'gr_margem', label: 'Margem de Segurança (%)', tab: 'receitas', elId: 'gr-margem', type: 'int', requiresGestao: false,
+        aliases: ['margem de seguranca', 'margem seguranca', 'margem'],
+        customSet: (v) => { updateGoldenField('margem_seguranca_pct', v); highlightVoiceField(document.getElementById('gr-margem')); return `${Math.round(v)}%`; }
+      },
+
+      // Aba 9: Variações & Desvios (Horngren / CMA)
+      {
+        key: 'var_pp', label: 'Benchmark Global (R$)', tab: 'variacoes', elId: 'var-global-pp', type: 'float', requiresGestao: false,
+        aliases: ['benchmark global', 'benchmark', 'custo padrao', 'padrao global'],
+        customSet: (v) => {
+          const val = Math.max(0.5, Number(v));
+          state.custoPadraoDefault = val;
+          const el = document.getElementById('var-global-pp');
+          if (el) { el.value = val.toFixed(2); highlightVoiceField(el); }
+          renderVariacoesTab();
+          return fmtBRL(val);
+        }
+      },
+      {
+        key: 'var_inflacao', label: 'Inflação Mercado (%)', tab: 'variacoes', elId: 'var-supplier-pct', type: 'float', requiresGestao: false,
+        aliases: ['inflacao mercado', 'inflacao fornecedores', 'inflacao', 'fornecedores'],
+        customSet: (v) => {
+          setGlobalSupplierPct(v);
+          highlightVoiceField(document.getElementById('var-supplier-pct'));
+          return `${fmtNum(v, 1)}%`;
+        }
+      },
+      {
+        key: 'var_cf', label: 'CF Padrão Ex-Ante (R$)', tab: 'variacoes', elId: 'var-cf-std', type: 'float', requiresGestao: false,
+        aliases: ['custo fixo padrao', 'cf padrao', 'custo fixo'],
+        customSet: (v) => {
+          const val = Math.max(0, Number(v));
+          state.varParams.cf_padrao = val;
+          state.varParams.using_ols_mirror = false;
+          const el = document.getElementById('var-cf-std');
+          if (el) { el.value = val.toFixed(2); highlightVoiceField(el); }
+          renderVariacoesTab();
+          return fmtBRL(val);
+        }
+      },
+      {
+        key: 'var_cvu', label: 'CVu Padrão Ex-Ante (R$)', tab: 'variacoes', elId: 'var-cvu-std', type: 'float', requiresGestao: false,
+        aliases: ['custo variavel padrao', 'cvu padrao', 'custo variavel'],
+        customSet: (v) => {
+          const val = Math.max(0, Number(v));
+          state.varParams.cvu_padrao = val;
+          state.varParams.using_ols_mirror = false;
+          const el = document.getElementById('var-cvu-std');
+          if (el) { el.value = val.toFixed(2); highlightVoiceField(el); }
+          renderVariacoesTab();
+          return fmtBRL(val);
+        }
+      },
+      {
+        key: 'var_qcap', label: 'Capacidade Normal (Q_cap)', tab: 'variacoes', elId: 'var-q-cap', type: 'int', requiresGestao: false,
+        aliases: ['capacidade normal', 'capacidade', 'q cap'],
+        customSet: (v) => {
+          const val = Math.max(1, Math.round(v));
+          state.varParams.q_capacidade = val;
+          const el = document.getElementById('var-q-cap');
+          if (el) { el.value = val; highlightVoiceField(el); }
+          renderVariacoesTab();
+          return `${val} pratos`;
+        }
+      },
+      {
+        key: 'var_mod', label: 'Meta MOD (min/prato)', tab: 'variacoes', elId: 'var-mod-min-std', type: 'float', requiresGestao: false,
+        aliases: ['meta mod', 'minutos por prato'],
+        customSet: (v) => {
+          const val = Math.min(120, Math.max(5, Number(v)));
+          state.varParams.min_padrao_por_prato = val;
+          const el = document.getElementById('var-mod-min-std');
+          if (el) { el.value = val; highlightVoiceField(el); }
+          renderVariacoesTab();
+          return `${fmtNum(val, 1)} min/prato`;
+        }
+      }
+    ];
+
+    function findVoiceFieldSpec(rawFieldName) {
+      const target = normalizeVoiceText(rawFieldName)
+        .replace(/^(o|a|os|as|no|na|do|da|em|campo|campo de|campo do|campo da)\s+/g, '')
+        .trim();
+      if (!target) return null;
+
+      let best = null;
+      let bestScore = 0;
+      for (const spec of VOICE_FIELD_SPECS) {
+        for (const alias of spec.aliases) {
+          let score = voiceSimilarity(target, alias);
+          if (target === alias) score = 1.05;
+          // Pequeno bônus para campos da aba atual em caso de empate
+          if (spec.tab === state.activeTab) score += 0.04;
+          if (score > bestScore) {
+            bestScore = score;
+            best = spec;
+          }
+        }
+      }
+      return bestScore >= 0.62 ? best : null;
+    }
+
+    function applyVoiceFieldSpec(spec, originalVal) {
+      if (spec.requiresGestao && !isGestao()) {
+        return {
+          ok: false,
+          rbac: true,
+          msg: `Modo Transparência Pública: faça login na Área da Gestão para editar "${spec.label}".`
+        };
+      }
+
+      if (spec.tab && state.activeTab !== spec.tab) {
+        switchTab(spec.tab);
+      }
+
+      const el = document.getElementById(spec.elId);
+      if (spec.type === 'text') {
+        const txt = capitalizeFirst(originalVal);
+        if (!txt) return { ok: false, msg: `Não ouvi o texto para preencher em "${spec.label}".` };
+        if (el) {
+          el.value = txt;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          highlightVoiceField(el);
+        }
+        if (spec.onAfter) spec.onAfter();
+        return { ok: true, msg: `${spec.label} preenchido: "${txt}".` };
+      }
+
+      if (spec.type === 'date') {
+        const iso = parsePtDate(originalVal);
+        if (!iso) return { ok: false, msg: `Não entendi a data "${originalVal}". Diga ex.: "hoje" ou "27/12/2026".` };
+        if (el) {
+          el.value = iso;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          highlightVoiceField(el);
+        }
+        return { ok: true, msg: `${spec.label} definida para ${fmtDateBR(iso)}.` };
+      }
+
+      const num = parsePtNumber(originalVal);
+      if (num === null || isNaN(num)) {
+        return { ok: false, msg: `Não encontrei um número válido em "${originalVal}" para ${spec.label}.` };
+      }
+
+      if (spec.customSet) {
+        const formatted = spec.customSet(num);
+        return { ok: true, msg: `${spec.label} alterado para ${formatted}.` };
+      }
+
+      const finalVal = spec.type === 'int' ? Math.max(0, Math.round(num)) : Math.max(0, Number(num.toFixed(2)));
+      if (el) {
+        el.value = String(finalVal);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        highlightVoiceField(el);
+      }
+      if (spec.onAfter) spec.onAfter();
+      const displayVal = spec.type === 'float' ? fmtNum(finalVal, 2) : String(finalVal);
+      return { ok: true, msg: `${spec.label} atualizado para ${displayVal}.` };
+    }
+
+    function executeVoiceCommand(rawTranscript) {
+      const original = String(rawTranscript || '').trim();
+      const norm = normalizeVoiceText(original);
+      if (!norm) return { ok: false, msg: 'Nenhum comando reconhecido.' };
+
+      // ---------------------------------------------------------------------
+      // 1. NAVEGAÇÃO RELATIVA ENTRE ABAS ("próxima aba", "vá para aba anterior")
+      // ---------------------------------------------------------------------
+      const curIdx = Math.max(0, VOICE_TAB_ORDER.findIndex(t => t.id === state.activeTab));
+
+      if (/^(?:ir para a?|va para a?|passar para a?|mudar para a?|avancar para a?|mostrar a?)?\s*(?:proxima aba|aba seguinte|aba da frente|proxima|avancar aba|avancar|passar aba|muda de aba|mudar de aba)$/.test(norm)) {
+        const nextTab = VOICE_TAB_ORDER[(curIdx + 1) % VOICE_TAB_ORDER.length];
+        switchTab(nextTab.id);
+        return { ok: true, msg: `Avançou para a aba ${nextTab.label}.` };
+      }
+
+      if (/^(?:ir para a?|va para a?|voltar para a?|mudar para a?|mostrar a?)?\s*(?:aba anterior|aba de tras|aba atras|anterior|voltar aba|voltar de aba|voltar)$/.test(norm)) {
+        const prevTab = VOICE_TAB_ORDER[(curIdx - 1 + VOICE_TAB_ORDER.length) % VOICE_TAB_ORDER.length];
+        switchTab(prevTab.id);
+        return { ok: true, msg: `Voltou para a aba ${prevTab.label}.` };
+      }
+
+      // ---------------------------------------------------------------------
+      // 2. SUB-ABAS DA OPERAÇÃO (ABA 8)
+      // ---------------------------------------------------------------------
+      if (/\b(?:expedicao|contador de expedicao|contador de pratos)\b/.test(norm) && /\b(?:abrir|ir|va|mostrar|mudar|entrar|tela)\b|^expedicao$|^contador$/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        return { ok: true, msg: 'Aberto: Contador de Expedição (Aba 8).' };
+      }
+      if (/\b(?:checklist|bpmn)\b/.test(norm) && /\b(?:abrir|ir|va|mostrar|mudar|entrar)\b|^checklist$|^bpmn$/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('bpmn');
+        return { ok: true, msg: 'Aberto: Checklist BPMN & Cronômetro (Aba 8).' };
+      }
+
+      // ---------------------------------------------------------------------
+      // 3. NAVEGAÇÃO POR NÚMERO DA ABA ("aba 4", "ir para segunda aba")
+      // ---------------------------------------------------------------------
+      const tabNumMatch = norm.match(/^(?:ir para a?|va para a?|abrir a?|mudar para a?|mostrar a?)?\s*(?:aba\s+([a-z0-9]+)|([a-z0-9]+)\s+aba)$/);
+      if (tabNumMatch) {
+        const n = parsePtNumber(tabNumMatch[1] || tabNumMatch[2]);
+        if (n !== null && n >= 1 && n <= VOICE_TAB_ORDER.length) {
+          const targetTab = VOICE_TAB_ORDER[Math.round(n) - 1];
+          switchTab(targetTab.id);
+          return { ok: true, msg: `Aba ${Math.round(n)}: ${targetTab.label}.` };
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 4. PREENCHER CAMPOS / ALTERAR NÚMEROS (ex.: "em cardápio escreva: arroz, feijão e linguiça")
+      // ---------------------------------------------------------------------
+      // 4A. Padrão principal: "em <campo> escreva/coloque/digite/insira/altere para <valor>"
+      const fieldActionRegex = /^(?:em|no|na|no campo|na caixa|alterar|altere|mudar|mude|definir|defina|ajustar|ajuste|atualizar|atualize|preencher|preencha|trocar|troque|colocar|coloque|inserir|insira)?\s*(.+?)\s*(?:escreva|escrever|digite|digitar|coloque|colocar|insira|inserir|preencha com|com o valor|para|como|igual a|:)\s*[:\-]?\s*(.+)$/i;
+      const mField = original.match(fieldActionRegex);
+      if (mField) {
+        const candidateField = mField[1];
+        const candidateVal = mField[2];
+        const spec = findVoiceFieldSpec(candidateField);
+        if (spec) {
+          return applyVoiceFieldSpec(spec, candidateVal);
+        }
+      }
+
+      // 4B. Padrão invertido: "escreva <valor> em <campo>" / "coloque <valor> em <campo>"
+      const revFieldRegex = /^(?:escreva|escrever|digite|digitar|coloque|colocar|insira|inserir|adicione)\s+(.+?)\s+(?:em|no campo|no|na)\s+(.+)$/i;
+      const mRev = original.match(revFieldRegex);
+      if (mRev) {
+        const spec = findVoiceFieldSpec(mRev[2]);
+        if (spec) {
+          return applyVoiceFieldSpec(spec, mRev[1]);
+        }
+      }
+
+      // 4C. Padrão direto curto: "equipe 8", "externos 35", "custo total 245,50", "demanda alvo 45", "inflação 4%"
+      const shortNumField = original.match(/^([a-zA-ZÀ-ÿ\s]+?)\s+((?:menos\s+)?(?:\d+(?:[.,]\d+)?|zero|um|uma|dois|duas|tres|três|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|hoje|ontem|amanha|amanhã).*)$/i);
+      if (shortNumField) {
+        const spec = findVoiceFieldSpec(shortNumField[1]);
+        if (spec && spec.type !== 'text') {
+          return applyVoiceFieldSpec(spec, shortNumField[2]);
+        }
+      }
+
+      // 4D. Atalho de simulação rápida: "simular 50 pessoas"
+      const simScaleMatch = norm.match(/^simular\s+(.+?)(?:\s+pessoas|\s+pratos)?$/);
+      if (simScaleMatch) {
+        const q = parsePtNumber(simScaleMatch[1]);
+        if (q !== null) {
+          const spec = VOICE_FIELD_SPECS.find(s => s.key === 'simulador_escala');
+          return applyVoiceFieldSpec(spec, String(q));
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 5. OPERAÇÃO AO VIVO: CRONÔMETRO & CONTADOR DE EXPEDIÇÃO (ABA 8)
+      // ---------------------------------------------------------------------
+      if (/\b(?:iniciar|comecar|dar play|ligar|retomar)\b/.test(norm) && /\bcronometro\b|\btempo\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('bpmn');
+        if (!opSession.timerRunning) toggleTimer();
+        return { ok: true, msg: 'Cronômetro iniciado (meta 180 min).' };
+      }
+      if (/\b(?:pausar|parar)\b/.test(norm) && /\bcronometro\b|\btempo\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('bpmn');
+        if (opSession.timerRunning) toggleTimer();
+        return { ok: true, msg: 'Cronômetro pausado.' };
+      }
+      if (/\b(?:zerar|reiniciar|resetar)\b/.test(norm) && /\bcronometro\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('bpmn');
+        resetTimer();
+        return { ok: true, msg: 'Cronômetro zerado.' };
+      }
+      const addMinMatch = norm.match(/(?:adicionar|somar|mais)\s+(.+?)\s+minutos?/);
+      if (addMinMatch) {
+        const mins = parsePtNumber(addMinMatch[1]);
+        if (mins && mins > 0) {
+          switchTab('operacao');
+          switchOpSubTab('bpmn');
+          addTimerMinutes(Math.round(mins));
+          return { ok: true, msg: `Adicionados +${Math.round(mins)} minutos ao cronômetro.` };
+        }
+      }
+
+      // Contador de Expedição (+1 Prato / +1 Veg)
+      const vegMatch = norm.match(/(?:mais|adicionar|servir|registrar)\s+(.+?)\s+(?:pratos?\s+)?(?:vegetarianos?|vegetariana|veg|pts)\b/);
+      if (vegMatch || /^(?:um|mais um)\s+(?:vegetariano|veg)$/.test(norm)) {
+        const qty = vegMatch ? Math.min(20, Math.max(1, Math.round(parsePtNumber(vegMatch[1]) || 1))) : 1;
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        for (let i = 0; i < qty; i++) addPlateServe('veg');
+        return { ok: true, msg: `Registrado +${qty} prato(s) vegetariano(s).` };
+      }
+      const pratoMatch = norm.match(/(?:mais|adicionar|servir|registrar)\s+(.+?)\s+pratos?(?:\s+padrao)?\b/);
+      if (pratoMatch || /^(?:mais um prato|servir prato|um prato)$/.test(norm)) {
+        const qty = pratoMatch ? Math.min(20, Math.max(1, Math.round(parsePtNumber(pratoMatch[1]) || 1))) : 1;
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        for (let i = 0; i < qty; i++) addPlateServe('padrao');
+        return { ok: true, msg: `Registrado +${qty} prato(s) padrão.` };
+      }
+      if (/\bdesfazer\b/.test(norm) && /\b(?:ultimo|prato|expedicao)\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        undoLastPlate();
+        return { ok: true, msg: 'Último prato da expedição desfeito.' };
+      }
+      if (/\bmarcar divulgacao\b|\bdivulgacao feita\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        markAnnouncementNow();
+        return { ok: true, msg: 'Horário da divulgação registrado.' };
+      }
+      if (/\b(?:sair|fechar)\b.*\btela cheia\b/.test(norm)) {
+        closeExpeditionFullscreen();
+        return { ok: true, msg: 'Modo tela cheia encerrado.' };
+      }
+      if (/\btela cheia\b/.test(norm)) {
+        switchTab('operacao');
+        switchOpSubTab('expedicao');
+        openExpeditionFullscreen();
+        return { ok: true, msg: 'Contador de Expedição em tela cheia.' };
+      }
+
+      // ---------------------------------------------------------------------
+      // 6. ESTOQUE (+/- UNIDADES) & CAPEX (+1 GARGALO) — COM TRAVA RBAC
+      // ---------------------------------------------------------------------
+      const capexBumpMatch = norm.match(/(?:mais\s+(?:um|1)\s+gargalo|registrar gargalo|adicionar gargalo|gargalo)\s+(?:no|na|em|para)?\s*(.+)$/);
+      if (capexBumpMatch) {
+        if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para registrar gargalos.' };
+        const found = voiceFuzzyFind(state.capex, capexBumpMatch[1], c => c.item, 0.45);
+        if (found) {
+          switchTab('capex');
+          bumpCapexFreq(found.id, 1);
+          return { ok: true, msg: `+1 Gargalo registrado em "${found.item}".` };
+        }
+        return { ok: false, msg: `Equipamento "${capexBumpMatch[1]}" não encontrado na Matriz CAPEX.` };
+      }
+
+      const stockDeltaMatch = norm.match(/^(tirar|retirar|remover|baixar|dar baixa em|diminuir|somar|adicionar|colocar|aumentar)\s+(.+?)\s+(?:unidades?\s+de\s+|pacotes?\s+de\s+)?(.+?)(?:\s+(?:do|da|no|na)\s+(?:estoque|dispensa|despensa|geladeira))?$/);
+      if (stockDeltaMatch) {
+        const verb = stockDeltaMatch[1];
+        const qty = parsePtNumber(stockDeltaMatch[2]);
+        const itemQuery = stockDeltaMatch[3];
+        if (qty !== null && qty > 0 && itemQuery) {
+          const found = voiceFuzzyFind(state.inventory, itemQuery, it => it.item, 0.48);
+          if (found) {
+            if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para movimentar o estoque.' };
+            const isSub = /^(tirar|retirar|remover|baixar|dar baixa|diminuir)/.test(verb);
+            const delta = isSub ? -Math.round(qty) : Math.round(qty);
+            switchTab('estoque');
+            stepStockUnits(found.id, delta);
+            return { ok: true, msg: `${delta > 0 ? '+' : ''}${delta} unidade(s) em "${found.item}" (${found.local}).` };
+          }
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 7. MODELOS PREDITIVOS (ABA 3), RECEITAS (ABA 7) & VARIAÇÕES (ABA 9)
+      // ---------------------------------------------------------------------
+      if (/\b(?:modelo\s+)?(mqo|regressao)\b/.test(norm) && /\b(?:selecionar|escolher|mudar|usar|modelo)\b/.test(norm)) {
+        switchTab('preditivo');
+        selectModel('mqo');
+        return { ok: true, msg: 'Modelo preditivo alterado para MQO.' };
+      }
+      if (/\b(?:modelo\s+)?(ses|suavizacao simples)\b/.test(norm) && /\b(?:selecionar|escolher|mudar|usar|modelo)\b/.test(norm)) {
+        switchTab('preditivo');
+        selectModel('ses');
+        return { ok: true, msg: 'Modelo preditivo alterado para SES.' };
+      }
+      if (/\b(?:modelo\s+)?holt\b/.test(norm) && /\b(?:selecionar|escolher|mudar|usar|modelo)\b/.test(norm)) {
+        switchTab('preditivo');
+        selectModel('holt');
+        return { ok: true, msg: 'Modelo preditivo alterado para Holt.' };
+      }
+      if (/\bdiagnosticos?\b/.test(norm)) {
+        switchTab('preditivo');
+        toggleEconDiagnostics();
+        return { ok: true, msg: 'Painel de Diagnósticos Econométricos alternado.' };
+      }
+
+      const recipeMatch = norm.match(/(?:selecionar|escolher|abrir|usar)\s+receita\s+(?:de\s+)?(.+)$/);
+      if (recipeMatch) {
+        const rec = voiceFuzzyFind(state.recipes, recipeMatch[1], r => r.nome, 0.40);
+        if (rec) {
+          switchTab('receitas');
+          selectRecipe(rec.id);
+          return { ok: true, msg: `Receita selecionada: ${rec.nome}.` };
+        }
+      }
+      if (/\bcopiar lista\b|\bcopiar whatsapp\b/.test(norm)) {
+        switchTab('receitas');
+        copyShoppingListWhatsApp();
+        return { ok: true, msg: 'Lista de compras copiada para o WhatsApp!' };
+      }
+
+      if (/\b(?:regime de )?competencia\b|\bcmv\b/.test(norm) && /\b(?:mudar|alterar|usar|ativar|regime)\b/.test(norm)) {
+        switchTab('variacoes');
+        state.varParams.regime_contabil = 'competencia';
+        renderVariacoesTab();
+        return { ok: true, msg: 'Aba 9 alterada para Regime de Competência (CMV Ajustado).' };
+      }
+      if (/\bregime de caixa\b|\bmodo caixa\b/.test(norm)) {
+        switchTab('variacoes');
+        state.varParams.regime_contabil = 'caixa';
+        renderVariacoesTab();
+        return { ok: true, msg: 'Aba 9 alterada para Regime de Caixa (Cupons Pagos).' };
+      }
+      if (/\bcusteio variavel\b|\bmodo misto\b|\bcvp\b/.test(norm)) {
+        switchTab('variacoes');
+        state.varParams.budget_mode = 'mixed';
+        renderVariacoesTab();
+        return { ok: true, msg: 'Aba 9 alterada para Custeio Variável / Misto (CVP).' };
+      }
+      if (/\bcusteio por absorcao\b|\bmodo unitario\b|\babsorcao\b/.test(norm)) {
+        switchTab('variacoes');
+        state.varParams.budget_mode = 'unit';
+        renderVariacoesTab();
+        return { ok: true, msg: 'Aba 9 alterada para Custeio por Absorção / Unitário.' };
+      }
+
+      // ---------------------------------------------------------------------
+      // 8. BUSCA RÁPIDA & SUBMISSÃO DE FORMULÁRIOS
+      // ---------------------------------------------------------------------
+      const searchMatch = original.match(/^(?:buscar|pesquisar|procurar|filtrar)\s+(?:no estoque|na dispensa|na geladeira|edicao|edição|equipamento|em\s+\w+)?\s*(.+)$/i);
+      if (searchMatch) {
+        const q = searchMatch[1].trim();
+        let targetId = 'global-search';
+        if (/estoque|dispensa|geladeira/i.test(original) || state.activeTab === 'estoque') { switchTab('estoque'); targetId = 'stk-search'; }
+        else if (/equipamento|capex/i.test(original) || state.activeTab === 'capex') { switchTab('capex'); targetId = 'capex-search'; }
+        else if (/variac/i.test(original) || state.activeTab === 'variacoes') { switchTab('variacoes'); targetId = 'var-search'; }
+        else if (/auditor/i.test(original) || state.activeTab === 'auditoria') { switchTab('auditoria'); targetId = 'audit-search'; }
+        else { switchTab('global'); targetId = 'global-search'; }
+        const sEl = document.getElementById(targetId);
+        if (sEl) {
+          sEl.value = q;
+          sEl.dispatchEvent(new Event('input', { bubbles: true }));
+          highlightVoiceField(sEl);
+          return { ok: true, msg: `Filtro aplicado: "${q}".` };
+        }
+      }
+
+      if (/^salvar edicao$|^registrar edicao$/.test(norm)) {
+        if (!isGestao()) return { ok: false, rbac: true, msg: 'Modo Transparência Pública: faça login na Área da Gestão para salvar edições.' };
+        switchTab('global');
+        const form = document.getElementById('edition-form');
+        if (form) {
+          if (form.requestSubmit) form.requestSubmit();
+          else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          return { ok: true, msg: 'Enviando ficha da edição...' };
+        }
+      }
+
+      // ---------------------------------------------------------------------
+      // 9. TEMA, PDF, BACKUP, DICIONÁRIO, MODAIS & SCROLL
+      // ---------------------------------------------------------------------
+      if (/\b(?:modo noite|tema escuro|escuro|noite)\b/.test(norm)) {
+        applyTheme('dark', false);
+        return { ok: true, msg: 'Modo Noite ativado.' };
+      }
+      if (/\b(?:modo dia|tema claro|claro|dia)\b/.test(norm) && !/\bdata\b/.test(norm)) {
+        applyTheme('light', false);
+        return { ok: true, msg: 'Modo Dia ativado.' };
+      }
+      if (/\b(?:alternar tema|mudar tema|trocar tema)\b/.test(norm)) {
+        toggleTheme();
+        return { ok: true, msg: 'Tema alternado.' };
+      }
+      if (/\b(?:gerar pdf|relatorio pdf|abrir relatorio|abrir pdf)\b/.test(norm)) {
+        openReportModal();
+        return { ok: true, msg: 'Modal do Relatório Executivo PDF aberto.' };
+      }
+      if (/\b(?:abrir backup|fazer backup|backup)\b/.test(norm)) {
+        openBackupModal();
+        return { ok: true, msg: 'Modal de Backup aberto.' };
+      }
+      if (/\b(?:abrir dicionario|dicionario|glossario)\b/.test(norm)) {
+        openGlossaryIndex();
+        return { ok: true, msg: 'Dicionário Interativo aberto.' };
+      }
+      const explainMatch = norm.match(/^(?:explicar|explique|o que e|significado de|definir)\s+(.+)$/);
+      if (explainMatch) {
+        const entries = Object.entries(GLOSSARY_TERMS);
+        const found = voiceFuzzyFind(entries, explainMatch[1], ([k, v]) => `${v.term} ${v.full} ${k}`, 0.42);
+        if (found) {
+          openGlossaryTerm(found[0]);
+          return { ok: true, msg: `Abrindo verbete "${found[1].term}" no Dicionário.` };
+        }
+      }
+      if (/^(?:fechar modal|fechar janela|fechar dicionario|fechar pdf)$/.test(norm)) {
+        closeModal();
+        closeGlossary();
+        closePdfPreview();
+        return { ok: true, msg: 'Janelas fechadas.' };
+      }
+      if (/^(?:subir|topo|topo da pagina|ir para o topo)$/.test(norm)) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return { ok: true, msg: 'Rolando para o topo da página.' };
+      }
+      if (/^(?:descer|fim da pagina|ir para baixo)$/.test(norm)) {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        return { ok: true, msg: 'Rolando para o final da página.' };
+      }
+
+      // ---------------------------------------------------------------------
+      // 10. NAVEGAÇÃO POR NOME DE ABA ("abrir estoque", "ir para custos", "variações")
+      // ---------------------------------------------------------------------
+      const navTarget = norm
+        .replace(/^(?:ir para a?|va para a?|abrir a?|mostrar a?|mudar para a?|entrar em|entrar na|aba de|aba)\s+/g, '')
+        .trim();
+
+      let matchedTab = null;
+      let bestTabScore = 0;
+      for (const tab of VOICE_TAB_ORDER) {
+        for (const al of tab.aliases) {
+          const sc = voiceSimilarity(navTarget, al);
+          if (sc > bestTabScore) {
+            bestTabScore = sc;
+            matchedTab = tab;
+          }
+        }
+      }
+      if (matchedTab && bestTabScore >= 0.72) {
+        switchTab(matchedTab.id);
+        return { ok: true, msg: `Aba aberta: ${matchedTab.label}.` };
+      }
+
+      // ---------------------------------------------------------------------
+      // 11. FALLBACK INTELIGENTE: ESCREVER NO CAMPO ATUALMENTE FOCADO
+      // ---------------------------------------------------------------------
+      const writeFocusedMatch = original.match(/^(?:escreva|escrever|digite|digitar|coloque|inserir)\s*[:\-]?\s*(.+)$/i);
+      if (writeFocusedMatch && voiceState.lastFocusedEl) {
+        const el = voiceState.lastFocusedEl;
+        if (document.body.contains(el) && !el.disabled && !el.readOnly && el.id !== 'voice-manual-input') {
+          let valToSet = writeFocusedMatch[1].trim();
+          if (el.type === 'number' || el.type === 'range') {
+            const n = parsePtNumber(valToSet);
+            if (n !== null) valToSet = String(n);
+          } else if (el.type === 'date') {
+            const d = parsePtDate(valToSet);
+            if (d) valToSet = d;
+          } else {
+            valToSet = capitalizeFirst(valToSet);
+          }
+          el.value = valToSet;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          highlightVoiceField(el);
+          return { ok: true, msg: `Campo selecionado preenchido com "${valToSet}".` };
+        }
+      }
+
+      return {
+        ok: false,
+        msg: `Não entendi "${original}". Diga "Próxima aba", "Aba anterior" ou "Em cardápio escreva: ...".`
+      };
+    }
+
+    function updateVoiceUI() {
+      const fabBtn = document.getElementById('voice-fab-btn');
+      const fabRow = document.getElementById('voice-fab-row');
+      const fabIcon = document.getElementById('voice-fab-icon');
+      const hoverText = document.getElementById('voice-hover-text');
+      const hoverDot = document.getElementById('voice-hover-dot');
+      const statusDot = document.getElementById('voice-status-dot');
+      const statusText = document.getElementById('voice-status-text');
+      const hfBtn = document.getElementById('voice-handsfree-btn');
+      const ttsBtn = document.getElementById('voice-tts-btn');
+      const apiBadge = document.getElementById('voice-api-badge');
+
+      if (!fabBtn) return;
+
+      fabBtn.classList.toggle('is-listening', voiceState.listening);
+      fabBtn.classList.toggle('is-handsfree', voiceState.handsFree);
+      fabRow.classList.toggle('is-listening', voiceState.listening);
+
+      if (fabIcon) {
+        fabIcon.setAttribute('data-lucide', voiceState.listening ? 'mic-off' : 'mic');
+      }
+
+      if (voiceState.listening) {
+        if (hoverText) hoverText.textContent = voiceState.handsFree ? 'Mãos Livres ativo · Diga "Cozinha, ..."' : 'Ouvindo... Clique para parar';
+        if (hoverDot) hoverDot.className = 'w-2 h-2 rounded-full bg-red-400 animate-ping';
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0';
+        if (statusText) statusText.textContent = voiceState.handsFree ? 'Escuta contínua ("Cozinha, ..." ou "Boi, ...")' : 'Ouvindo agora em português (pt-BR)...';
+      } else {
+        if (hoverText) hoverText.textContent = voiceState.supported ? 'Comando de Voz · Clique e fale' : 'Comando de Voz · Modo Texto (navegador sem mic)';
+        if (hoverDot) hoverDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+        if (statusText) statusText.textContent = voiceState.supported ? 'Pronto · Clique no microfone ou Alt+V' : 'Web Speech indisponível neste navegador (use o campo abaixo)';
+      }
+
+      if (apiBadge) {
+        apiBadge.textContent = voiceState.supported ? 'pt-BR · Grátis' : 'Fallback Texto';
+      }
+
+      if (hfBtn) {
+        hfBtn.className = voiceState.handsFree
+          ? 'px-2 py-1 rounded-lg text-[10px] font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors'
+          : 'px-2 py-1 rounded-lg text-[10px] font-bold border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors';
+        hfBtn.textContent = voiceState.handsFree ? 'Mãos Livres ON' : 'Mãos Livres';
+      }
+
+      if (ttsBtn) {
+        ttsBtn.innerHTML = voiceState.ttsEnabled
+          ? '<i data-lucide="volume-2" class="w-3.5 h-3.5 text-[#2F6F4E]"></i>'
+          : '<i data-lucide="volume-x" class="w-3.5 h-3.5"></i>';
+        ttsBtn.title = voiceState.ttsEnabled ? 'Retorno falado ATIVADO (clique para silenciar)' : 'Ativar retorno falado (TTS)';
+      }
+
+      lucide.createIcons();
+    }
+
+    function openVoicePanel() {
+      const panel = document.getElementById('voice-panel');
+      if (!panel) return;
+      panel.classList.remove('hidden');
+      voiceState.panelOpen = true;
+      updateVoiceUI();
+    }
+
+    function closeVoicePanel() {
+      const panel = document.getElementById('voice-panel');
+      if (panel) panel.classList.add('hidden');
+      voiceState.panelOpen = false;
+      if (voiceState.listening) stopVoiceListening();
+    }
+
+    function toggleVoicePanelOnly(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (voiceState.panelOpen) closeVoicePanel();
+      else openVoicePanel();
+    }
+
+    function toggleVoiceCheatsheet() {
+      const el = document.getElementById('voice-cheatsheet');
+      const btn = document.getElementById('voice-cheat-toggle');
+      if (!el) return;
+      const hidden = el.classList.toggle('hidden');
+      if (btn) btn.textContent = hidden ? 'Ver todos' : 'Ocultar guia';
+    }
+
+    function toggleVoiceTts() {
+      voiceState.ttsEnabled = !voiceState.ttsEnabled;
+      updateVoiceUI();
+      showToast(voiceState.ttsEnabled ? 'Retorno falado por voz ativado.' : 'Retorno falado silenciado.', 'info');
+    }
+
+    function toggleVoiceHandsFree() {
+      voiceState.handsFree = !voiceState.handsFree;
+      updateVoiceUI();
+      if (voiceState.listening) {
+        stopVoiceListening();
+        setTimeout(() => startVoiceListening(), 220);
+      }
+      showToast(
+        voiceState.handsFree
+          ? 'Modo Mãos Livres ativado! Comece comandos com "Cozinha, ..." ou "Boi, ...".'
+          : 'Modo Clique-e-Fale restaurado.',
+        'info'
+      );
+    }
+
+    function renderVoiceResult(transcript, result) {
+      const tBox = document.getElementById('voice-transcript-box');
+      const fBox = document.getElementById('voice-feedback-box');
+      if (tBox) tBox.textContent = `“${transcript}”`;
+      if (fBox) {
+        fBox.classList.remove('hidden');
+        fBox.className = result.ok
+          ? 'text-[11px] font-bold pt-1 border-t border-stone-200/60 text-[#2F6F4E]'
+          : 'text-[11px] font-bold pt-1 border-t border-stone-200/60 text-amber-700';
+        fBox.textContent = (result.ok ? '✓ ' : '⚠ ') + result.msg;
+      }
+      playVoiceTone(result.ok ? 'ok' : 'err');
+      showToast(result.msg, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
+      if (result.ok) speakVoiceFeedback(result.msg);
+    }
+
+    function runVoiceCommandText(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      openVoicePanel();
+      const result = executeVoiceCommand(clean);
+      renderVoiceResult(clean, result);
+    }
+
+    function submitVoiceManualCommand(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('voice-manual-input');
+      if (!inp || !inp.value.trim()) return;
+      const cmd = inp.value.trim();
+      inp.value = '';
+      runVoiceCommandText(cmd);
+    }
+
+    function setupSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return null;
+      const rec = new SR();
+      rec.lang = 'pt-BR';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.continuous = voiceState.handsFree;
+
+      rec.onstart = () => {
+        voiceState.listening = true;
+        playVoiceTone('start');
+        updateVoiceUI();
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += piece;
+          else interim += piece;
+        }
+        const tBox = document.getElementById('voice-transcript-box');
+        if (tBox && (interim || finalText)) {
+          tBox.textContent = `“${(finalText || interim).trim()}”`;
+        }
+        if (finalText.trim()) {
+          let cmd = finalText.trim();
+          if (voiceState.handsFree) {
+            const wake = cmd.match(/^(?:ok\s+|ei\s+|oi\s+)?(?:cozinha|boi|sistema|painel)[,:\s]+(.+)$/i);
+            if (!wake) return; // Ignora conversas paralelas no modo Mãos Livres
+            cmd = wake[1].trim();
+          }
+          const result = executeVoiceCommand(cmd);
+          renderVoiceResult(cmd, result);
+        }
+      };
+
+      rec.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          voiceState.handsFree = false;
+          voiceState.listening = false;
+          updateVoiceUI();
+          showToast('Permissão do microfone negada. Libere o microfone no cadeado da barra de endereço.', 'error');
+        } else if (event.error === 'no-speech') {
+          if (!voiceState.handsFree) showToast('Nenhuma fala detectada. Clique novamente para falar.', 'info');
+        } else if (event.error !== 'aborted') {
+          showToast(`Reconhecimento de voz interrompido (${event.error}).`, 'warning');
+        }
+      };
+
+      rec.onend = () => {
+        voiceState.listening = false;
+        updateVoiceUI();
+        if (voiceState.handsFree && voiceState.panelOpen) {
+          clearTimeout(voiceState.restartTimer);
+          voiceState.restartTimer = setTimeout(() => {
+            if (voiceState.handsFree && !voiceState.listening) startVoiceListening();
+          }, 350);
+        }
+      };
+
+      return rec;
+    }
+
+    function startVoiceListening() {
+      openVoicePanel();
+      if (!voiceState.supported) {
+        showToast('Este navegador não suporta Web Speech API. Use Chrome, Edge ou Safari (ou o campo de teste).', 'warning');
+        return;
+      }
+      try {
+        voiceState.recognition = setupSpeechRecognition();
+        voiceState.recognition.start();
+      } catch (e) {
+        voiceState.listening = false;
+        updateVoiceUI();
+      }
+    }
+
+    function stopVoiceListening() {
+      clearTimeout(voiceState.restartTimer);
+      voiceState.listening = false;
+      if (voiceState.recognition) {
+        try { voiceState.recognition.stop(); } catch (e) {}
+      }
+      updateVoiceUI();
+    }
+
+    function toggleVoiceListening() {
+      if (voiceState.listening) {
+        voiceState.handsFree = false;
+        stopVoiceListening();
+      } else {
+        startVoiceListening();
+      }
+    }
+
+    function initVoiceAssistant() {
+      document.addEventListener('focusin', (e) => {
+        const tag = e.target && e.target.tagName;
+        if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.target.id !== 'voice-manual-input') {
+          voiceState.lastFocusedEl = e.target;
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+          e.preventDefault();
+          toggleVoiceListening();
+        }
+      });
+
+      updateVoiceUI();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initInteractivePolish();
       loadOpSession();
       initApp();
+      initVoiceAssistant();
     });
   </script>
 </body>
