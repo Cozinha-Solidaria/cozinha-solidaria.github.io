@@ -2073,17 +2073,17 @@
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-base font-extrabold text-stone-900">Simulador de Monte Carlo: Vai faltar comida?<button type="button" class="info-i-btn" onclick="openGlossaryTerm('monte_carlo', event)" title="Como funciona a Simulação de Monte Carlo (5.000 cenários)?">i</button></h3>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]">5.000 simulações ao vivo</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]">5.000 cenários · Integrado à Aba 7</span>
               </div>
-              <p class="text-xs text-stone-500 mt-0.5">Cruza a incerteza da demanda do modelo ativo, a oscilação de preço no mercado e o tempo de cocção para medir o risco prático antes de ir às compras.</p>
+              <p class="text-xs text-stone-500 mt-0.5">Cruza a previsão e o <strong>IC 95%</strong> do modelo ativo nesta aba com a <strong>receita, gramaturas e custos-padrão da Aba 7</strong> e o <strong>estoque da Aba 4</strong> — sem premissas ocultas.</p>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="resetMonteCarloToModel()" title="Recalibrar quantidade, caixa e premissas usando o modelo ativo e o histórico" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Calibração Automática
+            <button type="button" onclick="resetMonteCarloToModel()" title="Recalibrar quantidade e orçamento usando o modelo ativo e a receita escolhida" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Recalibrar
             </button>
-            <button type="button" onclick="rerollMonteCarlo()" title="Sortear novos 5.000 cenários aleatórios" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
+            <button type="button" onclick="rerollMonteCarlo()" title="Sortear novos 5.000 cenários" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
               <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Novos 5.000 cenários
             </button>
             <button type="button" onclick="toggleMonteCarloAdvanced()" id="mc-adv-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-stone-700 bg-stone-50 hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
@@ -2093,26 +2093,19 @@
           </div>
         </div>
 
-        <!-- Controles Principais (3 entradas simples + ações rápidas) -->
+        <!-- Controles Principais: Receita (Aba 7) + Planejamento (Q) + Orçamento (R$) + Ações -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div class="lg:col-span-3">
-            <label for="mc-inp-q" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Preparar para (pessoas)</label>
-            <input type="number" id="mc-inp-q" min="10" max="150" step="1" oninput="handleMonteCarloInput('mcPlanQ', this.value)" class="w-full px-3 py-2 text-sm font-extrabold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
-          </div>
-          <div class="lg:col-span-3">
-            <label for="mc-inp-budget" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Orçamento disponível (R$)</label>
-            <input type="number" id="mc-inp-budget" min="40" max="2000" step="5" oninput="handleMonteCarloInput('mcBudget', this.value)" class="w-full px-3 py-2 text-sm font-extrabold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label for="mc-inp-recipe" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Receita Base (Aba 7 · Ficha Técnica)</label>
+            <select id="mc-inp-recipe" onchange="handleMonteCarloRecipeChange(this.value)" class="w-full px-3 py-2 text-xs sm:text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30"></select>
           </div>
           <div class="lg:col-span-2">
-            <label for="mc-inp-start" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Início da cozinha</label>
-            <select id="mc-inp-start" onchange="handleMonteCarloInput('mcStartMin', this.value)" class="w-full px-2.5 py-2 text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl">
-              <option value="960">16h00</option>
-              <option value="990">16h30</option>
-              <option value="1020" selected>17h00</option>
-              <option value="1050">17h30</option>
-              <option value="1080">18h00</option>
-              <option value="1110">18h30</option>
-            </select>
+            <label for="mc-inp-q" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Preparar p/ (pessoas)</label>
+            <input type="number" id="mc-inp-q" min="5" max="200" step="1" oninput="handleMonteCarloInput('mcPlanQ', this.value)" class="w-full px-3 py-2 text-sm font-extrabold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+          </div>
+          <div class="lg:col-span-2">
+            <label for="mc-inp-budget" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Caixa p/ Compras (R$)</label>
+            <input type="number" id="mc-inp-budget" min="0" max="3000" step="5" oninput="handleMonteCarloInput('mcBudget', this.value)" class="w-full px-3 py-2 text-sm font-extrabold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
           </div>
           <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-2">
             <button type="button" onclick="applyMonteCarloSafePlan()" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-sm transition-colors whitespace-nowrap">
@@ -2120,41 +2113,52 @@
               <span id="mc-safe-btn-label">Plano Seguro (≤10%)</span>
             </button>
             <button type="button" onclick="sendMonteCarloToBom()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors whitespace-nowrap">
-              <i data-lucide="shopping-cart" class="w-3.5 h-3.5 shrink-0"></i>
-              <span>Levar p/ Compras</span>
+              <i data-lucide="chef-hat" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>Abrir na Aba 7</span>
             </button>
           </div>
         </div>
 
-        <!-- Gaveta Opcional: Ajuste Fino de Todas as Premissas -->
-        <div id="mc-advanced-panel" class="hidden p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
+        <!-- Quadro de Premissas Legíveis ao Público (Transparência Total) -->
+        <div id="mc-public-premises-box" class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 text-xs text-stone-700 space-y-2"></div>
+
+        <!-- Gaveta Opcional: Ajuste Fino das Premissas -->
+        <div id="mc-advanced-panel" class="hidden p-4 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="text-xs font-extrabold text-stone-800">Premissas da Simulação (editáveis ao vivo · vazio = automático do histórico)</div>
-            <button type="button" onclick="resetMonteCarloPremises()" class="text-[11px] font-bold text-[#C85A32] hover:underline self-start sm:self-auto">Restaurar padrões históricos</button>
+            <div class="text-xs font-extrabold text-stone-800">Ajustar Premissas da Simulação (editável ao vivo · vazio = automático do modelo/receita)</div>
+            <button type="button" onclick="resetMonteCarloPremises()" class="text-[11px] font-bold text-[#C85A32] hover:underline self-start sm:self-auto">Restaurar padrões</button>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <label for="mc-inp-pricevol" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Oscilação Preço (±%)</label>
-              <input type="number" id="mc-inp-pricevol" min="2" max="40" step="1" value="12" oninput="handleMonteCarloInput('mcPriceVolPct', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+              <label for="mc-inp-pricevol" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Oscilação Preço Mercado (±%)</label>
+              <input type="number" id="mc-inp-pricevol" min="0" max="40" step="1" value="12" oninput="handleMonteCarloInput('mcPriceVolPct', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
             </div>
             <div>
-              <label for="mc-inp-ricemargin" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Margem Arroz (%)</label>
-              <input type="number" id="mc-inp-ricemargin" min="0" max="40" step="1" oninput="handleMonteCarloInput('mcRiceMarginPct', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
-            </div>
-            <div>
-              <label for="mc-inp-unitcost" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Custo Base (R$/prato)</label>
-              <input type="number" id="mc-inp-unitcost" min="1" max="30" step="0.10" placeholder="Auto" oninput="handleMonteCarloInput('mcUnitCostOverride', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
-            </div>
-            <div>
-              <label for="mc-inp-demsd" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Desvio Demanda (±pess.)</label>
-              <input type="number" id="mc-inp-demsd" min="1" max="30" step="0.5" placeholder="Auto" oninput="handleMonteCarloInput('mcDemandSdOverride', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
+              <label for="mc-inp-demsd" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Erro-Padrão Demanda (±pess.)</label>
+              <input type="number" id="mc-inp-demsd" min="1" max="40" step="0.5" placeholder="Auto" oninput="handleMonteCarloInput('mcDemandSdOverride', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
             </div>
             <div>
               <label for="mc-inp-cookmean" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Cocção Média (min)</label>
               <input type="number" id="mc-inp-cookmean" min="60" max="260" step="5" placeholder="Auto" oninput="handleMonteCarloInput('mcCookMeanOverride', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg" />
             </div>
+            <div>
+              <label for="mc-inp-dist" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Distribuição da Demanda</label>
+              <select id="mc-inp-dist" onchange="handleMonteCarloInput('mcDistType', this.value)" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-lg">
+                <option value="student_t" selected>t-Student (igual ao IC 95%)</option>
+                <option value="normal">Normal (Gaussiana)</option>
+              </select>
+            </div>
           </div>
-          <div id="mc-premises-hint" class="text-[11px] text-stone-500"></div>
+          <div class="flex flex-wrap items-center gap-3 pt-1 text-xs">
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-stone-200 font-semibold text-stone-700 cursor-pointer select-none">
+              <input type="checkbox" id="mc-chk-stock" checked onchange="handleMonteCarloBool('mcUseInventory', this.checked)" class="rounded accent-[#2F6F4E]" />
+              <span>Descontar itens já disponíveis no Estoque (Aba 4)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-stone-200 font-semibold text-stone-700 cursor-pointer select-none">
+              <input type="checkbox" id="mc-chk-margin" checked onchange="handleMonteCarloBool('mcUseBomMargin', this.checked)" class="rounded accent-[#C85A32]" />
+              <span>Incluir Margem de Segurança da Proporção Áurea (Aba 7)</span>
+            </label>
+          </div>
         </div>
 
         <!-- Veredito em Linguagem Natural Direta -->
@@ -2167,8 +2171,8 @@
         <div class="p-4 rounded-2xl bg-stone-50/70 border border-stone-200/70 space-y-2">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
             <div>
-              <h4 class="text-sm font-bold text-stone-900">Distribuição dos 5.000 Cenários de Demanda vs. Capacidade Planejada</h4>
-              <p id="mc-chart-subtitle" class="text-[11px] text-stone-500">Barras verdes = cozinha atende sem falta · Barras vermelhas = cenários de ruptura de proteína.</p>
+              <h4 class="text-sm font-bold text-stone-900">Distribuição dos 5.000 Cenários de Demanda vs. Porções Preparadas</h4>
+              <p id="mc-chart-subtitle" class="text-[11px] text-stone-500">Barras verdes = receita atende a demanda · Barras vermelhas = cenários de falta de comida.</p>
             </div>
             <span id="mc-percentiles-badge" class="text-[11px] font-bold text-stone-600 bg-white px-2.5 py-1 rounded-lg border border-stone-200 shrink-0"></span>
           </div>
@@ -2176,6 +2180,35 @@
             <canvas id="chart-monte-carlo"></canvas>
           </div>
           <div id="mc-calibration-note" class="text-[11px] text-stone-500 pt-1"></div>
+        </div>
+
+        <!-- Raio-X por Ingrediente Real da Receita Selecionada -->
+        <div class="border border-stone-200/80 rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 bg-stone-50/80 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-stone-900">Simulação por Ingrediente da Receita (Aba 7 × Demanda Simulada)</h4>
+              <p class="text-[11px] text-stone-500">Mostra exclusivamente os itens cadastrados na receita selecionada, usando suas gramaturas e custos-padrão salvos.</p>
+            </div>
+            <button type="button" onclick="sendMonteCarloToBom()" class="text-xs font-bold text-[#C85A32] hover:underline shrink-0 self-start sm:self-auto">
+              Ajustar itens ou custos-padrão na Aba 7 →
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-stone-50 border-b border-stone-200 text-[10px] font-bold uppercase tracking-wider text-stone-600">
+                  <th class="py-2.5 px-3">Ingrediente (Aba 7)</th>
+                  <th class="py-2.5 px-2.5 text-center">Público</th>
+                  <th class="py-2.5 px-2.5 text-right">Preparo Total</th>
+                  <th class="py-2.5 px-2.5 text-right">Custo-Padrão</th>
+                  <th class="py-2.5 px-2.5 text-right">Chance de Faltar</th>
+                  <th class="py-2.5 px-2.5 text-right">Chance de Sobrar</th>
+                  <th class="py-2.5 px-3 text-right">Sobra Mediana (Qtd / R$)</th>
+                </tr>
+              </thead>
+              <tbody id="mc-ingredients-body" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -2621,6 +2654,10 @@
             <p class="text-xs text-stone-500">Cruza automaticamente os ingredientes da receita com a <strong>Ficha de Estoque</strong> (Dispensa e Geladeira).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <span id="bom-cost-persist-badge" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white border border-stone-200 text-stone-600"></span>
+            <button id="btn-save-recipe-costs" type="button" onclick="saveRecipeStandardCosts()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i> Salvar Custos-Padrão
+            </button>
             <button onclick="copyShoppingListWhatsApp()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-sm transition-colors">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Lista p/ WhatsApp
             </button>
@@ -2640,6 +2677,7 @@
                 <th class="py-3 px-3 text-right">Bruto (c/ margem)</th>
                 <th class="py-3 px-3 text-right">Em Estoque</th>
                 <th class="py-3 px-3 text-right">Comprar (Líquido)</th>
+                <th class="py-3 px-3 text-right">Custo-Padrão<button type="button" class="info-i-btn" onclick="openGlossaryTerm('custo_padrao_receita', event)" title="O que é o Custo-Padrão por Insumo?">i</button></th>
                 <th class="py-3 px-4 text-right">Custo Est.</th>
               </tr>
             </thead>
@@ -3559,13 +3597,17 @@
       varExcludeLowScale: false,
       varFilterStatus: 'Todas',
       varSelectedEditionId: null,
-      // Aba 3: Simulador de Monte Carlo (Risco de Ruptura · 5.000 cenários)
+      // Aba 7: Catálogo Persistente de Custos-Padrão por Insumo (Supabase + localStorage)
+      recipeCostCatalog: {},
+      recipeCostsDirty: false,
+      // Aba 3: Simulador de Monte Carlo (5.000 cenários integrados à Receita da Aba 7 + IC 95%)
+      mcRecipeId: null,
       mcPlanQ: null,
       mcBudget: null,
-      mcStartMin: 17 * 60,
       mcPriceVolPct: 12,
-      mcRiceMarginPct: null,
-      mcUnitCostOverride: null,
+      mcUseInventory: true,
+      mcUseBomMargin: true,
+      mcDistType: 'student_t',
       mcDemandSdOverride: null,
       mcCookMeanOverride: null,
       mcShowAdvanced: false,
@@ -3704,6 +3746,13 @@
         state.varParams = { ...state.varParams, ...varCfg.valor };
       }
 
+      const recCostCfg = (cfgs || []).find(c => c.chave === 'receitas_custos_padrao');
+      if (recCostCfg && recCostCfg.valor && typeof recCostCfg.valor === 'object') {
+        state.recipeCostCatalog = { ...recCostCfg.valor };
+      } else {
+        state.recipeCostCatalog = loadRecipeCostCatalogLocal();
+      }
+
       // Tabela Fase 3: receitas_padrao (tolerante antes da migração SQL)
       try {
         const { data: recs, error: eRec } = await sb.from('receitas_padrao').select('*').order('id', { ascending: true });
@@ -3717,8 +3766,11 @@
         console.warn('Tabela receitas_padrao ainda não criada no Supabase:', errRec?.message || errRec);
         dbFlags.hasRecipesTable = false;
         state.recipes = structuredClone(INITIAL_RECIPES);
+        applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
       }
+      syncRecipeCostsToCatalog(state.recipes);
       if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
+      if (!state.mcRecipeId && state.recipes.length) state.mcRecipeId = state.selectedRecipeId || state.recipes[0].id;
 
       await refreshAuditLogs(true);
     }
@@ -3781,8 +3833,15 @@
           if (saved.sroiParams) state.sroiParams = saved.sroiParams;
           if (saved.goldenRatio) state.goldenRatio = { ...DEFAULT_GOLDEN_RATIO, ...saved.goldenRatio };
           if (saved.varParams) state.varParams = { ...state.varParams, ...saved.varParams };
+          if (saved.recipeCostCatalog && typeof saved.recipeCostCatalog === 'object') {
+            state.recipeCostCatalog = { ...saved.recipeCostCatalog };
+          } else {
+            state.recipeCostCatalog = loadRecipeCostCatalogLocal();
+          }
           if (typeof saved.custoPadraoDefault === 'number') state.custoPadraoDefault = saved.custoPadraoDefault;
+          syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
+          if (!state.mcRecipeId && state.recipes.length) state.mcRecipeId = state.selectedRecipeId || state.recipes[0].id;
           return;
         }
       } catch (e) {}
@@ -3798,7 +3857,11 @@
       state.inventory = structuredClone(INITIAL_STOCK);
       state.capex = structuredClone(INITIAL_CAPEX);
       state.recipes = structuredClone(INITIAL_RECIPES);
+      state.recipeCostCatalog = loadRecipeCostCatalogLocal();
+      applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
+      syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
+      state.mcRecipeId = state.selectedRecipeId;
       state.auditLogs = [];
       saveLocalData();
     }
@@ -3816,8 +3879,10 @@
           sroiParams: state.sroiParams,
           goldenRatio: state.goldenRatio,
           varParams: state.varParams,
+          recipeCostCatalog: state.recipeCostCatalog,
           custoPadraoDefault: state.custoPadraoDefault
         }));
+        saveRecipeCostCatalogLocal();
       } catch (e) {}
     }
 
@@ -4034,7 +4099,8 @@
           custo_padrao_default: state.custoPadraoDefault,
           sroi_params: state.sroiParams,
           proporcao_aurea: state.goldenRatio,
-          variacoes_params: state.varParams
+          variacoes_params: state.varParams,
+          receitas_custos_padrao: state.recipeCostCatalog
         }
       };
       triggerDownload(JSON.stringify(payload, null, 2), `cozinha-solidaria-backup-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
@@ -4751,15 +4817,25 @@
         example: 'Se a calabresa padrão era 3,0 kg a R$ 28/kg e compramos 3,2 kg a R$ 31/kg: VP (Fornecedores) = +R$ 9,60 (D) e VQ (Eficiência/Cozinha) = +R$ 5,60 (D), fechando exatamente em +R$ 15,20 (D).',
         related: ['variacao_flexivel', 'variacao_fornecedores', 'variacao_gestao']
       },
+      custo_padrao_receita: {
+        term: 'Custo-Padrão do Insumo (Aba 7)',
+        full: 'Preço de Referência por kg, Litro ou Unidade na Ficha Técnica (BOM)',
+        category: 'custos',
+        summary: 'É o preço-referência de cada ingrediente cadastrado na Aba 7 (ex.: R$ 6,00/kg para arroz ou R$ 28,00/kg para calabresa). Serve para estimar o orçamento líquido da lista de compras (descontando o estoque da Aba 4) e alimentar o Simulador de Monte Carlo da Aba 3 sem números inventados.',
+        formula: 'Custo Estimado do Item = Quantidade a Comprar × (Custo-Padrão ÷ 1.000 se g/ml, ou direto se un)',
+        example: 'Se você atualizar a calabresa para R$ 32,00/kg e salvar na Aba 7, tanto o orçamento da lista de compras quanto os 5.000 cenários de caixa do Monte Carlo passam a usar R$ 32,00/kg automaticamente.',
+        note: 'Os custos-padrão são salvos diretamente no Supabase (na ficha da receita em receitas_padrao e no catálogo receitas_custos_padrao em configuracoes) e também preservados em localStorage no modo Demo Local.',
+        related: ['bom', 'proporcao_aurea', 'monte_carlo', 'variacao_nivel3']
+      },
       monte_carlo: {
         term: 'Simulação de Monte Carlo',
-        full: 'Análise Probabilística de Risco de Ruptura (5.000 Cenários)',
+        full: 'Análise Probabilística Integrada à Receita (Aba 7), Estoque (Aba 4) e IC 95% (Aba 3)',
         category: 'estatistica',
-        summary: 'Roda 5.000 cenários virtuais da próxima cozinha combinando a variação histórica da demanda, a oscilação dos preços no mercado e o tempo real de preparo. Em vez de olhar apenas um número médio, responde em porcentagem qual a chance de faltar proteína, sobrar arroz, estourar o orçamento ou atrasar a abertura.',
-        formula: '5.000 sorteios de (Demanda Q̃, Preço C̃, Cocção T̃) → % de cenários em ruptura, sobra ou atraso',
-        example: 'Comprando para 40 pessoas com R$ 260, a simulação cruza os riscos e avisa a chance exata de faltar proteína no fim da noite, o horário provável da falta e o plano seguro para reduzir o risco a menos de 10%.',
-        note: 'Em amostras pequenas (menos de 15 edições), o resultado deve ser lido como bússola prática de margem de segurança, não como precisão matemática absoluta. Todas as premissas podem ser ajustadas livremente na gaveta do simulador.',
-        related: ['ic95', 'rmse', 'proporcao_aurea', 'bom']
+        summary: 'Roda 5.000 cenários virtuais da próxima edição usando exatamente a previsão e o Intervalo de Confiança 95% (distribuição t-Student) do modelo ativo na Aba 3, cruzados com os ingredientes, gramaturas e custos-padrão salvos na receita da Aba 7 e com o estoque atual da Aba 4.',
+        formula: 'Demanda Q̃ ~ t(df, μ, SE) truncada > 0 · Consumo por item = Q̃_dieta × gramatura · Caixa = ∑(Compra Líquida × Preço_Padrão × (1 + ε))',
+        example: 'Escolhendo Macarrão à Bolonhesa para 35 pessoas, o simulador calcula a chance de faltar porção, a sobra mediana de macarrão/molho em g e R$, e a chance de o mercado passar do caixa — usando somente os itens reais dessa receita.',
+        note: 'Todas as premissas usadas na conta ficam legíveis ao público no topo do card. Em amostras pequenas (n < 15 edições), leia os percentuais como bússola prática de planejamento e margem de segurança.',
+        related: ['ic95', 'custo_padrao_receita', 'bom', 'proporcao_aurea']
       },
       web_speech_api: {
         term: 'Mumu · Comando de Voz (Web Speech API)',
@@ -6501,7 +6577,8 @@
       lucide.createIcons();
     }
     // =========================================================================
-    // 8B. SIMULADOR DE MONTE CARLO: RISCO DE RUPTURA ("VAI FALTAR COMIDA?")
+    // =========================================================================
+    // 8B. SIMULADOR DE MONTE CARLO INTEGRADO À RECEITA (ABA 7), ESTOQUE (ABA 4) E IC 95% (ABA 3)
     // =========================================================================
     function mulberry32(seed) {
       let a = seed >>> 0;
@@ -6513,153 +6590,314 @@
       };
     }
 
-    function fmtClockHM(totalMinutes) {
-      const m = ((Math.round(totalMinutes) % (24 * 60)) + (24 * 60)) % (24 * 60);
-      const hh = String(Math.floor(m / 60)).padStart(2, '0');
-      const mm = String(m % 60).padStart(2, '0');
-      return `${hh}h${mm}`;
+    function createNormalRng(rnd) {
+      let spare = null;
+      return function() {
+        if (spare !== null) { const v = spare; spare = null; return v; }
+        const u1 = Math.max(1e-7, rnd());
+        const u2 = rnd();
+        const mag = Math.sqrt(-2.0 * Math.log(u1));
+        spare = mag * Math.sin(2.0 * Math.PI * u2);
+        return mag * Math.cos(2.0 * Math.PI * u2);
+      };
     }
 
-    function getMonteCarloHistoricalDefaults(activeRes, champ) {
-      const meanQ = Math.max(8, (!activeRes.error && isFinite(activeRes.nextPred)) ? activeRes.nextPred : (champ.point || 35));
-      const autoSdQ = Math.max(2.5, (!activeRes.error && isFinite(activeRes.sePred || activeRes.rmseEval))
-        ? (activeRes.sePred || activeRes.rmseEval)
-        : (champ.rmse || 6.0));
+    // Amostragem exata da distribuição t de Student com df graus de liberdade (para espelhar o IC 95% da Aba 3)
+    function sampleStudentT(df, randn) {
+      const k = Math.max(2, Math.min(60, Math.round(df || 8)));
+      let chi2 = 0;
+      for (let i = 0; i < k; i++) {
+        const z = randn();
+        chi2 += z * z;
+      }
+      const denom = Math.sqrt(Math.max(1e-6, chi2 / k));
+      return randn() / denom;
+    }
 
-      const closedAll = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
-      const closedNormal = closedAll.filter(e => getDemanda(e) >= 20);
-      const costPool = closedNormal.length >= 3 ? closedNormal : closedAll;
-      const totCost = costPool.reduce((s, e) => s + Number(e.custo_total), 0);
-      const totQ = costPool.reduce((s, e) => s + getDemanda(e), 0);
-      const autoUnitCost = totQ > 0 ? (totCost / totQ) : (state.custoPadraoDefault || 7.50);
-      const regCost = computeCostRegression(costPool);
+    // Amostragem binomial exata para dividir demanda sorteada entre Padrão e Vegetariano
+    function sampleBinomial(n, p, rnd) {
+      const prob = Math.max(0, Math.min(1, p));
+      let count = 0;
+      for (let i = 0; i < n; i++) {
+        if (rnd() < prob) count++;
+      }
+      return count;
+    }
 
-      const tempos = state.editions.map(e => Number(e.tempo_operacao_min)).filter(t => isFinite(t) && t >= 60);
-      const autoCookMean = tempos.length ? tempos.reduce((s, t) => s + t, 0) / tempos.length : 170;
-      const autoCookSd = tempos.length >= 3
-        ? Math.max(10, Math.min(35, Math.sqrt(tempos.reduce((s, t) => s + (t - autoCookMean) ** 2, 0) / (tempos.length - 1))))
-        : 20;
+    function getSelectedMcRecipe() {
+      if (!state.recipes || !state.recipes.length) return null;
+      const found = state.recipes.find(r => r.id === state.mcRecipeId)
+        || state.recipes.find(r => r.id === state.selectedRecipeId)
+        || state.recipes[0];
+      if (found) state.mcRecipeId = found.id;
+      return found;
+    }
 
-      const autoRiceMarginPct = Number(state.goldenRatio.margem_seguranca_pct) || 10;
+    function computeMcRecipePlan(recipe, planQ) {
+      const gr = state.goldenRatio;
+      const vegPct = Math.max(0, Math.min(100, Number(gr.cota_veg_pct) || 0));
+      const vegMin = Math.max(0, Number(gr.cota_veg_min) || 0);
+      const vegQ = Math.min(planQ, Math.max(vegMin, Math.ceil(planQ * (vegPct / 100))));
+      const padraoQ = Math.max(0, planQ - vegQ);
+      const marginPct = state.mcUseBomMargin ? Math.max(0, Number(gr.margem_seguranca_pct) || 0) : 0;
+      const marginMult = 1 + (marginPct / 100);
 
-      return { meanQ, autoSdQ, autoUnitCost, regCost, autoCookMean, autoCookSd, autoRiceMarginPct, costPoolCount: costPool.length, temposCount: tempos.length };
+      const items = (recipe.ingredientes || []).map((ing, idx) => {
+        const planPeople = ing.dieta === 'veg' ? vegQ : (ing.dieta === 'padrao' ? padraoQ : planQ);
+        let perPerson = Number(ing.qtd_por_pessoa) || 0;
+        if (ing.is_arroz) perPerson = Number(gr.arroz_g_pessoa) || perPerson;
+        if (ing.is_feijao && recipe.usa_arroz_feijao) {
+          perPerson = (Number(gr.arroz_g_pessoa) || 90) / Math.max(0.5, Number(gr.arroz_por_feijao) || 2.0);
+        }
+        const preparedQty = planPeople * perPerson * marginMult;
+        const inv = state.mcUseInventory ? matchInventoryForIngredient(ing) : { available: 0, matches: [] };
+        const netBuy = Math.max(0, preparedQty - inv.available);
+        const unitCost = Math.max(0, Number(ing.custo_unit_ref) || 0);
+        const estCostNet = netBuy * unitCost;
+        const estCostGross = preparedQty * unitCost;
+        const capacityPortions = perPerson > 0 ? (preparedQty / perPerson) : Infinity;
+        return {
+          idx, ...ing, perPerson, planPeople, preparedQty,
+          available: inv.available, netBuy, unitCost, estCostNet, estCostGross, capacityPortions
+        };
+      });
+
+      const totNetCost = items.reduce((s, i) => s + i.estCostNet, 0);
+      const totGrossCost = items.reduce((s, i) => s + i.estCostGross, 0);
+      const stockSavings = Math.max(0, totGrossCost - totNetCost);
+      const unitGrossCost = planQ > 0 ? (totGrossCost / planQ) : 0;
+      const unitNetCost = planQ > 0 ? (totNetCost / planQ) : 0;
+
+      return {
+        planQ, padraoQ, vegQ, vegPct, vegMin, marginPct, marginMult,
+        items, totNetCost, totGrossCost, stockSavings, unitGrossCost, unitNetCost
+      };
     }
 
     function runMonteCarloRupture(activeRes, champ) {
       const TRIALS = 5000;
-      const def = getMonteCarloHistoricalDefaults(activeRes, champ);
-      const meanQ = def.meanQ;
-      const sdQ = (state.mcDemandSdOverride !== null && isFinite(state.mcDemandSdOverride) && state.mcDemandSdOverride > 0)
+      const recipe = getSelectedMcRecipe();
+
+      const modelNames = {
+        mqo: 'MQO (Regressão Múltipla)',
+        ses: 'Suavização Exponencial Simples (SES)',
+        holt: 'Suavização Dupla (Holt)'
+      };
+      const modelName = modelNames[state.activeModel] || champ.name || 'Modelo Ativo';
+
+      const validModel = activeRes && !activeRes.error && isFinite(activeRes.nextPred);
+      const meanQ = Math.max(5, validModel ? Number(activeRes.nextPred) : (Number(champ.point) || 35));
+      const ciLow = validModel ? Number(activeRes.nextLower) : Number(champ.lower || Math.max(1, Math.round(meanQ - 8)));
+      const ciHigh = validModel ? Number(activeRes.nextUpper) : Number(champ.upper || Math.round(meanQ + 8));
+      const df = Math.max(2, validModel && isFinite(activeRes.df) ? Number(activeRes.df) : Math.max(2, state.editions.length - 2));
+      const tVal = validModel && isFinite(activeRes.tVal) ? Number(activeRes.tVal) : 2.26;
+      const autoSeQ = Math.max(1.5, validModel && isFinite(activeRes.se)
+        ? Number(activeRes.se)
+        : (validModel && isFinite(activeRes.rmseEval) ? Number(activeRes.rmseEval) : Math.max(2, (ciHigh - ciLow) / (2 * tVal))));
+
+      const seQ = (state.mcDemandSdOverride !== null && isFinite(state.mcDemandSdOverride) && state.mcDemandSdOverride > 0)
         ? Number(state.mcDemandSdOverride)
-        : def.autoSdQ;
-      const unitCost = (state.mcUnitCostOverride !== null && isFinite(state.mcUnitCostOverride) && state.mcUnitCostOverride > 0)
-        ? Number(state.mcUnitCostOverride)
-        : def.autoUnitCost;
+        : autoSeQ;
+
+      const planQ = Math.max(5, Math.min(200, Math.round(state.mcPlanQ !== null ? state.mcPlanQ : Math.round(meanQ))));
+      const bomPlan = recipe ? computeMcRecipePlan(recipe, planQ) : null;
+
+      // Orçamento padrão = custo líquido da lista de compras da receita selecionada (Aba 7 - Aba 4)
+      const expectedMarketCost = bomPlan ? bomPlan.totNetCost : (planQ * (state.custoPadraoDefault || 7.50));
+      const defaultBudget = Math.max(0, Math.ceil(expectedMarketCost / 5) * 5);
+      const budget = Math.max(0, Number(state.mcBudget !== null ? state.mcBudget : defaultBudget));
+
+      const priceVolPct = Math.max(0, Math.min(40, Number(state.mcPriceVolPct ?? 12)));
+      const priceVol = priceVolPct / 100;
+      const distType = state.mcDistType === 'normal' ? 'normal' : 'student_t';
+
+      // Calibração histórica real de tempo de cocção (Aba 1 / Aba 8)
+      const tempos = state.editions.map(e => Number(e.tempo_operacao_min)).filter(t => isFinite(t) && t >= 60);
+      const autoCookMean = tempos.length ? tempos.reduce((s, t) => s + t, 0) / tempos.length : 170;
       const cookMean = (state.mcCookMeanOverride !== null && isFinite(state.mcCookMeanOverride) && state.mcCookMeanOverride >= 60)
         ? Number(state.mcCookMeanOverride)
-        : def.autoCookMean;
-      const cookSd = def.autoCookSd;
-
-      const planQ = Math.max(10, Math.min(200, Math.round(state.mcPlanQ !== null ? state.mcPlanQ : meanQ)));
-      const useCustomUnit = state.mcUnitCostOverride !== null && isFinite(state.mcUnitCostOverride) && state.mcUnitCostOverride > 0;
-      const baseCost = (!useCustomUnit && def.regCost.cf > 0 && def.regCost.cvu > 0)
-        ? (def.regCost.cf + def.regCost.cvu * planQ)
-        : (planQ * unitCost);
-      const defaultBudget = Math.max(40, Math.round(baseCost / 5) * 5);
-      const budget = Math.max(40, Number(state.mcBudget !== null ? state.mcBudget : defaultBudget));
-      const priceVolPct = Math.max(2, Math.min(40, Number(state.mcPriceVolPct) || 12));
-      const priceVol = priceVolPct / 100;
-      const riceMarginPct = Math.max(0, Math.min(40, state.mcRiceMarginPct !== null ? Number(state.mcRiceMarginPct) : def.autoRiceMarginPct));
-      const riceMargin = riceMarginPct / 100;
-      const startMin = Number(state.mcStartMin) || (17 * 60);
+        : autoCookMean;
+      const cookSd = tempos.length >= 3
+        ? Math.max(8, Math.min(35, Math.sqrt(tempos.reduce((s, t) => s + (t - autoCookMean) ** 2, 0) / (tempos.length - 1))))
+        : 20;
 
       const rnd = mulberry32(state.mcSeed || 202612);
-      const randn = () => {
-        const u1 = Math.max(1e-7, rnd());
-        const u2 = rnd();
-        return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-      };
+      const randn = createNormalRng(rnd);
 
-      let shortProt = 0, overBudget = 0, leftoverRice = 0, cookDelay = 0;
+      const capTotal = bomPlan ? planQ * bomPlan.marginMult : planQ;
+      const capPad = bomPlan ? bomPlan.padraoQ * bomPlan.marginMult : planQ;
+      const capVeg = bomPlan ? bomPlan.vegQ * bomPlan.marginMult : 0;
+      const vegProb = bomPlan ? (bomPlan.vegPct / 100) : 0.15;
+
+      const ingItems = bomPlan ? bomPlan.items : [];
+      const ingStats = ingItems.map(() => ({
+        shortCount: 0,
+        surplusCount: 0,
+        deficits: [],
+        surpluses: [],
+        surplusCosts: []
+      }));
+
+      let shortAny = 0, shortPad = 0, shortVeg = 0;
+      let surplusAny = 0, overBudget = 0, cookDelay = 0;
+
       const simQs = new Array(TRIALS);
       const simCosts = new Array(TRIALS);
       const simCooks = new Array(TRIALS);
-      const effProts = new Array(TRIALS);
-      const ruptureTimes = [], deficits = [], riceLefts = [];
+      const deficitsPortions = [];
+      const surplusPortions = [];
+      const surplusValues = [];
 
-      for (let i = 0; i < TRIALS; i++) {
-        const q = Math.max(5, Math.round(meanQ + sdQ * randn()));
-        const priceFactor = Math.max(0.60, 1 + priceVol * randn());
-        const cost = baseCost * priceFactor;
+      // Limite superior razoável para evitar caudas extremas irreais em df muito baixo (df=2 ou 3)
+      const maxSimQ = Math.max(Math.round(meanQ + 4 * seQ), Math.round(ciHigh * 1.6), planQ + 40, 80);
 
-        // Se o orçamento não cobre o custo do mercado, o corte recai principalmente na proteína
-        const budgetRatio = Math.min(1, budget / Math.max(1, cost));
-        const effProt = planQ * (0.35 + 0.65 * budgetRatio) * Math.max(0.84, Math.min(1.14, 1 + 0.04 * randn()));
-        const effRice = planQ * (1 + riceMargin) * Math.max(0.92, Math.min(1.08, 1 + 0.025 * randn()));
+      for (let s = 0; s < TRIALS; s++) {
+        // 1) Sorteio de Demanda via Rejeição (sem empilhamento falso em Q=5!)
+        let qRaw = -1;
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const z = distType === 'student_t' ? sampleStudentT(df, randn) : randn();
+          const cand = meanQ + seQ * z;
+          if (cand >= 1 && cand <= maxSimQ) { qRaw = cand; break; }
+        }
+        if (qRaw < 1) qRaw = Math.max(1, Math.min(maxSimQ, meanQ + seQ * randn()));
+        const q = Math.max(1, Math.round(qRaw));
+        simQs[s] = q;
 
-        const scaleDrag = Math.max(0, (planQ - 35) * 0.45);
-        const cookMin = Math.max(90, cookMean + scaleDrag + cookSd * randn());
+        // 2) Divisão Padrão vs. Vegetariano baseada na Cota Veg da Aba 7
+        const hasVegItems = ingItems.some(it => it.dieta === 'veg');
+        const qVeg = hasVegItems ? sampleBinomial(q, vegProb, rnd) : 0;
+        const qPad = q - qVeg;
 
-        simQs[i] = q;
-        simCosts[i] = cost;
-        simCooks[i] = cookMin;
-        effProts[i] = effProt;
+        // 3) Avaliação de falta e sobra REAL por ingrediente da receita selecionada
+        const lackTotal = q > capTotal + 1e-6;
+        const lackPad = hasVegItems && ingItems.some(it => it.dieta === 'padrao') && (qPad > capPad + 1e-6);
+        const lackVeg = hasVegItems && (qVeg > capVeg + 1e-6);
 
-        if (cost > budget) overBudget++;
+        if (lackTotal || lackPad || lackVeg) {
+          shortAny++;
+          const defP = Math.max(
+            lackTotal ? (q - capTotal) : 0,
+            (lackPad ? (qPad - capPad) : 0) + (lackVeg ? (qVeg - capVeg) : 0)
+          );
+          deficitsPortions.push(defP);
+        }
+        if (lackPad) shortPad++;
+        if (lackVeg) shortVeg++;
+
+        let trialSurplusCost = 0;
+        let marketCost = 0;
+        const commonMktShock = priceVol > 0 ? randn() : 0;
+
+        for (let j = 0; j < ingItems.length; j++) {
+          const it = ingItems[j];
+          const st = ingStats[j];
+          const simPeople = it.dieta === 'veg' ? qVeg : (it.dieta === 'padrao' ? qPad : q);
+          const usedQty = simPeople * it.perPerson;
+          const diff = it.preparedQty - usedQty;
+
+          if (diff < -1e-6) {
+            st.shortCount++;
+            st.deficits.push(-diff);
+          } else if (diff > 1e-6) {
+            st.surplusCount++;
+            st.surpluses.push(diff);
+            const sCost = diff * it.unitCost;
+            st.surplusCosts.push(sCost);
+            trialSurplusCost += sCost;
+          }
+
+          // Custo de compra no mercado (somente o que falta comprar após estoque)
+          if (it.netBuy > 0) {
+            const itemShock = priceVol > 0 ? (0.75 * commonMktShock + 0.66 * randn()) : 0;
+            const factor = Math.max(0.55, 1 + priceVol * itemShock);
+            marketCost += it.estCostNet * factor;
+          }
+        }
+
+        if (q < capTotal - 1e-6) {
+          surplusAny++;
+          surplusPortions.push(capTotal - q);
+          surplusValues.push(trialSurplusCost);
+        }
+
+        simCosts[s] = marketCost;
+        if (marketCost > budget + 0.01) overBudget++;
+
+        // 4) Tempo de Cocção baseado exclusivamente no histórico real de duração (Aba 1 / Aba 8)
+        const cookMin = Math.max(60, cookMean + cookSd * randn());
+        simCooks[s] = cookMin;
         if (cookMin > 180) cookDelay++;
-        if (q > effProt) {
-          shortProt++;
-          deficits.push(q - effProt);
-          const frac = Math.min(0.96, Math.max(0.15, effProt / q));
-          ruptureTimes.push(startMin + cookMin + 45 * Math.pow(frac, 1.3));
-        }
-        if (q < effRice) {
-          leftoverRice++;
-          riceLefts.push(effRice - q);
-        }
       }
 
       simQs.sort((a, b) => a - b);
       simCosts.sort((a, b) => a - b);
       simCooks.sort((a, b) => a - b);
-      effProts.sort((a, b) => a - b);
-      ruptureTimes.sort((a, b) => a - b);
-      deficits.sort((a, b) => a - b);
-      riceLefts.sort((a, b) => a - b);
+      deficitsPortions.sort((a, b) => a - b);
+      surplusPortions.sort((a, b) => a - b);
+      surplusValues.sort((a, b) => a - b);
 
       const pct = (c) => (c / TRIALS) * 100;
       const median = (arr) => arr.length ? arr[Math.floor(arr.length / 2)] : 0;
-      const p10Q = simQs[Math.floor(TRIALS * 0.10)];
-      const p50Q = simQs[Math.floor(TRIALS * 0.50)];
-      const p90Q = simQs[Math.floor(TRIALS * 0.90)];
-      const safeQ = Math.max(planQ, p90Q);
-      const safeBaseCost = (!useCustomUnit && def.regCost.cf > 0 && def.regCost.cvu > 0)
-        ? (def.regCost.cf + def.regCost.cvu * safeQ)
-        : (safeQ * unitCost);
-      const safeBudget = Math.ceil((safeBaseCost * (1 + priceVol * 0.85)) / 5) * 5;
-      const arrozG = Number(state.goldenRatio.arroz_g_pessoa) || 90;
+      const qtl = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * p)))];
+
+      const p10Q = qtl(simQs, 0.10);
+      const p50Q = qtl(simQs, 0.50);
+      const p90Q = qtl(simQs, 0.90);
+      const p025Q = qtl(simQs, 0.025);
+      const p975Q = qtl(simQs, 0.975);
+
+      // Plano Seguro (≤10% risco de falta): calcula Q necessário considerando a margem de segurança da Aba 7
+      const marginMult = bomPlan ? bomPlan.marginMult : 1;
+      const safeQ = Math.max(5, Math.ceil(p90Q / Math.max(1, marginMult)));
+      const safeBom = recipe ? computeMcRecipePlan(recipe, safeQ) : null;
+      const safeBaseCost = safeBom ? safeBom.totNetCost : (safeQ * (state.custoPadraoDefault || 7.50));
+      const safeBudget = Math.ceil((safeBaseCost * (1 + priceVol * 1.15)) / 5) * 5;
+
+      // Quantos pratos cabem no orçamento informado (cálculo transparente, sem corte inventado)
+      const budgetCoversQ = bomPlan && bomPlan.unitNetCost > 0
+        ? Math.floor(budget / bomPlan.unitNetCost)
+        : (bomPlan && bomPlan.totNetCost === 0 ? planQ : null);
+
+      const ingredientReport = ingItems.map((it, j) => {
+        const st = ingStats[j];
+        st.deficits.sort((a, b) => a - b);
+        st.surpluses.sort((a, b) => a - b);
+        st.surplusCosts.sort((a, b) => a - b);
+        return {
+          ...it,
+          probShort: pct(st.shortCount),
+          probSurplus: pct(st.surplusCount),
+          medianDeficit: median(st.deficits),
+          medianSurplus: median(st.surpluses),
+          medianSurplusCost: median(st.surplusCosts)
+        };
+      });
 
       return {
         trials: TRIALS,
-        def,
-        planQ, budget, baseCost, meanQ, sdQ, unitCost, cookMean, cookSd,
-        priceVolPct, riceMarginPct, startMin,
-        probShortProt: pct(shortProt),
-        probLeftoverRice: pct(leftoverRice),
+        recipe,
+        bomPlan,
+        modelName,
+        meanQ, ciLow, ciHigh, seQ, autoSeQ, df, tVal, distType,
+        planQ, capTotal, capPad, capVeg,
+        budget, expectedMarketCost, budgetCoversQ,
+        priceVolPct, cookMean, autoCookMean, cookSd, temposCount: tempos.length,
+        probShortAny: pct(shortAny),
+        probShortPad: pct(shortPad),
+        probShortVeg: pct(shortVeg),
+        probSurplusAny: pct(surplusAny),
         probOverBudget: pct(overBudget),
         probCookDelay: pct(cookDelay),
-        medianEffProt: Math.round(median(effProts)),
-        medianRuptureTime: ruptureTimes.length ? fmtClockHM(median(ruptureTimes)) : null,
-        medianServeOpen: fmtClockHM(startMin + median(simCooks)),
-        medianCookMin: Math.round(median(simCooks)),
-        medianDeficit: median(deficits),
-        medianRiceLeftPortions: median(riceLefts),
-        medianRiceLeftKg: (median(riceLefts) * arrozG) / 1000,
-        costP50: simCosts[Math.floor(TRIALS * 0.50)],
-        costP90: simCosts[Math.floor(TRIALS * 0.90)],
-        p10Q, p50Q, p90Q,
+        medianDeficitPortions: median(deficitsPortions),
+        medianSurplusPortions: median(surplusPortions),
+        medianSurplusValue: median(surplusValues),
+        costP50: qtl(simCosts, 0.50),
+        costP90: qtl(simCosts, 0.90),
+        medianCookMin: Math.round(qtl(simCooks, 0.50)),
+        p025Q, p10Q, p50Q, p90Q, p975Q,
         safeQ, safeBudget,
         simQs,
+        ingredientReport,
         sampleSize: state.editions.length
       };
     }
@@ -6671,6 +6909,10 @@
     }
 
     function syncMonteCarloInputsFromState(mc) {
+      const recSel = document.getElementById('mc-inp-recipe');
+      if (recSel) {
+        recSel.innerHTML = state.recipes.map(r => `<option value="${r.id}" ${mc.recipe && r.id === mc.recipe.id ? 'selected' : ''}>${escHTML(r.nome)}</option>`).join('');
+      }
       const setVal = (id, val) => {
         const el = document.getElementById(id);
         if (!el || document.activeElement === el) return;
@@ -6678,19 +6920,20 @@
       };
       setVal('mc-inp-q', String(mc.planQ));
       setVal('mc-inp-budget', String(Math.round(mc.budget)));
-      setVal('mc-inp-start', String(mc.startMin));
       setVal('mc-inp-pricevol', String(mc.priceVolPct));
-      setVal('mc-inp-ricemargin', String(mc.riceMarginPct));
-      setVal('mc-inp-unitcost', state.mcUnitCostOverride !== null ? String(state.mcUnitCostOverride) : '');
+      setVal('mc-inp-dist', mc.distType);
       setVal('mc-inp-demsd', state.mcDemandSdOverride !== null ? String(state.mcDemandSdOverride) : '');
       setVal('mc-inp-cookmean', state.mcCookMeanOverride !== null ? String(state.mcCookMeanOverride) : '');
 
-      const ucEl = document.getElementById('mc-inp-unitcost');
-      if (ucEl) ucEl.placeholder = `Auto (${fmtNum(mc.def.autoUnitCost, 2)})`;
       const sdEl = document.getElementById('mc-inp-demsd');
-      if (sdEl) sdEl.placeholder = `Auto (±${fmtNum(mc.def.autoSdQ, 1)})`;
+      if (sdEl) sdEl.placeholder = `Auto (±${fmtNum(mc.autoSeQ, 1)})`;
       const cmEl = document.getElementById('mc-inp-cookmean');
-      if (cmEl) cmEl.placeholder = `Auto (${Math.round(mc.def.autoCookMean)}m)`;
+      if (cmEl) cmEl.placeholder = `Auto (${Math.round(mc.autoCookMean)}m)`;
+
+      const chkStock = document.getElementById('mc-chk-stock');
+      if (chkStock) chkStock.checked = !!state.mcUseInventory;
+      const chkMargin = document.getElementById('mc-chk-margin');
+      if (chkMargin) chkMargin.checked = !!state.mcUseBomMargin;
 
       const advEl = document.getElementById('mc-advanced-panel');
       if (advEl) advEl.classList.toggle('hidden', !state.mcShowAdvanced);
@@ -6709,13 +6952,43 @@
       const safeLbl = document.getElementById('mc-safe-btn-label');
       if (safeLbl) safeLbl.textContent = `Plano Seguro (${mc.safeQ}p · ${fmtBRL(mc.safeBudget)})`;
 
-      const premHint = document.getElementById('mc-premises-hint');
-      if (premHint) {
-        premHint.innerHTML = `Base histórica ativa: <strong>previsão ${fmtNum(mc.meanQ, 1)} ± ${fmtNum(mc.sdQ, 1)} pessoas</strong> · custo de referência <strong>${fmtBRL(mc.unitCost)}/prato</strong> (custo esperado para ${mc.planQ} pessoas: ${fmtBRL(mc.baseCost)}) · cocção média <strong>${Math.round(mc.cookMean)} ± ${Math.round(mc.cookSd)} min</strong> · margem do arroz <strong>${fmtNum(mc.riceMarginPct, 0)}%</strong>.`;
+      // 1) Quadro de Premissas Legíveis ao Público (transparência metodológica)
+      const premBox = document.getElementById('mc-public-premises-box');
+      if (premBox) {
+        const bom = mc.bomPlan;
+        const distLabel = mc.distType === 'student_t' ? `t-Student (gl=${mc.df})` : 'Normal';
+        premBox.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-600">Premissas usadas nesta simulação (100% auditáveis)</span>
+            <span class="text-[11px] font-semibold text-stone-500">Distribuição: <strong>${distLabel}</strong> · IC 95% simulado: <strong>${mc.p025Q} a ${mc.p975Q} pessoas</strong></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
+            <div class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200/80">
+              <span class="text-stone-500 block">Modelo Ativo (Aba 3)</span>
+              <strong class="text-stone-900">${escHTML(mc.modelName.split(' ')[0])}: ${fmtNum(mc.meanQ, 1)} ± ${fmtNum(mc.seQ, 1)}</strong>
+              <span class="text-stone-500"> (IC 95%: ${mc.ciLow}–${mc.ciHigh})</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200/80">
+              <span class="text-stone-500 block">Ficha Técnica (Aba 7)</span>
+              <strong class="text-stone-900">${bom ? `${bom.items.length} insumos · ${fmtBRL(bom.unitGrossCost)}/prato bruto` : 'Sem receita'}</strong>
+              <span class="text-stone-500">${bom ? ` · Margem +${bom.marginPct}%` : ''}</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200/80">
+              <span class="text-stone-500 block">Compra Líquida vs. Estoque (Aba 4)</span>
+              <strong class="text-[#C85A32]">${fmtBRL(mc.expectedMarketCost)} no mercado</strong>
+              <span class="text-[#2F6F4E]">${bom && bom.stockSavings > 0 ? ` (−${fmtBRL(bom.stockSavings)} estoque)` : (state.mcUseInventory ? ' (sem abate)' : ' (estoque ignorado)')}</span>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200/80">
+              <span class="text-stone-500 block">Proporção Veg &amp; Mercado</span>
+              <strong class="text-stone-900">Cota Veg: ${bom ? `${bom.vegPct}% (mín. ${bom.vegMin})` : '–'}</strong>
+              <span class="text-stone-500"> · Preços ±${mc.priceVolPct}% · Cocção ${Math.round(mc.cookMean)}m</span>
+            </div>
+          </div>
+        `;
       }
 
-      // 1) Veredito em linguagem natural direta
-      const riskLevel = mc.probShortProt <= 10 ? 'low' : (mc.probShortProt <= 25 ? 'mid' : 'high');
+      // 2) Veredito em Linguagem Natural Direta (100% ancorado na receita real)
+      const riskLevel = mc.probShortAny <= 10 ? 'low' : (mc.probShortAny <= 25 ? 'mid' : 'high');
       const verdictBox = document.getElementById('mc-verdict-box');
       if (verdictBox) {
         verdictBox.className = riskLevel === 'low'
@@ -6728,80 +7001,80 @@
           ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-200/80 text-emerald-950 mr-2">Risco Baixo</span>'
           : (riskLevel === 'mid'
             ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-200/90 text-amber-950 mr-2">Atenção</span>'
-            : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-red-200/90 text-red-950 mr-2">Alto Risco de Ruptura</span>');
+            : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-red-200/90 text-red-950 mr-2">Alto Risco de Falta</span>');
 
-        const ruptureTimeClause = mc.medianRuptureTime && mc.probShortProt >= 1
-          ? ` (se faltar, tende a acabar após as <strong>${mc.medianRuptureTime}</strong>)`
+        const recLabel = mc.recipe ? `<strong>${escHTML(mc.recipe.nome)}</strong>` : 'esta edição';
+        const capTxt = mc.bomPlan && mc.bomPlan.marginPct > 0
+          ? ` (rende ~${fmtNum(mc.capTotal, 0)} porções com +${mc.bomPlan.marginPct}% de margem)`
           : '';
-
-        const budgetClause = mc.probOverBudget >= 25
-          ? ` Além disso, o caixa de <strong>${fmtBRL(mc.budget)}</strong> estoura em <strong>${fmtNum(mc.probOverBudget, 0)}%</strong> dos cenários — o que aperta a compra de proteína.`
-          : '';
-
+        const budgetAlert = mc.probOverBudget >= 25
+          ? ` O caixa de <strong>${fmtBRL(mc.budget)}</strong> estoura em <strong>${fmtNum(mc.probOverBudget, 0)}%</strong> dos cenários (custo esperado no mercado: ${fmtBRL(mc.expectedMarketCost)}).`
+          : ` O caixa de <strong>${fmtBRL(mc.budget)}</strong> cobre a lista líquida em <strong>${fmtNum(100 - mc.probOverBudget, 0)}%</strong> dos cenários.`;
         const actionTip = riskLevel === 'low'
-          ? ` Planejamento confortável para abrir a expedição por volta das <strong>${mc.medianServeOpen}</strong>.`
-          : ` Para derrubar a falta para <strong>≤ 10%</strong>, a simulação sugere <strong>${mc.safeQ} pessoas</strong> com <strong>${fmtBRL(mc.safeBudget)}</strong>.`;
+          ? ''
+          : ` Para reduzir o risco de falta para <strong>≤ 10%</strong>, o plano seguro é <strong>${mc.safeQ} pessoas</strong> com <strong>${fmtBRL(mc.safeBudget)}</strong>.`;
 
-        verdictBox.innerHTML = `${badge}Comprando para <strong>${mc.planQ} pessoas</strong> com <strong>${fmtBRL(mc.budget)}</strong>, há <strong>${fmtNum(mc.probShortProt, 0)}% de chance de faltar proteína</strong>${ruptureTimeClause} e <strong>${fmtNum(mc.probLeftoverRice, 0)}% de chance de sobrar arroz</strong>.${budgetClause}${actionTip}`;
+        verdictBox.innerHTML = `${badge}Preparando ${recLabel} para <strong>${mc.planQ} pessoas</strong>${capTxt}: há <strong>${fmtNum(mc.probShortAny, 0)}% de chance de faltar porção</strong> e <strong>${fmtNum(mc.probSurplusAny, 0)}% de chance de sobrar comida</strong> (mediana de ~${fmtNum(mc.medianSurplusPortions, 1)} porções / ~${fmtBRL(mc.medianSurplusValue)} em insumos).${budgetAlert}${actionTip}`;
       }
 
-      // 2) 4 Cards Semafóricos
-      const toneProt = mc.probShortProt <= 10 ? ['text-[#2F6F4E]', 'bg-emerald-50 border-emerald-200'] : (mc.probShortProt <= 25 ? ['text-amber-700', 'bg-amber-50 border-amber-200'] : ['text-red-700', 'bg-red-50 border-red-200']);
+      // 3) 4 Cards Semafóricos Práticos
+      const toneShort = mc.probShortAny <= 10 ? ['text-[#2F6F4E]', 'bg-emerald-50 border-emerald-200'] : (mc.probShortAny <= 25 ? ['text-amber-700', 'bg-amber-50 border-amber-200'] : ['text-red-700', 'bg-red-50 border-red-200']);
       const toneBudget = mc.probOverBudget <= 15 ? ['text-[#2F6F4E]', 'bg-emerald-50 border-emerald-200'] : (mc.probOverBudget <= 35 ? ['text-amber-700', 'bg-amber-50 border-amber-200'] : ['text-red-700', 'bg-red-50 border-red-200']);
       const toneCook = mc.probCookDelay <= 25 ? ['text-[#2F6F4E]', 'bg-emerald-50 border-emerald-200'] : (mc.probCookDelay <= 50 ? ['text-amber-700', 'bg-amber-50 border-amber-200'] : ['text-red-700', 'bg-red-50 border-red-200']);
 
       const kpiGrid = document.getElementById('mc-kpis-grid');
       if (kpiGrid) {
         kpiGrid.innerHTML = `
-          <div class="p-3.5 rounded-2xl border ${toneProt[1]}">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Faltar Proteína</div>
-            <div class="text-2xl font-extrabold ${toneProt[0]} mt-1">${fmtNum(mc.probShortProt, 1)}%</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">${mc.medianRuptureTime && mc.probShortProt >= 1 ? `Se faltar: ~${mc.medianRuptureTime} · déficit mediano ${fmtNum(mc.medianDeficit, 1)} pratos` : 'Praticamente sem ruptura nos 5.000 cenários'}</div>
+          <div class="p-3.5 rounded-2xl border ${toneShort[1]}">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Faltar Comida (Volume)</div>
+            <div class="text-2xl font-extrabold ${toneShort[0]} mt-1">${fmtNum(mc.probShortAny, 1)}%</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">${mc.probShortAny >= 1 ? `Padrão: ${fmtNum(mc.probShortPad, 0)}% · Veg: ${fmtNum(mc.probShortVeg, 0)}% · déficit ~${fmtNum(mc.medianDeficitPortions, 1)} pratos` : 'Praticamente sem falta nos 5.000 cenários'}</div>
           </div>
           <div class="p-3.5 rounded-2xl border bg-sky-50/70 border-sky-200">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Sobrar Arroz</div>
-            <div class="text-2xl font-extrabold text-[#1E4E68] mt-1">${fmtNum(mc.probLeftoverRice, 1)}%</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">${mc.probLeftoverRice >= 1 ? `Mediana: ${fmtNum(mc.medianRiceLeftPortions, 1)} porções (~${fmtNum(mc.medianRiceLeftKg, 2)} kg cru)` : 'Margem muito justa para o arroz'}</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Sobrar da Receita</div>
+            <div class="text-2xl font-extrabold text-[#1E4E68] mt-1">${fmtNum(mc.probSurplusAny, 1)}%</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">${mc.probSurplusAny >= 1 ? `Mediana: ${fmtNum(mc.medianSurplusPortions, 1)} porções (~${fmtBRL(mc.medianSurplusValue)} custo-padrão)` : 'Planejamento muito justo, quase sem sobra'}</div>
           </div>
           <div class="p-3.5 rounded-2xl border ${toneBudget[1]}">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Estourar o Caixa</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Estourar o Caixa (Lista Líq.)</div>
             <div class="text-2xl font-extrabold ${toneBudget[0]} mt-1">${fmtNum(mc.probOverBudget, 1)}%</div>
             <div class="text-[11px] text-stone-600 mt-0.5">Mediana ${fmtBRL(mc.costP50)} · Cenário caro (P90): ${fmtBRL(mc.costP90)}</div>
           </div>
           <div class="p-3.5 rounded-2xl border ${toneCook[1]}">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Atrasar Cocção (&gt;180m)</div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-stone-600">Passar de 180 min (Cocção)</div>
             <div class="text-2xl font-extrabold ${toneCook[0]} mt-1">${fmtNum(mc.probCookDelay, 1)}%</div>
-            <div class="text-[11px] text-stone-600 mt-0.5">Mediana: ${mc.medianCookMin} min · abrir servir às ~${mc.medianServeOpen}</div>
+            <div class="text-[11px] text-stone-600 mt-0.5">Histórico real (${mc.temposCount} ed.): mediana ${mc.medianCookMin} min</div>
           </div>
         `;
       }
 
-      // 3) Histograma em Chart.js (cauda de ruptura destacada em vermelho)
+      // 4) Histograma Limpo em Chart.js (sem empilhamento falso na cauda esquerda!)
       const pctBadge = document.getElementById('mc-percentiles-badge');
       if (pctBadge) {
         pctBadge.textContent = `P10: ${mc.p10Q} · Mediana: ${mc.p50Q} · P90: ${mc.p90Q} pessoas`;
       }
       const subEl = document.getElementById('mc-chart-subtitle');
       if (subEl) {
-        subEl.innerHTML = `Capacidade efetiva mediana de proteína: <strong>${mc.medianEffProt} pratos</strong> (limitada pelo planejamento de ${mc.planQ} pessoas e caixa de ${fmtBRL(mc.budget)}).`;
+        subEl.innerHTML = `Capacidade preparada pela receita: <strong>${fmtNum(mc.capTotal, 0)} porções</strong> (${mc.bomPlan ? `${fmtNum(mc.capPad, 0)} padrão + ${fmtNum(mc.capVeg, 0)} veg` : `${mc.planQ} pessoas`}).`;
       }
       const noteEl = document.getElementById('mc-calibration-note');
       if (noteEl) {
         noteEl.innerHTML = mc.sampleSize < 15
-          ? `<strong>Nota prática (n = ${mc.sampleSize} edições):</strong> em amostras pequenas, use a simulação como bússola para dimensionar margem de segurança — conforme novas edições entram na Aba 1, o modelo recalibra automaticamente.`
-          : `Calibrado com <strong>${mc.sampleSize} edições</strong> reais da Cozinha Solidária (Demanda, Custo e Tempo de Cocção).`;
+          ? `<strong>Nota de transparência (n = ${mc.sampleSize} edições):</strong> a demanda segue o modelo ativo (<strong>${escHTML(mc.modelName)}</strong>, IC 95%: ${mc.ciLow}–${mc.ciHigh}) e os valores financeiros usam os <strong>custos-padrão cadastrados na Aba 7</strong>. Em amostras pequenas, leia como bússola prática de margem.`
+          : `Calibrado com <strong>${mc.sampleSize} edições</strong> reais (modelo ${escHTML(mc.modelName)}) + custos-padrão da receita selecionada na Aba 7.`;
       }
 
-      const minQ = Math.max(5, Math.floor(mc.simQs[Math.floor(mc.trials * 0.01)] / 3) * 3);
-      const maxQ = Math.ceil(mc.simQs[Math.floor(mc.trials * 0.99)] / 3) * 3 + 3;
-      const binSize = Math.max(2, Math.ceil((maxQ - minQ) / 14));
+      const minQ = Math.max(1, Math.floor(mc.simQs[Math.floor(mc.trials * 0.01)]));
+      const maxQ = Math.ceil(mc.simQs[Math.floor(mc.trials * 0.99)]);
+      const binSize = Math.max(2, Math.ceil((maxQ - minQ + 1) / 14));
+      const startBin = Math.max(1, Math.floor(minQ / binSize) * binSize);
       const bins = [];
-      for (let b = minQ; b <= maxQ; b += binSize) {
+      for (let b = startBin; b <= maxQ; b += binSize) {
         bins.push({ lo: b, hi: b + binSize - 1, count: 0 });
       }
       for (let i = 0; i < mc.simQs.length; i++) {
         const q = mc.simQs[i];
-        let idx = Math.floor((q - minQ) / binSize);
+        let idx = Math.floor((q - startBin) / binSize);
         if (idx < 0) idx = 0;
         if (idx >= bins.length) idx = bins.length - 1;
         bins[idx].count++;
@@ -6810,10 +7083,11 @@
       const ct = getChartTheme();
       const labels = bins.map(b => b.lo === b.hi ? `${b.lo}` : `${b.lo}–${b.hi}`);
       const probs = bins.map(b => Number(((b.count / mc.trials) * 100).toFixed(1)));
+      const capThreshold = Math.round(mc.capTotal);
       const barColors = bins.map(b => {
         const mid = (b.lo + b.hi) / 2;
-        if (mid > mc.medianEffProt) return ct.dark ? 'rgba(248, 113, 113, 0.85)' : 'rgba(220, 38, 38, 0.78)';
-        if (b.hi >= mc.medianEffProt && b.lo <= mc.medianEffProt) return ct.dark ? 'rgba(251, 217, 8, 0.88)' : 'rgba(217, 119, 6, 0.82)';
+        if (mid > capThreshold) return ct.dark ? 'rgba(248, 113, 113, 0.85)' : 'rgba(220, 38, 38, 0.78)';
+        if (b.hi >= capThreshold && b.lo <= capThreshold) return ct.dark ? 'rgba(251, 217, 8, 0.88)' : 'rgba(217, 119, 6, 0.82)';
         return ct.secondarySoft;
       });
 
@@ -6844,7 +7118,7 @@
                   label: (ctx) => {
                     const b = bins[ctx.dataIndex];
                     const mid = (b.lo + b.hi) / 2;
-                    const tag = mid > mc.medianEffProt ? '⚠ Falta proteína' : '✓ Atende sem falta';
+                    const tag = mid > capThreshold ? '⚠ Supera o preparado' : '✓ Coberto pela receita';
                     return `${ctx.parsed.y}% dos cenários (${b.count} de 5.000) · ${tag}`;
                   }
                 }
@@ -6865,29 +7139,91 @@
           }
         });
       }
+
+      // 5) Tabela de Raio-X por Ingrediente Real da Receita
+      const ingBody = document.getElementById('mc-ingredients-body');
+      if (ingBody) {
+        if (!mc.ingredientReport.length) {
+          ingBody.innerHTML = '<tr><td colspan="7" class="py-4 px-4 text-center text-stone-500">Cadastre uma receita na Aba 7 para ver a simulação por ingrediente.</td></tr>';
+        } else {
+          const dietaPill = (d) => d === 'veg'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Veg</span>'
+            : (d === 'padrao' ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]">Padrão</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">Todos</span>');
+
+          ingBody.innerHTML = mc.ingredientReport.map(it => {
+            const shortTone = it.probShort <= 10 ? 'text-[#2F6F4E]' : (it.probShort <= 25 ? 'text-amber-700' : 'text-red-700');
+            return `
+              <tr class="hover:bg-stone-50/70">
+                <td class="py-2 px-3">
+                  <div class="font-bold text-stone-900">${escHTML(it.nome)}</div>
+                  <div class="text-[10px] text-stone-400">${fmtMeasure(it.perPerson, it.unidade)}/pessoa${it.available > 0 ? ` · Estoque: ${fmtMeasure(it.available, it.unidade)}` : ''}</div>
+                </td>
+                <td class="py-2 px-2.5 text-center">${dietaPill(it.dieta)}</td>
+                <td class="py-2 px-2.5 text-right font-semibold text-stone-700 whitespace-nowrap">${fmtMeasure(it.preparedQty, it.unidade)}</td>
+                <td class="py-2 px-2.5 text-right font-semibold text-stone-600 whitespace-nowrap">${fmtStdCostLabel(it)}</td>
+                <td class="py-2 px-2.5 text-right whitespace-nowrap">
+                  <span class="font-extrabold ${shortTone}">${fmtNum(it.probShort, 1)}%</span>
+                  ${it.probShort >= 1 ? `<div class="text-[10px] text-stone-400">−${fmtMeasure(it.medianDeficit, it.unidade)}</div>` : ''}
+                </td>
+                <td class="py-2 px-2.5 text-right font-bold text-[#1E4E68] whitespace-nowrap">${fmtNum(it.probSurplus, 1)}%</td>
+                <td class="py-2 px-3 text-right whitespace-nowrap">
+                  ${it.probSurplus >= 1
+                    ? `<span class="font-bold text-stone-800">${fmtMeasure(it.medianSurplus, it.unidade)}</span> <span class="text-stone-400">(${fmtBRL(it.medianSurplusCost)})</span>`
+                    : '<span class="text-stone-400">–</span>'}
+                </td>
+              </tr>`;
+          }).join('');
+        }
+      }
       lucide.createIcons();
+    }
+
+    function handleMonteCarloRecipeChange(recipeIdStr) {
+      const id = parseInt(recipeIdStr, 10);
+      if (!isNaN(id)) {
+        state.mcRecipeId = id;
+        // Recalibra o orçamento padrão para o custo líquido da nova receita escolhida
+        state.mcBudget = null;
+      }
+      const { activeRes, champ } = getActiveModelResultForMC();
+      renderMonteCarloPanel(activeRes, champ);
     }
 
     function handleMonteCarloInput(field, rawVal) {
       const str = String(rawVal ?? '').trim();
-      if (field === 'mcUnitCostOverride' || field === 'mcDemandSdOverride' || field === 'mcCookMeanOverride') {
+      if (field === 'mcDemandSdOverride' || field === 'mcCookMeanOverride') {
         state[field] = str === '' ? null : (parseFloat(str) || null);
-      } else if (field === 'mcRiceMarginPct') {
-        state[field] = str === '' ? null : Math.max(0, Math.min(40, parseFloat(str) || 0));
-      } else if (field === 'mcStartMin') {
-        state.mcStartMin = parseInt(str, 10) || (17 * 60);
+      } else if (field === 'mcDistType') {
+        state.mcDistType = str === 'normal' ? 'normal' : 'student_t';
       } else if (field === 'mcPlanQ') {
         const v = parseInt(str, 10);
-        if (!isNaN(v) && v >= 5) state.mcPlanQ = v;
-        else if (str === '') state.mcPlanQ = null;
+        if (!isNaN(v) && v >= 5) {
+          state.mcPlanQ = v;
+          // Se o orçamento ainda não foi fixado manualmente, atualiza junto com a receita
+          const budEl = document.getElementById('mc-inp-budget');
+          if (!budEl || document.activeElement !== budEl) {
+            state.mcBudget = null;
+          }
+        } else if (str === '') {
+          state.mcPlanQ = null;
+          state.mcBudget = null;
+        }
       } else if (field === 'mcBudget') {
         const v = parseFloat(str);
-        if (!isNaN(v) && v >= 10) state.mcBudget = v;
+        if (!isNaN(v) && v >= 0) state.mcBudget = v;
         else if (str === '') state.mcBudget = null;
       } else if (field === 'mcPriceVolPct') {
         const v = parseFloat(str);
-        if (!isNaN(v) && v >= 1) state.mcPriceVolPct = v;
+        if (!isNaN(v) && v >= 0) state.mcPriceVolPct = v;
       }
+      const { activeRes, champ } = getActiveModelResultForMC();
+      renderMonteCarloPanel(activeRes, champ);
+    }
+
+    function handleMonteCarloBool(field, checked) {
+      state[field] = !!checked;
+      // Atualiza orçamento automático para refletir novo custo líquido se não estiver digitando nele
+      state.mcBudget = null;
       const { activeRes, champ } = getActiveModelResultForMC();
       renderMonteCarloPanel(activeRes, champ);
     }
@@ -6900,27 +7236,29 @@
 
     function resetMonteCarloPremises() {
       state.mcPriceVolPct = 12;
-      state.mcRiceMarginPct = null;
-      state.mcUnitCostOverride = null;
+      state.mcUseInventory = true;
+      state.mcUseBomMargin = true;
+      state.mcDistType = 'student_t';
       state.mcDemandSdOverride = null;
       state.mcCookMeanOverride = null;
+      state.mcBudget = null;
       const { activeRes, champ } = getActiveModelResultForMC();
       renderMonteCarloPanel(activeRes, champ);
-      showToast('Premissas da simulação restauradas para os valores históricos.', 'info');
+      showToast('Premissas da simulação restauradas para o padrão do modelo e da receita.', 'info');
     }
 
     function resetMonteCarloToModel() {
       state.mcPlanQ = null;
       state.mcBudget = null;
-      state.mcStartMin = 17 * 60;
       state.mcPriceVolPct = 12;
-      state.mcRiceMarginPct = null;
-      state.mcUnitCostOverride = null;
+      state.mcUseInventory = true;
+      state.mcUseBomMargin = true;
+      state.mcDistType = 'student_t';
       state.mcDemandSdOverride = null;
       state.mcCookMeanOverride = null;
       const { activeRes, champ } = getActiveModelResultForMC();
       renderMonteCarloPanel(activeRes, champ);
-      showToast('Simulador de Monte Carlo recalibrado pelo modelo ativo.', 'info');
+      showToast('Simulador recalibrado pelo modelo ativo e pela receita selecionada.', 'info');
     }
 
     function rerollMonteCarlo() {
@@ -6942,11 +7280,11 @@
     function sendMonteCarloToBom() {
       const { activeRes, champ } = getActiveModelResultForMC();
       const mc = state.mcLastResult || runMonteCarloRupture(activeRes, champ);
+      if (mc.recipe) state.selectedRecipeId = mc.recipe.id;
       state.bomTargetQ = mc.planQ;
       switchTab('receitas');
-      showToast(`Demanda de ${mc.planQ} pessoas enviada para a Lista de Compras (Aba 7).`, 'success');
+      showToast(`Receita e demanda (${mc.planQ} pessoas) abertas na Aba 7.`, 'success');
     }
-
 
     // =========================================================================
     // 9. ABA 4: FICHA DE ESTOQUE
@@ -7766,16 +8104,184 @@
 
     let modalRecipeIngredients = [];
 
+        // =========================================================================
+    // 11A. CUSTOS-PADRÃO DOS INSUMOS DAS RECEITAS (EDIÇÃO HUMANA + PERSISTÊNCIA)
+    // =========================================================================
+    const RECIPE_COSTS_LOCAL_KEY = 'cozinha_solidaria_recipe_costs_v1';
+
+    function getDisplayPriceUnit(unidade) {
+      return unidade === 'g' ? 'kg' : (unidade === 'ml' ? 'L' : 'un');
+    }
+
+    function getPriceMultiplier(unidade) {
+      return (unidade === 'g' || unidade === 'ml') ? 1000 : 1;
+    }
+
+    function toDisplayStdCost(ing) {
+      const mult = getPriceMultiplier(ing?.unidade || 'g');
+      return Number(((Number(ing?.custo_unit_ref) || 0) * mult).toFixed(2));
+    }
+
+    function fromDisplayStdCost(displayVal, unidade) {
+      const v = Math.max(0, parseFloat(String(displayVal).replace(',', '.')) || 0);
+      return v / getPriceMultiplier(unidade || 'g');
+    }
+
+    function fmtStdCostLabel(ing) {
+      const val = toDisplayStdCost(ing);
+      return `${fmtBRL(val)}/${getDisplayPriceUnit(ing?.unidade || 'g')}`;
+    }
+
+    function loadRecipeCostCatalogLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RECIPE_COSTS_LOCAL_KEY) || '{}');
+        return (raw && typeof raw === 'object') ? raw : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveRecipeCostCatalogLocal() {
+      try {
+        localStorage.setItem(RECIPE_COSTS_LOCAL_KEY, JSON.stringify(state.recipeCostCatalog || {}));
+      } catch (e) {}
+    }
+
+    function syncRecipeCostsToCatalog(recipesList) {
+      if (!state.recipeCostCatalog || typeof state.recipeCostCatalog !== 'object') state.recipeCostCatalog = {};
+      (recipesList || []).forEach(r => {
+        (r.ingredientes || []).forEach(ing => {
+          const key = normText(ing.nome);
+          if (!key) return;
+          if (!state.recipeCostCatalog[key] || Number(ing.custo_unit_ref) >= 0) {
+            state.recipeCostCatalog[key] = {
+              nome: ing.nome,
+              unidade: ing.unidade || 'g',
+              custo_unit_ref: Number(ing.custo_unit_ref) || 0
+            };
+          }
+        });
+      });
+    }
+
+    function applyCatalogToRecipes(recipesList, catalog) {
+      if (!catalog || typeof catalog !== 'object') return;
+      (recipesList || []).forEach(r => {
+        (r.ingredientes || []).forEach(ing => {
+          const key = normText(ing.nome);
+          const hit = catalog[key];
+          if (hit && isFinite(Number(hit.custo_unit_ref)) && (!hit.unidade || hit.unidade === ing.unidade)) {
+            ing.custo_unit_ref = Number(hit.custo_unit_ref);
+          }
+        });
+      });
+    }
+
+    function updateBomIngredientStdCost(recipeId, ingIdx, rawDisplayVal) {
+      if (!isGestao()) return;
+      const rec = state.recipes.find(r => r.id === recipeId);
+      if (!rec || !rec.ingredientes || !rec.ingredientes[ingIdx]) return;
+      const ing = rec.ingredientes[ingIdx];
+      const newRef = fromDisplayStdCost(rawDisplayVal, ing.unidade);
+      ing.custo_unit_ref = newRef;
+
+      const key = normText(ing.nome);
+      if (key) {
+        state.recipeCostCatalog[key] = {
+          nome: ing.nome,
+          unidade: ing.unidade || 'g',
+          custo_unit_ref: newRef
+        };
+      }
+      state.recipeCostsDirty = true;
+      // Atualiza KPIs, linha de custo e catálogo local sem perder o foco do input ativo
+      const bom = computeScaledBom(rec, state.bomTargetQ || 40);
+      const totNetCost = bom.items.reduce((s, i) => s + i.estCostNet, 0);
+      const totGrossCost = bom.items.reduce((s, i) => s + i.estCostGross, 0);
+      const savings = Math.max(0, totGrossCost - totNetCost);
+      const gr = state.goldenRatio;
+      const kpiEl = document.getElementById('bom-summary-kpis');
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200"><div class="text-[11px] font-semibold text-stone-600">Orçamento Líquido (A Comprar)</div><div class="text-xl font-extrabold text-[#C85A32]">${fmtBRL(totNetCost)}</div><div class="text-[11px] text-stone-500">${fmtBRL(totNetCost / Math.max(1, bom.totalQ))} / pessoa · Bruto: ${fmtBRL(totGrossCost / Math.max(1, bom.totalQ))}</div></div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200"><div class="text-[11px] font-semibold text-stone-600">Economia usando Estoque</div><div class="text-xl font-extrabold text-[#2F6F4E]">${fmtBRL(savings)}</div><div class="text-[11px] text-stone-500">${bom.items.filter(i => i.available > 0).length} ingrediente(s) aproveitado(s)</div></div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><div class="text-[11px] font-semibold text-stone-600">Itens na Lista de Mercado</div><div class="text-xl font-extrabold text-stone-900">${bom.items.filter(i => i.netBuy > 0).length} de ${bom.items.length}</div><div class="text-[11px] text-stone-500">Margem de segurança: +${gr.margem_seguranca_pct}%</div></div>
+        `;
+      }
+      const rowCostEl = document.getElementById(`bom-row-cost-${ingIdx}`);
+      const itCalc = bom.items[ingIdx];
+      if (rowCostEl && itCalc) {
+        rowCostEl.textContent = itCalc.netBuy > 0 ? fmtBRL(itCalc.estCostNet) : 'R$ 0,00';
+      }
+      const badge = document.getElementById('bom-cost-persist-badge');
+      if (badge) {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> Alterações não salvas';
+      }
+      // Mantém Monte Carlo sincronizado quando trocar para Aba 3
+      if (state.mcRecipeId === recipeId) state.mcBudget = null;
+    }
+
+    async function saveRecipeStandardCosts(recipeId = null, silent = false) {
+      if (!isGestao()) return;
+      const rec = state.recipes.find(r => r.id === (recipeId || state.selectedRecipeId));
+      if (!rec) return;
+      syncRecipeCostsToCatalog(state.recipes);
+      saveRecipeCostCatalogLocal();
+      try {
+        if (isCloudMode) {
+          // 1) Salva na própria receita em receitas_padrao (se a tabela já existir no Supabase)
+          if (dbFlags.hasRecipesTable) {
+            const { error: eRec } = await sb.from('receitas_padrao')
+              .update({ ingredientes: rec.ingredientes, updated_at: new Date().toISOString() })
+              .eq('id', rec.id);
+            if (eRec) throw eRec;
+          }
+          // 2) Salva também no catálogo persistente em configuracoes (garantia mesmo sem migracao-fase3.sql)
+          const { error: eCfg } = await sb.from('configuracoes')
+            .upsert({ chave: 'receitas_custos_padrao', valor: state.recipeCostCatalog });
+          if (eCfg) throw eCfg;
+          setTimeout(() => refreshAuditLogs(true), 450);
+        } else {
+          recordLocalAudit('receitas_padrao', 'UPDATE', rec.id, `${rec.nome} (Custos-Padrão)`, null, rec.ingredientes);
+          saveLocalData();
+        }
+        state.recipeCostsDirty = false;
+        if (!silent) {
+          const dest = isCloudMode
+            ? (dbFlags.hasRecipesTable ? 'Supabase (receitas_padrao + configuracoes)' : 'Supabase (configuracoes · receitas_custos_padrao)')
+            : 'este navegador (Demo Local)';
+          showToast(`Custos-padrão salvos em ${dest}!`, 'success');
+        }
+        renderReceitasTab();
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar custos-padrão na nuvem. Mantidos localmente.', 'error');
+      }
+    }
+
+    function updateModalRecipeCostPreview() {
+      const el = document.getElementById('rec-modal-cost-preview');
+      if (!el) return;
+      let padPerPerson = 0, vegPerPerson = 0;
+      (modalRecipeIngredients || []).forEach(ing => {
+        const c = (Number(ing.qtd_por_pessoa) || 0) * (Number(ing.custo_unit_ref) || 0);
+        if (ing.dieta === 'todos') { padPerPerson += c; vegPerPerson += c; }
+        else if (ing.dieta === 'padrao') { padPerPerson += c; }
+        else if (ing.dieta === 'veg') { vegPerPerson += c; }
+      });
+      el.innerHTML = `Custo-padrão bruto/prato: <strong class="text-[#C85A32]">${fmtBRL(padPerPerson)} (Padrão)</strong> · <strong class="text-[#2F6F4E]">${fmtBRL(vegPerPerson)} (Veg)</strong>`;
+    }
+
     function openRecipeModal(recipeId = null) {
       if (!isGestao()) return;
       if (isCloudMode && !dbFlags.hasRecipesTable) {
-        showToast('Execute migracao-fase3.sql no Supabase antes de criar/editar receitas.', 'warning');
+        showToast('Para criar/excluir receitas na nuvem, execute migracao-fase3.sql no Supabase. Para alterar custos-padrão, edite direto na tabela abaixo e clique em "Salvar Custos-Padrão".', 'warning');
         return;
       }
       const existing = recipeId ? state.recipes.find(r => r.id === recipeId) : null;
       modalRecipeIngredients = existing
         ? structuredClone(existing.ingredientes)
-        : [{ nome: 'Arroz', qtd_por_pessoa: 90, unidade: 'g', dieta: 'todos', custo_unit_ref: 0.006, estoque_match: 'arroz', is_arroz: true }];
+        : [{ nome: 'Arroz', qtd_por_pessoa: 90, unidade: 'g', dieta: 'todos', custo_unit_ref: (state.recipeCostCatalog['arroz']?.custo_unit_ref ?? 0.006), estoque_match: 'arroz', is_arroz: true }];
 
       openModal(
         existing ? `Editar Receita: ${existing.nome}` : 'Nova Receita Padrão',
@@ -7802,16 +8308,28 @@
           </div>
 
           <div class="pt-2 border-t border-stone-200 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-stone-900">Ingredientes (Quantidade por 1 pessoa)</span>
-              <button type="button" onclick="addModalIngredientRow()" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#2F6F4E] rounded-lg">+ Ingrediente</button>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span class="text-xs font-extrabold text-stone-900">Ingredientes, Gramatura (p/ 1 pessoa) e Custo-Padrão</span>
+                <p class="text-[11px] text-stone-500">Informe o custo-padrão em <strong>R$/kg</strong> (para g), <strong>R$/L</strong> (para ml) ou <strong>R$/un</strong> (para un). Salvo automaticamente para compras e Monte Carlo.</p>
+              </div>
+              <button type="button" onclick="addModalIngredientRow()" class="px-2.5 py-1.5 text-[11px] font-bold text-white bg-[#2F6F4E] rounded-lg shrink-0">+ Ingrediente</button>
             </div>
-            <div id="recipe-ing-rows" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            <div class="hidden sm:grid grid-cols-12 gap-1.5 px-2 text-[10px] font-bold uppercase text-stone-500">
+              <span class="col-span-4">Ingrediente</span>
+              <span class="col-span-2">Qtd/pess.</span>
+              <span class="col-span-1">Un.</span>
+              <span class="col-span-2">Custo-Padrão</span>
+              <span class="col-span-2">Público</span>
+              <span class="col-span-1 text-center">×</span>
+            </div>
+            <div id="recipe-ing-rows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+            <div id="rec-modal-cost-preview" class="text-xs text-stone-700 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2"></div>
           </div>
 
           <div class="flex justify-end gap-2 pt-3 border-t border-stone-100">
             <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 rounded-xl">Cancelar</button>
-            <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">Salvar Receita</button>
+            <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">Salvar Receita e Custos</button>
           </div>
         </form>`,
         ''
@@ -7819,28 +8337,73 @@
       renderModalIngredientRows();
     }
 
+    function handleModalIngredientNameInput(idx, val) {
+      const ing = modalRecipeIngredients[idx];
+      if (!ing) return;
+      ing.nome = val;
+      ing.estoque_match = normText(val);
+      // Sugestão automática do catálogo salvo caso o usuário ainda não tenha editado o preço manualmente nesta linha
+      if (!ing._costTouched) {
+        const hit = state.recipeCostCatalog[normText(val)];
+        if (hit && isFinite(Number(hit.custo_unit_ref))) {
+          ing.custo_unit_ref = Number(hit.custo_unit_ref);
+          const costInp = document.getElementById(`rec-ing-cost-${idx}`);
+          if (costInp && document.activeElement !== costInp) {
+            costInp.value = toDisplayStdCost(ing);
+          }
+          updateModalRecipeCostPreview();
+        }
+      }
+    }
+
+    function handleModalIngredientUnitChange(idx, newUnit) {
+      const ing = modalRecipeIngredients[idx];
+      if (!ing) return;
+      const oldDisplay = toDisplayStdCost(ing);
+      ing.unidade = newUnit;
+      ing.custo_unit_ref = fromDisplayStdCost(oldDisplay, newUnit);
+      renderModalIngredientRows();
+    }
+
+    function handleModalIngredientCostInput(idx, rawDisplay) {
+      const ing = modalRecipeIngredients[idx];
+      if (!ing) return;
+      ing._costTouched = true;
+      ing.custo_unit_ref = fromDisplayStdCost(rawDisplay, ing.unidade);
+      updateModalRecipeCostPreview();
+    }
+
     function renderModalIngredientRows() {
       const container = document.getElementById('recipe-ing-rows');
       if (!container) return;
-      container.innerHTML = modalRecipeIngredients.map((ing, i) => `
+      container.innerHTML = modalRecipeIngredients.map((ing, i) => {
+        const unitLabel = getDisplayPriceUnit(ing.unidade);
+        const dispCost = toDisplayStdCost(ing);
+        return `
         <div class="grid grid-cols-12 gap-1.5 items-center bg-stone-50 p-2 rounded-xl border border-stone-200">
-          <input type="text" value="${escHTML(ing.nome)}" oninput="modalRecipeIngredients[${i}].nome=this.value; modalRecipeIngredients[${i}].estoque_match=normText(this.value);" placeholder="Ingrediente" class="col-span-4 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
-          <input type="number" step="0.5" min="0.5" value="${ing.qtd_por_pessoa}" oninput="modalRecipeIngredients[${i}].qtd_por_pessoa=parseFloat(this.value)||0" placeholder="Qtd" class="col-span-2 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
-          <select onchange="modalRecipeIngredients[${i}].unidade=this.value" class="col-span-2 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
+          <input type="text" value="${escHTML(ing.nome)}" oninput="handleModalIngredientNameInput(${i}, this.value)" placeholder="Ingrediente" class="col-span-12 sm:col-span-4 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
+          <input type="number" step="0.5" min="0.5" value="${ing.qtd_por_pessoa}" oninput="modalRecipeIngredients[${i}].qtd_por_pessoa=parseFloat(this.value)||0; updateModalRecipeCostPreview();" placeholder="Qtd" class="col-span-4 sm:col-span-2 px-2 py-1 text-xs bg-white border border-stone-300 rounded-lg" required />
+          <select onchange="handleModalIngredientUnitChange(${i}, this.value)" class="col-span-3 sm:col-span-1 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
             ${['g', 'ml', 'un'].map(u => `<option value="${u}" ${ing.unidade === u ? 'selected' : ''}>${u}</option>`).join('')}
           </select>
-          <select onchange="modalRecipeIngredients[${i}].dieta=this.value" class="col-span-3 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
+          <div class="col-span-5 sm:col-span-2 flex items-center gap-1 bg-white border border-stone-300 rounded-lg px-1.5 py-0.5" title="Custo-padrão em R$/${unitLabel}">
+            <input type="number" id="rec-ing-cost-${i}" step="0.10" min="0" value="${dispCost}" oninput="handleModalIngredientCostInput(${i}, this.value)" placeholder="0.00" class="w-full text-xs font-bold bg-transparent focus:outline-none text-right" required />
+            <span class="text-[10px] font-bold text-stone-400 shrink-0">/${unitLabel}</span>
+          </div>
+          <select onchange="modalRecipeIngredients[${i}].dieta=this.value; updateModalRecipeCostPreview();" class="col-span-10 sm:col-span-2 px-1 py-1 text-xs bg-white border border-stone-300 rounded-lg">
             <option value="todos" ${ing.dieta === 'todos' ? 'selected' : ''}>Todos</option>
-            <option value="padrao" ${ing.dieta === 'padrao' ? 'selected' : ''}>Padrão/Carne</option>
+            <option value="padrao" ${ing.dieta === 'padrao' ? 'selected' : ''}>Padrão</option>
             <option value="veg" ${ing.dieta === 'veg' ? 'selected' : ''}>Só Veg</option>
           </select>
-          <button type="button" onclick="modalRecipeIngredients.splice(${i},1); renderModalIngredientRows();" class="col-span-1 text-red-600 font-bold text-center">×</button>
+          <button type="button" onclick="modalRecipeIngredients.splice(${i},1); renderModalIngredientRows();" class="col-span-2 sm:col-span-1 text-red-600 font-bold text-center">×</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
+      updateModalRecipeCostPreview();
     }
 
     function addModalIngredientRow() {
-      modalRecipeIngredients.push({ nome: '', qtd_por_pessoa: 50, unidade: 'g', dieta: 'todos', custo_unit_ref: 0.015, estoque_match: '' });
+      modalRecipeIngredients.push({ nome: '', qtd_por_pessoa: 50, unidade: 'g', dieta: 'todos', custo_unit_ref: 0.015, estoque_match: '', _costTouched: false });
       renderModalIngredientRows();
     }
 
@@ -7851,12 +8414,18 @@
       const usa_arroz_feijao = document.getElementById('rec-af').checked;
       const prato_especial = document.getElementById('rec-esp').checked;
       const notas_preparo = document.getElementById('rec-notas').value.trim();
-      const ingredientes = modalRecipeIngredients.filter(i => i.nome.trim()).map(i => ({
-        ...i,
-        is_arroz: normText(i.nome) === 'arroz',
-        is_feijao: normText(i.nome).includes('feijao'),
-        estoque_match: i.estoque_match || normText(i.nome)
-      }));
+      const ingredientes = modalRecipeIngredients.filter(i => i.nome.trim()).map(i => {
+        const clean = { ...i };
+        delete clean._costTouched;
+        return {
+          ...clean,
+          qtd_por_pessoa: Math.max(0, Number(clean.qtd_por_pessoa) || 0),
+          custo_unit_ref: Math.max(0, Number(clean.custo_unit_ref) || 0),
+          is_arroz: normText(clean.nome) === 'arroz',
+          is_feijao: normText(clean.nome).includes('feijao'),
+          estoque_match: clean.estoque_match || normText(clean.nome)
+        };
+      });
 
       const payload = { nome, descricao, usa_arroz_feijao, prato_especial, notas_preparo, ingredientes };
       try {
@@ -7869,7 +8438,7 @@
           }
           if (idx !== -1) state.recipes[idx] = { ...state.recipes[idx], ...payload };
           recordLocalAudit('receitas_padrao', 'UPDATE', existingId, nome, oldCopy, state.recipes[idx]);
-          showToast('Receita padrão atualizada!', 'success');
+          showToast('Receita e custos-padrão atualizados!', 'success');
         } else {
           if (isCloudMode) {
             const { data: inserted, error } = await sb.from('receitas_padrao').insert(payload).select().single();
@@ -7884,8 +8453,14 @@
             state.selectedRecipeId = newId;
             recordLocalAudit('receitas_padrao', 'INSERT', newId, nome, null, rec);
           }
-          showToast('Nova receita padrão cadastrada!', 'success');
+          showToast('Nova receita padrão e custos salvos!', 'success');
         }
+        syncRecipeCostsToCatalog(state.recipes);
+        saveRecipeCostCatalogLocal();
+        if (isCloudMode) {
+          await sb.from('configuracoes').upsert({ chave: 'receitas_custos_padrao', valor: state.recipeCostCatalog });
+        }
+        state.recipeCostsDirty = false;
         saveLocalData();
         closeModal();
         renderActiveTab();
@@ -7931,6 +8506,18 @@
       const gestao = isGestao();
       document.getElementById('receitas-migration-banner').classList.toggle('hidden', !isCloudMode || dbFlags.hasRecipesTable);
       document.getElementById('btn-save-golden').classList.toggle('hidden', !gestao);
+      const saveCostsBtn = document.getElementById('btn-save-recipe-costs');
+      if (saveCostsBtn) saveCostsBtn.classList.toggle('hidden', !gestao);
+      const persistBadge = document.getElementById('bom-cost-persist-badge');
+      if (persistBadge) {
+        if (state.recipeCostsDirty) {
+          persistBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span> Alterações não salvas';
+        } else if (isCloudMode) {
+          persistBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> ${dbFlags.hasRecipesTable ? 'Salvo no Supabase (receitas + config)' : 'Custos salvos no Supabase (config)'}`;
+        } else {
+          persistBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Salvo neste navegador (Demo Local)';
+        }
+      }
 
       const champ = getChampionForecast();
       if (!state.bomTargetQ) state.bomTargetQ = champ.point;
@@ -8044,7 +8631,16 @@
                 ? `<span class="px-2.5 py-1 rounded-lg bg-orange-100 text-[#C85A32] font-extrabold text-xs">${fmtMeasure(it.netBuy, it.unidade)}</span>`
                 : '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-[#2F6F4E] font-bold text-xs">✓ Coberto</span>'}
             </td>
-            <td class="py-2.5 px-4 text-right font-bold text-stone-800 whitespace-nowrap">${it.netBuy > 0 ? fmtBRL(it.estCostNet) : 'R$ 0,00'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              ${gestao
+                ? `<div class="inline-flex items-center gap-1 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1" title="Custo-padrão editável (R$/${getDisplayPriceUnit(it.unidade)})">
+                     <span class="text-[10px] font-bold text-stone-400">R$</span>
+                     <input type="number" step="0.10" min="0" value="${toDisplayStdCost(it)}" oninput="updateBomIngredientStdCost(${recipe.id}, ${it.idx}, this.value)" onchange="saveRecipeStandardCosts(${recipe.id}, true)" class="w-16 text-xs font-bold text-right bg-transparent focus:outline-none text-stone-900" />
+                     <span class="text-[10px] font-bold text-stone-500">/${getDisplayPriceUnit(it.unidade)}</span>
+                   </div>`
+                : `<span class="text-xs font-semibold text-stone-600">${fmtStdCostLabel(it)}</span>`}
+            </td>
+            <td id="bom-row-cost-${it.idx}" class="py-2.5 px-4 text-right font-bold text-stone-800 whitespace-nowrap">${it.netBuy > 0 ? fmtBRL(it.estCostNet) : 'R$ 0,00'}</td>
           </tr>
         `;
       }).join('');
@@ -12731,12 +13327,13 @@
       }
 
       // 3B) Simulação de Monte Carlo / Risco de Ruptura ("vai faltar comida?", "qual o risco de ruptura?")
-      if (/\b(?:vai\s+faltar\s+comida|faltar\s+comida|faltar\s+proteina|risco\s+de\s+ruptura|monte\s+carlo|sobrar\s+arroz)\b/.test(norm)) {
+      if (/\b(?:vai\s+faltar\s+comida|faltar\s+comida|faltar\s+proteina|risco\s+de\s+ruptura|monte\s+carlo|sobrar\s+comida)\b/.test(norm)) {
         const { activeRes, champ } = getActiveModelResultForMC();
         const mc = runMonteCarloRupture(activeRes, champ);
+        const recName = mc.recipe ? mc.recipe.nome.split('+')[0].trim() : 'receita atual';
         return {
           ok: true,
-          msg: `Monte Carlo (${mc.planQ} pessoas · ${fmtBRL(mc.budget)}): ${fmtNum(mc.probShortProt, 0)}% de chance de faltar proteína${mc.medianRuptureTime && mc.probShortProt >= 1 ? ` (~${mc.medianRuptureTime})` : ''}, ${fmtNum(mc.probLeftoverRice, 0)}% de sobrar arroz e ${fmtNum(mc.probOverBudget, 0)}% de estourar o caixa.`
+          msg: `Monte Carlo (${recName} · ${mc.planQ} pess. · ${fmtBRL(mc.budget)}): ${fmtNum(mc.probShortAny, 0)}% de chance de faltar porção, ${fmtNum(mc.probSurplusAny, 0)}% de sobrar (~${fmtBRL(mc.medianSurplusValue)}) e ${fmtNum(mc.probOverBudget, 0)}% de estourar o caixa.`
         };
       }
 
@@ -13183,7 +13780,7 @@
         rerollMonteCarlo();
         highlightVoiceField(document.getElementById('pred-montecarlo-card'));
         const mc = state.mcLastResult;
-        return { ok: true, msg: mc ? `Monte Carlo (5.000 cenários): ${fmtNum(mc.probShortProt, 0)}% de faltar proteína e ${fmtNum(mc.probLeftoverRice, 0)}% de sobrar arroz.` : 'Simulador de Monte Carlo atualizado.' };
+        return { ok: true, msg: mc ? `Monte Carlo (5.000 cenários): ${fmtNum(mc.probShortAny, 0)}% de chance de faltar porção, ${fmtNum(mc.probSurplusAny, 0)}% de sobrar e ${fmtNum(mc.probOverBudget, 0)}% de estourar o caixa.` : 'Simulador de Monte Carlo atualizado.' };
       }
       if (!isExplainReq && /\bplano\s+seguro\b/.test(norm)) {
         if (state.activeTab !== 'preditivo') switchTab('preditivo');
