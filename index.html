@@ -1715,7 +1715,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="openNfceScannerModal(null)" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">
-              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Ler Cupom (Foto/QR)
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Ler QR Code (NFC-e)
             </button>
             <button type="button" onclick="openCsvModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar CSV
@@ -1765,8 +1765,15 @@
             </div>
 
             <div class="lg:col-span-2">
-              <label class="block text-xs font-semibold text-stone-600 mb-1.5">Comprovante Fiscal (Foto/PDF)</label>
-              <input type="file" id="inp-comprovante" accept="image/*,application/pdf" class="w-full text-xs text-stone-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-200 file:text-stone-800 hover:file:bg-stone-300 bg-stone-50 border border-stone-300 rounded-xl p-1" />
+              <label class="block text-xs font-semibold text-stone-600 mb-1.5">Comprovante Fiscal (Guardar Foto / PDF)</label>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="triggerFormReceiptCamera()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shrink-0 shadow-sm transition-colors" title="Abrir câmera do celular para guardar a foto do comprovante no banco de dados">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i> Tirar Foto
+                </button>
+                <input type="file" id="inp-comprovante-camera" accept="image/*" capture="environment" class="hidden" onchange="handleFormCameraSelected(event)" />
+                <input type="file" id="inp-comprovante" accept="image/*,application/pdf" onchange="handleFormFileSelected(event)" class="w-full min-w-0 text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-200 file:text-stone-800 hover:file:bg-stone-300 bg-stone-50 border border-stone-300 rounded-xl p-1" />
+              </div>
+              <div id="inp-comprovante-status" class="hidden text-[11px] font-semibold text-[#2F6F4E] mt-1"></div>
             </div>
           </div>
 
@@ -3270,6 +3277,7 @@
 
   <!-- INPUT OCULTO PARA UPLOAD DE CUPOM NA LINHA DA TABELA -->
   <input type="file" id="row-receipt-input" accept="image/*,application/pdf" class="hidden" onchange="handleRowReceiptSelected(event)" />
+  <input type="file" id="row-receipt-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleRowReceiptSelected(event)" />
 
 
   <!-- OVERLAY MODO TELA CHEIA PARA CELULAR (CONTADOR DE EXPEDIÇÃO) -->
@@ -4353,6 +4361,7 @@
     }
 
     function closeModal() {
+      if (typeof stopLiveQrScanner === 'function') stopLiveQrScanner(false);
       const ov = document.getElementById('modal-overlay');
       if (!ov || ov.classList.contains('hidden')) return;
       ov.classList.add('hidden');
@@ -5091,6 +5100,52 @@
       });
     }
 
+    let pendingFormReceiptCameraFile = null;
+
+    function triggerFormReceiptCamera() {
+      if (!isGestao()) return;
+      const inp = document.getElementById('inp-comprovante-camera');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    function handleFormCameraSelected(e) {
+      const file = e.target?.files?.[0] || null;
+      pendingFormReceiptCameraFile = file;
+      const fileInp = document.getElementById('inp-comprovante');
+      if (file && fileInp) fileInp.value = '';
+      const stEl = document.getElementById('inp-comprovante-status');
+      if (stEl) {
+        if (file) {
+          stEl.classList.remove('hidden');
+          stEl.textContent = `📷 Foto pronta para guardar no banco: ${file.name}`;
+        } else {
+          stEl.classList.add('hidden');
+          stEl.textContent = '';
+        }
+      }
+    }
+
+    function handleFormFileSelected(e) {
+      const file = e.target?.files?.[0] || null;
+      if (file) pendingFormReceiptCameraFile = null;
+      const stEl = document.getElementById('inp-comprovante-status');
+      if (stEl) {
+        stEl.classList.add('hidden');
+        stEl.textContent = '';
+      }
+    }
+
+    function triggerRowReceiptCamera(editionId) {
+      if (!isGestao()) return;
+      pendingReceiptEditionId = editionId;
+      const inp = document.getElementById('row-receipt-camera-input');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
     function triggerRowReceiptUpload(editionId) {
       if (!isGestao()) return;
       pendingReceiptEditionId = editionId;
@@ -5193,7 +5248,7 @@
       const tempo_operacao_min = Math.max(15, parseInt(document.getElementById('inp-tempo').value, 10) || 180);
       const custoRaw = document.getElementById('inp-custo').value;
       const custo_total = custoRaw !== '' ? Math.max(0, parseFloat(custoRaw)) : null;
-      const file = document.getElementById('inp-comprovante').files?.[0];
+      const file = pendingFormReceiptCameraFile || document.getElementById('inp-comprovante').files?.[0];
 
       try {
         let comprovante_url = editId ? (state.editions.find(x => x.id === Number(editId))?.comprovante_url || null) : null;
@@ -5287,6 +5342,9 @@
 
     function resetEditionForm() {
       document.getElementById('edition-form').reset();
+      pendingFormReceiptCameraFile = null;
+      const compSt = document.getElementById('inp-comprovante-status');
+      if (compSt) { compSt.classList.add('hidden'); compSt.textContent = ''; }
       document.getElementById('edit-id').value = '';
       document.getElementById('inp-local').value = '3° andar do Bloco G';
       document.getElementById('inp-tempo').value = 180;
@@ -5423,9 +5481,15 @@
         const hasCost = ed.custo_total !== null && ed.custo_total !== undefined;
         const unit = hasCost ? getCustoUnit(ed) : null;
         const cupomBtn = ed.comprovante_url
-          ? `<button onclick="viewReceipt(${ed.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-[#2F6F4E] border border-emerald-200 hover:bg-emerald-100">📄 Ver Cupom</button>`
+          ? `<div class="inline-flex items-center justify-center gap-1 flex-wrap">
+               <button onclick="viewReceipt(${ed.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-[#2F6F4E] border border-emerald-200 hover:bg-emerald-100">📄 Ver Cupom</button>
+               ${gestao ? `<button onclick="triggerRowReceiptCamera(${ed.id})" title="Tirar nova foto do comprovante e substituir no banco" class="inline-flex items-center justify-center px-2 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 hover:bg-orange-50 hover:text-[#C85A32]">📷</button>` : ''}
+             </div>`
           : (gestao
-              ? `<button onclick="triggerRowReceiptUpload(${ed.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200">+ Anexar</button>`
+              ? `<div class="inline-flex items-center justify-center gap-1 flex-wrap">
+                   <button onclick="triggerRowReceiptCamera(${ed.id})" title="Abrir câmera e guardar foto do comprovante no banco de dados" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-[#C85A32] border border-orange-200 hover:bg-orange-100">📷 Foto</button>
+                   <button onclick="triggerRowReceiptUpload(${ed.id})" title="Anexar imagem ou PDF da galeria" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200">+ Arq.</button>
+                 </div>`
               : '<span class="text-stone-300 text-xs">–</span>');
 
         return `
@@ -11587,6 +11651,7 @@
       compressedBase64: null,
       mimeType: 'image/jpeg',
       qrUrl: '',
+      liveQrActive: false,
       statusMsg: '',
       statusTone: 'info',
       loading: false,
@@ -11993,6 +12058,104 @@
       return { previewDataUrl: compressedDataUrl, compressedBase64, mimeType: 'image/jpeg', qrUrl };
     }
 
+
+    let nfceLiveQrStream = null;
+    let nfceLiveQrTimer = null;
+
+    function stopLiveQrScanner(rerender = false) {
+      if (nfceLiveQrTimer) {
+        clearTimeout(nfceLiveQrTimer);
+        nfceLiveQrTimer = null;
+      }
+      if (nfceLiveQrStream) {
+        try { nfceLiveQrStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        nfceLiveQrStream = null;
+      }
+      const wasActive = !!nfceModalState.liveQrActive;
+      nfceModalState.liveQrActive = false;
+      if (rerender && wasActive) renderNfceScannerModal();
+    }
+
+    async function startLiveQrScanner() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        nfceModalState.statusTone = 'warning';
+        nfceModalState.statusMsg = 'Câmera ao vivo não suportada neste navegador. Cole o link do QR Code ou use o botão de foto abaixo.';
+        renderNfceScannerModal();
+        return;
+      }
+      stopLiveQrScanner(false);
+      nfceModalState.liveQrActive = true;
+      nfceModalState.statusTone = 'info';
+      nfceModalState.statusMsg = 'Aponte a câmera apenas para o QR Code da NFC-e SP (sem precisar tirar foto)...';
+      renderNfceScannerModal();
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        nfceLiveQrStream = stream;
+        const video = document.getElementById('nfce-qr-video');
+        if (!video) { stopLiveQrScanner(false); return; }
+        video.srcObject = stream;
+        await video.play();
+
+        const scanCanvas = document.createElement('canvas');
+        const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+        const detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+
+        const tick = async () => {
+          if (!nfceModalState.liveQrActive || !nfceLiveQrStream) return;
+          try {
+            if (video.readyState >= 2 && video.videoWidth > 0) {
+              let foundUrl = '';
+              if (detector) {
+                try {
+                  const codes = await detector.detect(video);
+                  const hit = (codes || []).find(c => isValidSefazSpUrl(c.rawValue));
+                  if (hit) foundUrl = hit.rawValue.trim();
+                } catch (e) {}
+              }
+              if (!foundUrl && typeof window.jsQR === 'function') {
+                const maxW = 640;
+                const sc = Math.min(1, maxW / video.videoWidth);
+                scanCanvas.width = Math.max(1, Math.round(video.videoWidth * sc));
+                scanCanvas.height = Math.max(1, Math.round(video.videoHeight * sc));
+                scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+                const imgData = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+                const decoded = window.jsQR(imgData.data, scanCanvas.width, scanCanvas.height, { inversionAttempts: 'dontInvert' });
+                if (decoded && isValidSefazSpUrl(decoded.data)) {
+                  foundUrl = decoded.data.trim();
+                }
+              }
+
+              if (foundUrl) {
+                stopLiveQrScanner(false);
+                nfceModalState.qrUrl = foundUrl;
+                // Leitura pura por QR Code: limpa eventual imagem anterior para não acionar OCR à toa
+                nfceModalState.file = null;
+                nfceModalState.previewDataUrl = null;
+                nfceModalState.compressedBase64 = null;
+                nfceModalState.statusTone = 'success';
+                nfceModalState.statusMsg = 'QR Code NFC-e SP lido! Consultando os itens na SEFAZ-SP...';
+                renderNfceScannerModal();
+                await processNfceCapture();
+                return;
+              }
+            }
+          } catch (e) {}
+          nfceLiveQrTimer = setTimeout(tick, 180);
+        };
+        nfceLiveQrTimer = setTimeout(tick, 250);
+      } catch (err) {
+        console.error(err);
+        stopLiveQrScanner(false);
+        nfceModalState.statusTone = 'error';
+        nfceModalState.statusMsg = 'Não foi possível abrir a câmera. Verifique a permissão de câmera do navegador ou cole o link do QR Code.';
+        renderNfceScannerModal();
+      }
+    }
+
     function openNfceScannerModal(editionId = null) {
       if (!isGestao()) {
         showToast('Faça login na Área da Gestão para importar cupons fiscais.', 'warning');
@@ -12012,6 +12175,7 @@
         compressedBase64: null,
         mimeType: 'image/jpeg',
         qrUrl: '',
+      liveQrActive: false,
         statusMsg: '',
         statusTone: 'info',
         loading: false,
@@ -12169,35 +12333,50 @@
             </div>
           </div>
 
-          <!-- Captura Única: Foto do Cupom (com leitura automática do QR Code) -->
+          <!-- Captura Principal: Leitura Direta do QR Code NFC-e SP (Câmera ao Vivo ou Link) + Plano B Foto -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-4 rounded-2xl bg-gradient-to-r from-orange-50/70 via-stone-50 to-emerald-50/50 border border-stone-200">
-            <div class="md:col-span-8 space-y-2">
-              <div class="text-xs font-extrabold text-stone-900">1. Tire uma foto do Cupom Fiscal (NFC-e SP)</div>
-              <p class="text-[11px] text-stone-600">O sistema tenta ler o <strong>QR Code direto da própria foto</strong> (SEFAZ-SP) e, se não estiver legível, lê os itens pela imagem automaticamente via Edge Function.</p>
+            <div class="md:col-span-7 space-y-2">
+              <div class="text-xs font-extrabold text-stone-900">1. Ler QR Code da NFC-e SP (ou Foto como Plano B)</div>
+              <p class="text-[11px] text-stone-600">Aponte a câmera <strong>apenas para o QR Code</strong> para importar os itens direto da SEFAZ-SP (sem precisar guardar a foto aqui). Para guardar a foto do comprovante no banco separadamente, use o botão <strong>📷 Foto</strong> na Aba 1 (Controle Global).</p>
               <div class="flex flex-wrap items-center gap-2 pt-1">
-                <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors">
-                  <i data-lucide="camera" class="w-4 h-4"></i>
-                  <span>${st.file ? 'Trocar Foto do Cupom' : 'Tirar Foto / Escolher Imagem'}</span>
+                ${st.liveQrActive
+                  ? `<button type="button" onclick="stopLiveQrScanner(true)" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors">
+                       <i data-lucide="video-off" class="w-4 h-4"></i> Parar Câmera QR
+                     </button>`
+                  : `<button type="button" onclick="startLiveQrScanner()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors">
+                       <i data-lucide="qr-code" class="w-4 h-4"></i> Escanear só QR Code (Ao Vivo)
+                     </button>`}
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl cursor-pointer transition-colors" title="Plano B: enviar foto do cupom para leitura automática">
+                  <i data-lucide="camera" class="w-3.5 h-3.5 text-[#2F6F4E]"></i>
+                  <span>${st.file ? 'Trocar Foto (Plano B)' : 'Ler por Foto (Plano B)'}</span>
                   <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNfcePhotoSelected(event)" />
                 </label>
                 <button type="button" onclick="loadDemoSimulatedNfce()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular Cupom Real (Teste)
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Simular Cupom (Teste)
                 </button>
               </div>
               <div class="flex items-center gap-2 pt-1">
-                <input type="url" id="nfce-qr-manual" value="${escHTML(st.qrUrl)}" oninput="nfceModalState.qrUrl = this.value.trim()" placeholder="Opcional: colar link https://www.nfce.fazenda.sp.gov.br/qrcode?p=..." class="flex-1 px-2.5 py-1.5 text-[11px] bg-white border border-stone-300 rounded-lg" />
+                <input type="url" id="nfce-qr-manual" value="${escHTML(st.qrUrl)}" oninput="nfceModalState.qrUrl = this.value.trim()" placeholder="Ou cole o link do QR Code: https://www.nfce.fazenda.sp.gov.br/qrcode?p=..." class="flex-1 px-2.5 py-1.5 text-[11px] bg-white border border-stone-300 rounded-lg" />
                 <button type="button" onclick="processNfceCapture()" ${st.loading ? 'disabled' : ''} class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-50 rounded-lg shrink-0">
-                  ${st.loading ? 'Lendo...' : 'Extrair Dados'}
+                  ${st.loading ? 'Lendo...' : 'Ler QR / Extrair'}
                 </button>
               </div>
             </div>
-            <div class="md:col-span-4 flex items-center justify-center">
-              ${st.previewDataUrl
-                ? `<img src="${st.previewDataUrl}" alt="Prévia do Cupom Fiscal" class="max-h-36 rounded-xl border border-stone-300 shadow-sm object-contain bg-white" />`
-                : `<div class="w-full h-28 rounded-xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-400 text-[11px] p-3 text-center">
-                     <i data-lucide="receipt" class="w-6 h-6 mb-1"></i>
-                     <span>Prévia da nota fiscal</span>
-                   </div>`}
+            <div class="md:col-span-5 flex items-center justify-center">
+              ${st.liveQrActive
+                ? `<div class="relative w-full overflow-hidden rounded-xl border-2 border-[#C85A32] bg-black shadow-md">
+                     <video id="nfce-qr-video" playsinline muted class="w-full h-44 object-cover block"></video>
+                     <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                       <div class="w-28 h-28 rounded-xl border-2 border-amber-300/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+                     </div>
+                     <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-300 whitespace-nowrap">Enquadre o QR Code da nota</div>
+                   </div>`
+                : (st.previewDataUrl
+                  ? `<img src="${st.previewDataUrl}" alt="Prévia do Cupom Fiscal" class="max-h-40 rounded-xl border border-stone-300 shadow-sm object-contain bg-white" />`
+                  : `<div class="w-full h-32 rounded-xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-stone-400 text-[11px] p-3 text-center">
+                       <i data-lucide="qr-code" class="w-7 h-7 mb-1"></i>
+                       <span>Clique em <strong>Escanear só QR Code</strong> para apontar a câmera</span>
+                     </div>`)}
             </div>
           </div>
 
@@ -13174,7 +13353,7 @@
                 <p class="text-[11px] text-stone-500">Quando há nota fiscal itemizada: <code>VP = (Pr − Pp) × Qr</code> (Fornecedores) e <code>VQ = (Qr − Qp) × Pp</code> (Eficiência/Cozinha).</p>
               </div>
               ${gestao ? `<div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openNfceScannerModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler Cupom (Foto / QR)</button>
+                <button type="button" onclick="openNfceScannerModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm transition-colors"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler QR Code / Cupom</button>
                 <button type="button" onclick="openLevel3SkuModal(${cur.ed.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl transition-colors"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Lançar Manual</button>
               </div>` : ''}
             </div>
