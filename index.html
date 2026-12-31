@@ -3358,9 +3358,13 @@
             </div>
           </div>
           <div id="voice-transcript-box" class="text-sm font-semibold text-stone-800 min-h-[24px] break-words leading-snug">
-            <span class="text-stone-400 font-normal">Diga "Mumu" para chamar, dê comandos naturais ou diga "Mumu, vai embora".</span>
+            <span class="text-stone-400 font-normal">Diga "Mumu" para chamar, dê comandos naturais ou faça perguntas complexas para a IA.</span>
           </div>
-          <div id="voice-feedback-box" class="hidden text-xs font-bold pt-1.5 border-t border-stone-200/60 leading-snug"></div>
+          <div id="voice-feedback-box" class="hidden text-xs font-bold pt-1.5 border-t border-stone-200/60 leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line break-words"></div>
+          <div id="mumu-agent-meta" class="hidden pt-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-stone-500">
+            <span id="mumu-agent-trace" class="truncate"></span>
+            <button type="button" id="mumu-clear-chat-btn" onclick="clearMumuAgentMemory(false)" class="hidden text-[#C85A32] hover:underline shrink-0">Limpar conversa</button>
+          </div>
         </div>
 
         <!-- Barra de Comando por Texto -->
@@ -3393,11 +3397,16 @@
             <button type="button" onclick="runVoiceCommandText('Fechar o domingo')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Fechar domingo"</button>
             <button type="button" onclick="runVoiceCommandText('Vai vir muita gente domingo?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Vai vir muita gente?"</button>
             <button type="button" onclick="runVoiceCommandText('Quais panelas tão faltando?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Panelas faltando?"</button>
+            <button type="button" onclick="runVoiceCommandText('Analisa: se vierem 50 pessoas com 200 reais de caixa, qual receita compensa mais e qual o risco de faltar comida?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900">✨ "Analisa 50 pess. c/ R$ 200"</button>
           </div>
         </div>
 
         <!-- Guia Completo Colapsável -->
         <div id="voice-cheatsheet" class="hidden max-h-56 overflow-y-auto p-3 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2.5 leading-relaxed">
+          <div>
+            <strong class="text-stone-900 block">✨ Agente IA Híbrido (Tool Calling Real · Gemini / Groq):</strong>
+            Faça perguntas analíticas ou combine várias abas de uma vez: <strong>"Analisa se 200 reais dá pra 50 pessoas e qual o risco de faltar comida"</strong> · <strong>"Compara nossos custos com o desvio da Aba 9"</strong> · <strong>"Faz um diagnóstico completo pra reunião da AMORCRUSP"</strong>. Você também pode prefixar com <strong>"Mumu IA, ..."</strong>.
+          </div>
           <div>
             <strong class="text-stone-900 block">🧭 Fluxos Guiados (Conversa Passo a Passo · 0 tokens):</strong>
             <strong>"Vamos abrir a cozinha"</strong> (escolhe prato via Panela Reversa, prevê público/Monte Carlo, monta lista e liga cronômetro) · <strong>"Planejar compras"</strong> / <strong>"Só temos 180 reais no caixa"</strong> · <strong>"Fechar o domingo"</strong> (envia expedição p/ Aba 1 e anota equipamento que faltou). Durante o fluxo, responda <strong>"não sei"</strong>, <strong>"opção 1"</strong>, <strong>"voltar"</strong> ou <strong>"cancelar"</strong>.
@@ -5193,7 +5202,17 @@
         summary: 'Permite que o Mumu conduza rotinas completas em vários passos (Abrir a Cozinha, Planejar Compras e Fechar o Domingo) e entenda perguntas em português informal do dia a dia (sem precisar dizer "CAPEX", "SROI", "VOF" ou "previsão de demanda"), rodando direto no navegador sem gastar cota de IA.',
         formula: 'Fala Informal → Extrator de Sinais + Árvore if/else → Fluxo Multi-Turno (Aba 7 → Aba 3 → Aba 7 → Aba 8)',
         example: 'Ao dizer "vamos abrir a cozinha" e responder "não sei" quando ele perguntar o prato e o público, o Mumu consulta sozinho a Panela Reversa (Aba 7) e o Modelo Campeão + Monte Carlo (Aba 3) para montar sua lista líquida de compras.',
-        related: ['web_speech_api', 'mumu_llm_bridge', 'panela_reversa', 'monte_carlo']
+        related: ['web_speech_api', 'mumu_llm_bridge', 'agente_ia_mumu', 'panela_reversa', 'monte_carlo']
+      },
+      agente_ia_mumu: {
+        term: 'Agente IA Híbrido do Mumu (Fase 3)',
+        full: 'Roteador em Cascata (Local → Fluxo Guiado → LLM com Tool Calling Real nas 9 Abas)',
+        category: 'operacao',
+        summary: 'Combina 3 camadas de inteligência: (1) comandos rápidos e árvore informal rodam 100% no navegador com 0 tokens; (2) rotinas guiadas conduzem etapas no domingo sem IA; e (3) perguntas analíticas, cruzamentos entre abas ou frases fora do padrão escalam para o Gemini ou Groq, que aciona 16 ferramentas reais do painel sem inventar números.',
+        formula: 'Fala → Camada 1/2 Local (0ms · 0 tokens) → Se analítico ou não reconhecido → Camada 3 LLM + 16 Tools (RBAC garantido)',
+        example: 'Pergunte: "Se vierem 50 pessoas e só tivermos R$ 200, qual receita compensa mais e qual o risco de faltar comida?" — a IA executa a Panela Reversa (Aba 7) e o Monte Carlo (Aba 3) e responde com os números exatos.',
+        note: 'Segurança RBAC: ferramentas de leitura funcionam na Transparência Pública, mas qualquer alteração (estoque, +1 Gargalo CAPEX, leitor de cupom) continua exigindo login na Área da Gestão.',
+        related: ['mumu_llm_bridge', 'fluxo_guiado_mumu', 'web_speech_api', 'monte_carlo', 'panela_reversa']
       }
     };
 
@@ -15312,10 +15331,19 @@
       if (!voiceState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
       try {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(text));
+        let spoken = String(text)
+          .replace(/[*_`#]+/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (spoken.length > 340) {
+          const cut = spoken.slice(0, 340);
+          const lastDot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+          spoken = (lastDot > 120 ? cut.slice(0, lastDot + 1) : cut) + ' Veja o detalhe completo na tela.';
+        }
+        const u = new SpeechSynthesisUtterance(spoken);
         u.lang = 'pt-BR';
         u.rate = 1.08;
-        const estMs = Math.min(7000, Math.max(1200, String(text).length * 62));
+        const estMs = Math.min(11000, Math.max(1200, spoken.length * 58));
         voiceState.ttsBusyUntil = Date.now() + estMs;
         u.onend = () => { voiceState.ttsBusyUntil = Date.now() + 260; };
         u.onerror = () => { voiceState.ttsBusyUntil = 0; };
@@ -17728,20 +17756,46 @@
     function renderVoiceResult(transcript, result) {
       const tBox = document.getElementById('voice-transcript-box');
       const fBox = document.getElementById('voice-feedback-box');
+      const metaBox = document.getElementById('mumu-agent-meta');
+      const traceEl = document.getElementById('mumu-agent-trace');
+      const clearBtn = document.getElementById('mumu-clear-chat-btn');
+
       if (tBox) tBox.textContent = `“${transcript}”`;
       if (fBox) {
         fBox.classList.remove('hidden');
-        fBox.className = result.ok
-          ? 'text-xs font-bold pt-1.5 border-t border-stone-200/60 text-[#2F6F4E]'
-          : 'text-xs font-bold pt-1.5 border-t border-stone-200/60 text-amber-700';
-        const enginePrefix = result.engine === 'flow' ? '🧭 ' : (result.ok ? '✓ ' : '⚠ ');
-        fBox.textContent = enginePrefix + result.msg;
+        const baseCls = 'text-xs pt-1.5 border-t border-stone-200/60 leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line break-words';
+        if (result.pending) {
+          fBox.className = `${baseCls} font-semibold text-[#C85A32] animate-pulse`;
+          fBox.textContent = result.msg;
+        } else if (result.engine === 'llm') {
+          fBox.className = `${baseCls} font-semibold ${result.ok ? 'text-stone-800' : 'text-amber-700'}`;
+          fBox.textContent = (result.ok ? '✨ ' : '⚠ ') + result.msg;
+        } else {
+          fBox.className = `${baseCls} font-bold ${result.ok ? 'text-[#2F6F4E]' : 'text-amber-700'}`;
+          const enginePrefix = result.engine === 'flow' ? '🧭 ' : (result.ok ? '✓ ' : '⚠ ');
+          fBox.textContent = enginePrefix + result.msg;
+        }
       }
+
+      if (metaBox && traceEl) {
+        const hasMem = typeof mumuAgentMemory !== 'undefined' && mumuAgentMemory.turns.length > 0;
+        if (result.trace || hasMem) {
+          metaBox.classList.remove('hidden');
+          traceEl.textContent = result.trace || (result.engine === 'flow' ? '🧭 Fluxo Guiado · 0 tokens' : '⚡ Motor Local · 0 tokens');
+          if (clearBtn) clearBtn.classList.toggle('hidden', !hasMem);
+        } else {
+          metaBox.classList.add('hidden');
+        }
+      }
+
       renderMumuFlowUI();
+      if (result.pending) return;
+
       if (!result.dismissed) {
         playVoiceTone(result.ok ? 'ok' : 'err');
       }
-      showToast(result.msg, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
+      const toastText = result.msg.length > 150 ? result.msg.slice(0, 147) + '...' : result.msg;
+      showToast(toastText, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
       if (result.ok) speakVoiceFeedback(result.msg);
     }
 
@@ -17756,8 +17810,7 @@
       } else if (!voiceState.panelOpen && !voiceState.hidden) {
         openVoicePanel();
       }
-      const result = executeVoiceCommand(clean);
-      renderVoiceResult(clean, result);
+      routeMumuCommandHybrid(clean);
     }
 
     function submitVoiceManualCommand(ev) {
@@ -17813,8 +17866,7 @@
             voiceState.mode = 'active';
             updateVoiceUI();
           }
-          const result = executeVoiceCommand(text);
-          renderVoiceResult(text, result);
+          routeMumuCommandHybrid(text);
         }
         return;
       }
@@ -17830,8 +17882,7 @@
           voiceState.lastHandledKey = dedupKey;
           voiceState.lastHandledAt = Date.now();
 
-          const result = executeVoiceCommand(text);
-          renderVoiceResult(text, result);
+          routeMumuCommandHybrid(text);
         }
       }
     }
@@ -18354,7 +18405,7 @@
       return out;
     }
 
-    // Adaptador 1: Google Gemini REST API (v1beta · generateContent · Function Calling nativo)
+    // Adaptador 1: Google Gemini REST API (v1beta · generateContent · Function Calling multi-tool + thoughtSignature)
     async function invokeGeminiDirect({ apiKey, model, systemPrompt, messages, tools, temperature, maxTokens, signal }) {
       const cleanModel = sanitizeMumuModelId(model, MUMU_LLM_PROVIDERS.gemini.defaultModel);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
@@ -18370,34 +18421,50 @@
           if (!respObj || typeof respObj !== 'object' || Array.isArray(respObj)) {
             respObj = { result: respObj };
           }
-          contents.push({
-            role: 'user',
-            parts: [{ functionResponse: { name: msg.name || 'tool', response: respObj } }]
-          });
+          const fnRespPart = { functionResponse: { name: msg.name || 'tool', response: respObj } };
+          // Agrupa respostas consecutivas de ferramentas no mesmo turno 'user' (exigência da API Gemini)
+          const lastEntry = contents[contents.length - 1];
+          if (lastEntry && lastEntry.role === 'user' && lastEntry.parts.every(p => p.functionResponse)) {
+            lastEntry.parts.push(fnRespPart);
+          } else {
+            contents.push({ role: 'user', parts: [fnRespPart] });
+          }
           continue;
         }
         if (msg.role === 'assistant') {
+          // Se o turno veio do Gemini com rawParts (preservando thoughtSignature), reenvia fielmente
+          if (Array.isArray(msg.geminiParts) && msg.geminiParts.length) {
+            contents.push({ role: 'model', parts: msg.geminiParts });
+            continue;
+          }
           const parts = [];
           if (msg.content) parts.push({ text: String(msg.content) });
           if (Array.isArray(msg.toolCalls)) {
             msg.toolCalls.forEach(tc => {
-              parts.push({ functionCall: { name: tc.name, args: tc.args || {} } });
+              const fcPart = { functionCall: { name: tc.name, args: tc.args || {} } };
+              if (tc.thoughtSignature) fcPart.thoughtSignature = tc.thoughtSignature;
+              parts.push(fcPart);
             });
           }
           if (parts.length) contents.push({ role: 'model', parts });
           continue;
         }
-        contents.push({
-          role: 'user',
-          parts: [{ text: String(msg.content || '') }]
-        });
+        const lastEntry = contents[contents.length - 1];
+        if (lastEntry && lastEntry.role === 'user' && !lastEntry.parts.some(p => p.functionResponse)) {
+          lastEntry.parts.push({ text: String(msg.content || '') });
+        } else {
+          contents.push({
+            role: 'user',
+            parts: [{ text: String(msg.content || '') }]
+          });
+        }
       }
 
       const body = {
         contents,
         generationConfig: {
           temperature: Number.isFinite(temperature) ? temperature : 0.2,
-          maxOutputTokens: maxTokens || 600
+          maxOutputTokens: maxTokens || 700
         }
       };
 
@@ -18407,11 +18474,14 @@
 
       if (Array.isArray(tools) && tools.length) {
         body.tools = [{
-          functionDeclarations: tools.map(t => ({
-            name: t.name,
-            description: t.description || '',
-            parameters: toGeminiSchema(t.parameters || { type: 'object', properties: {} })
-          }))
+          functionDeclarations: tools.map(t => {
+            const decl = { name: t.name, description: t.description || '' };
+            const props = t.parameters && t.parameters.properties ? Object.keys(t.parameters.properties) : [];
+            if (props.length > 0) {
+              decl.parameters = toGeminiSchema(t.parameters);
+            }
+            return decl;
+          })
         }];
       }
 
@@ -18441,17 +18511,20 @@
       parts.forEach((p, idx) => {
         if (!p.thought && typeof p.text === 'string' && p.text.trim()) textParts.push(p.text);
         if (p.functionCall && p.functionCall.name) {
-          toolCalls.push({
+          const tc = {
             id: `gem_call_${Date.now()}_${idx}`,
             name: p.functionCall.name,
             args: p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {}
-          });
+          };
+          if (p.thoughtSignature) tc.thoughtSignature = p.thoughtSignature;
+          toolCalls.push(tc);
         }
       });
 
       return {
         text: textParts.join('\n').trim(),
         toolCalls,
+        geminiParts: parts,
         usage: {
           promptTokens: data?.usageMetadata?.promptTokenCount || 0,
           completionTokens: data?.usageMetadata?.candidatesTokenCount || 0,
@@ -18727,6 +18800,7 @@
           transport: cfg.transport,
           text: out.text,
           toolCalls: out.toolCalls,
+          geminiParts: out.geminiParts || null,
           usage: out.usage,
           latencyMs,
           raw: out.raw
@@ -19042,14 +19116,14 @@ serve(async (req) => {
       const isListed = options.some(m => m.id === savedModel);
 
       openModal(
-        'Cérebro IA do Mumu · Fase 1 (Gemini / Groq)',
+        'Cérebro IA do Mumu · Agente Híbrido (Gemini / Groq)',
         `<form id="mumu-llm-form" onsubmit="handleSaveMumuLlmConfig(event)" class="space-y-4">
           <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/90 text-xs text-stone-700 space-y-1.5">
             <div class="font-extrabold text-stone-900 flex items-center gap-1.5">
-              <span>Infraestrutura Multi-Provedor (Com Auto-Detecção de Modelos)</span>
-              ${infoBtn('mumu_llm_bridge')}
+              <span>Roteador Híbrido + Agente IA com 16 Ferramentas nas 9 Abas</span>
+              ${infoBtn('agente_ia_mumu')}
             </div>
-            <p class="leading-relaxed">Comece testando com o <strong>Google Gemini (grátis)</strong> e troque para o <strong>Groq</strong> em 1 clique quando quiser. Se algum modelo for descontinuado (HTTP 404), o Mumu consulta sua chave e escolhe automaticamente um modelo ativo.</p>
+            <p class="leading-relaxed">Comandos simples rodam <strong>100% local (0 tokens)</strong>. Perguntas abertas, cruzamentos entre abas ou frases que o motor local não entender escalam automaticamente para o <strong>Gemini</strong> ou <strong>Groq</strong> com <em>Tool Calling</em> real sobre os seus dados.</p>
           </div>
 
           <!-- Toggle Geral -->
@@ -20384,6 +20458,982 @@ serve(async (req) => {
       cancelFlow: cancelMumuFlow,
       extractSignals: extractMumuSignals,
       testInformal: (txt) => resolveMumuInformalTree(txt, normalizeVoiceText(stripVoiceFillers(txt)))
+    };
+
+
+
+    // =========================================================================
+    // 19. FASE 3 — ROTEADOR HÍBRIDO EM CASCATA + AGENTE IA COM TOOL CALLING
+    //     REAL NAS 9 ABAS (GEMINI / GROQ · ZERO ALUCINAÇÃO · RBAC GARANTIDO)
+    // =========================================================================
+    const mumuAgentMemory = {
+      turns: [], // [{ role: 'user' | 'assistant', content: string }]
+      maxTurns: 8,
+      activeRequestId: 0
+    };
+
+    function clearMumuAgentMemory(silent = false) {
+      mumuAgentMemory.turns = [];
+      const clearBtn = document.getElementById('mumu-clear-chat-btn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (!silent) showToast('Memória de conversa do Mumu IA limpa.', 'info');
+    }
+
+    function pushMumuAgentMemory(userText, assistantText) {
+      if (userText) mumuAgentMemory.turns.push({ role: 'user', content: String(userText).slice(0, 600) });
+      if (assistantText) mumuAgentMemory.turns.push({ role: 'assistant', content: String(assistantText).slice(0, 1200) });
+      if (mumuAgentMemory.turns.length > mumuAgentMemory.maxTurns * 2) {
+        mumuAgentMemory.turns = mumuAgentMemory.turns.slice(-(mumuAgentMemory.maxTurns * 2));
+      }
+    }
+
+    const MUMU_TOOL_FRIENDLY_LABELS = {
+      get_global_overview: 'Controle Global',
+      get_cost_and_sroi: 'Custos & SROI',
+      get_demand_forecast_and_risk: 'Previsão & Monte Carlo',
+      query_inventory: 'Ficha de Estoque',
+      get_capex_priorities: 'Equipamentos & CAPEX',
+      get_audit_logs: 'Auditoria',
+      recommend_recipes_reverse_pot: 'Panela Reversa',
+      calculate_shopping_list: 'Lista de Compras (BOM)',
+      get_operation_status: 'Operação & BPMN',
+      get_variance_analysis: 'Variações Horngren',
+      lookup_glossary_term: 'Dicionário',
+      navigate_and_configure_view: 'Navegação/Tela',
+      apply_planning_action: 'Ação de Planejamento',
+      control_sunday_operation: 'Operação ao Vivo',
+      mutate_inventory_or_capex: 'Gestão Estoque/CAPEX',
+      open_nfce_scanner: 'Leitor NFC-e'
+    };
+
+    // -------------------------------------------------------------------------
+    // A) REGISTRO DAS 16 FERRAMENTAS REAIS (JSON SCHEMA PADRÃO GEMINI & GROQ)
+    // -------------------------------------------------------------------------
+    const MUMU_AGENT_TOOLS = [
+      {
+        name: 'get_global_overview',
+        description: 'Consulta o Controle Global (Aba 1): total de edições, total de pratos servidos, gasto acumulado, custo médio ponderado, recordes e as últimas edições reais.',
+        parameters: {
+          type: 'object',
+          properties: {
+            limit: { type: 'integer', description: 'Quantidade de edições mais recentes para retornar (padrão 6, máx 15).' }
+          }
+        }
+      },
+      {
+        name: 'get_cost_and_sroi',
+        description: 'Consulta a Aba 2 (Custos & SROI): regressão de custo total (CT = CF + CVu*Q), diluição por prato para um público simulado, SROI em caixa, custo econômico e horas voluntárias doadas.',
+        parameters: {
+          type: 'object',
+          properties: {
+            simulate_people: { type: 'integer', description: 'Opcional: simular custo total e por prato para esta quantidade de pessoas (10 a 120).' },
+            exclude_low_scale: { type: 'boolean', description: 'Se true, ignora edições atípicas com menos de 20 pessoas na regressão.' }
+          }
+        }
+      },
+      {
+        name: 'get_demand_forecast_and_risk',
+        description: 'Consulta a Aba 3 (Modelos Preditivos + Simulador de Monte Carlo 5.000 cenários): previsão campeã (MQO/SES/Holt), IC 95%, RMSE dos modelos e probabilidades de faltar comida, sobrar comida ou estourar o caixa.',
+        parameters: {
+          type: 'object',
+          properties: {
+            recipe_name: { type: 'string', description: 'Opcional: nome da receita da Aba 7 para testar no Monte Carlo (ex.: Feijoada, Tropeiro, Strogonoff).' },
+            plan_people: { type: 'integer', description: 'Opcional: quantidade de pessoas a preparar no teste de risco.' },
+            budget_brl: { type: 'number', description: 'Opcional: caixa disponível em reais para compras no teste de risco.' }
+          }
+        }
+      },
+      {
+        name: 'query_inventory',
+        description: 'Consulta a Ficha de Estoque (Aba 4: Dispensa e Geladeira) por nome de item, local, categoria ou itens vencidos/perto de vencer.',
+        parameters: {
+          type: 'object',
+          properties: {
+            search_term: { type: 'string', description: 'Nome ou trecho do ingrediente/item (ex.: arroz, alho, feijao, frango).' },
+            local: { type: 'string', enum: ['Todos', 'Dispensa', 'Geladeira'], description: 'Filtrar por local de armazenamento.' },
+            expiring_only: { type: 'boolean', description: 'Se true, retorna apenas itens com validade vencida ou próxima.' }
+          }
+        }
+      },
+      {
+        name: 'get_capex_priorities',
+        description: 'Consulta a Aba 5 (Equipamentos & CAPEX): lista de equipamentos pendentes/adquiridos ordenados por Score (Frequência x Impacto) e orçamento estimado.',
+        parameters: {
+          type: 'object',
+          properties: {
+            include_acquired: { type: 'boolean', description: 'Se true, inclui também equipamentos já adquiridos.' }
+          }
+        }
+      },
+      {
+        name: 'get_audit_logs',
+        description: 'Consulta a Aba 6 (Trilha de Auditoria): últimas inclusões, edições e exclusões registradas no sistema.',
+        parameters: {
+          type: 'object',
+          properties: {
+            limit: { type: 'integer', description: 'Número de registros recentes (padrão 6).' }
+          }
+        }
+      },
+      {
+        name: 'recommend_recipes_reverse_pot',
+        description: 'Roda o Modo Panela Reversa (Aba 7): otimização linear que ranqueia todas as receitas do catálogo considerando menor custo líquido (já descontando estoque real da Aba 4), demanda esperada, anti-recorrência e validade FEFO.',
+        parameters: {
+          type: 'object',
+          properties: {
+            target_people: { type: 'integer', description: 'Público-alvo em pessoas. Se omitido, usa a previsão campeã.' },
+            budget_brl: { type: 'number', description: 'Teto de caixa em reais para compras. Se omitido, usa o teto atual da Aba 7.' },
+            only_feasible: { type: 'boolean', description: 'Se true, destaca apenas pratos que cabem no teto de caixa.' }
+          }
+        }
+      },
+      {
+        name: 'calculate_shopping_list',
+        description: 'Calcula a Ficha Técnica (BOM) e a lista de compras líquida na Aba 7 para uma receita e número de pessoas, já descontando o estoque real da Aba 4 e incluindo as medidas da Proporção Áurea (arroz/água/feijão/cota veg).',
+        parameters: {
+          type: 'object',
+          properties: {
+            recipe_name: { type: 'string', description: 'Nome da receita (ex.: Feijoada, Tropeiro, Strogonoff, Macarrão, Pernil).' },
+            target_people: { type: 'integer', description: 'Quantidade de pessoas para escalar a lista.' }
+          }
+        }
+      },
+      {
+        name: 'get_operation_status',
+        description: 'Consulta a Aba 8 (Operação & BPMN): cronômetro de cocção (meta 180 min), progresso das 19 etapas do Checklist BPMN, próxima tarefa pendente e estatísticas ao vivo do Contador de Expedição (pratos padrão/veg e horário de pico).',
+        parameters: {
+          type: 'object',
+          properties: {}
+        }
+      },
+      {
+        name: 'get_variance_analysis',
+        description: 'Consulta a Aba 9 (Análise de Variações & Desvios Horngren/CMA): Orçamento Estático (OE), Flexível (OF), Realizado, Variação de Volume (VV), Variação do Orçamento Flexível (VOF), Simulação de Mercado e VOE Total (global e por edição).',
+        parameters: {
+          type: 'object',
+          properties: {
+            edition_query: { type: 'string', description: 'Opcional: data ou cardápio de uma edição específica para detalhar.' },
+            supplier_inflation_pct: { type: 'number', description: 'Opcional: simular inflação de fornecedores (%) no cálculo.' }
+          }
+        }
+      },
+      {
+        name: 'lookup_glossary_term',
+        description: 'Busca no Dicionário Interativo (53 verbetes) o significado exato, fórmula e exemplo de qualquer sigla ou conceito (CAPEX, SROI, VOF, VOE, VV, BOM, MQO, SES, Holt, Monte Carlo, BPMN, PTS, etc.).',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Termo ou sigla a explicar.' },
+            open_modal: { type: 'boolean', description: 'Se true, abre também o card visual do Dicionário na tela.' }
+          },
+          required: ['query']
+        }
+      },
+      {
+        name: 'navigate_and_configure_view',
+        description: 'Navega para uma das 9 abas do painel, alterna o tema Dia/Noite ou abre os modais de Relatório PDF / Backup.',
+        parameters: {
+          type: 'object',
+          properties: {
+            tab: { type: 'string', enum: ['global', 'custos', 'preditivo', 'estoque', 'capex', 'auditoria', 'receitas', 'operacao', 'variacoes'], description: 'Aba de destino.' },
+            theme: { type: 'string', enum: ['light', 'dark'], description: 'Opcional: mudar tema visual (Dia = light, Noite = dark).' },
+            open_modal: { type: 'string', enum: ['pdf', 'backup'], description: 'Opcional: abrir gerador de Relatório PDF ou Backup.' }
+          }
+        }
+      },
+      {
+        name: 'apply_planning_action',
+        description: 'Aplica ações de planejamento na interface: selecionar receita e público na Aba 7, atualizar orçamento da Panela Reversa, copiar lista de compras ou enquete Top 4 para o WhatsApp, aplicar Plano Seguro do Monte Carlo ou mudar modelo ativo na Aba 3.',
+        parameters: {
+          type: 'object',
+          properties: {
+            action: {
+              type: 'string',
+              enum: ['select_recipe_and_people', 'set_reverse_pot_budget', 'copy_shopping_list_whatsapp', 'copy_top4_poll_whatsapp', 'apply_monte_carlo_safe_plan', 'set_forecast_model', 'set_scale_simulator'],
+              description: 'Ação de planejamento a executar.'
+            },
+            recipe_name: { type: 'string', description: 'Nome da receita (para select_recipe_and_people).' },
+            people: { type: 'integer', description: 'Quantidade de pessoas (para select_recipe_and_people ou set_scale_simulator).' },
+            budget_brl: { type: 'number', description: 'Novo teto de caixa em R$ (para set_reverse_pot_budget).' },
+            model: { type: 'string', enum: ['champion', 'mqo', 'ses', 'holt'], description: 'Modelo preditivo (para set_forecast_model).' }
+          },
+          required: ['action']
+        }
+      },
+      {
+        name: 'control_sunday_operation',
+        description: 'Controla a operação ao vivo na Aba 8: iniciar/pausar cronômetro, registrar ou desfazer pratos servidos (padrão ou vegetariano), marcar horário da divulgação ou abrir modo tela cheia.',
+        parameters: {
+          type: 'object',
+          properties: {
+            action: {
+              type: 'string',
+              enum: ['start_timer', 'pause_timer', 'add_plates', 'undo_plates', 'mark_announcement', 'open_fullscreen'],
+              description: 'Ação operacional na Aba 8.'
+            },
+            count: { type: 'integer', description: 'Quantidade de pratos (para add_plates / undo_plates, padrão 1).' },
+            plate_type: { type: 'string', enum: ['padrao', 'veg'], description: 'Tipo do prato (padrão: padrao).' }
+          },
+          required: ['action']
+        }
+      },
+      {
+        name: 'mutate_inventory_or_capex',
+        description: 'REQUER ÁREA DA GESTÃO (RBAC): altera unidades de um item no Estoque (Aba 4) ou soma +1 Gargalo em um equipamento na Matriz de CAPEX (Aba 5). Se o usuário estiver em modo público, retorna aviso de permissão.',
+        parameters: {
+          type: 'object',
+          properties: {
+            target: { type: 'string', enum: ['inventory', 'capex_bottleneck'], description: 'Alvo da alteração.' },
+            item_name: { type: 'string', description: 'Nome do item no estoque ou equipamento no CAPEX.' },
+            delta: { type: 'integer', description: 'Variação de unidades no estoque (ex.: +2 ou -1) ou +1 para gargalo CAPEX.' }
+          },
+          required: ['target', 'item_name']
+        }
+      },
+      {
+        name: 'open_nfce_scanner',
+        description: 'REQUER ÁREA DA GESTÃO (RBAC): abre o leitor de Cupom Fiscal (Foto / QR Code NFC-e SP) para importar gastos.',
+        parameters: {
+          type: 'object',
+          properties: {}
+        }
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // B) EXECUTOR DETERMINÍSTICO E AUDITÁVEL DAS 16 FERRAMENTAS (DADOS 100% REAIS)
+    // -------------------------------------------------------------------------
+    function executeMumuAgentTool(name, args = {}) {
+      const a = args && typeof args === 'object' ? args : {};
+      try {
+        if (name === 'get_global_overview') {
+          const limit = Math.max(1, Math.min(15, parseInt(a.limit, 10) || 6));
+          const sorted = [...(state.editions || [])].sort((x, y) => y.data.localeCompare(x.data));
+          const closed = sorted.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+          const totalMeals = sorted.reduce((s, e) => s + getDemanda(e), 0);
+          const totalCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
+          const closedMeals = closed.reduce((s, e) => s + getDemanda(e), 0);
+          const weightedAvg = closedMeals > 0 ? totalCost / closedMeals : 0;
+          const recordEd = sorted.length ? [...sorted].sort((x, y) => getDemanda(y) - getDemanda(x))[0] : null;
+          const cheapestEd = closed.length ? [...closed].sort((x, y) => (x.custo_total / getDemanda(x)) - (y.custo_total / getDemanda(y)))[0] : null;
+          return {
+            ok: true,
+            total_editions: sorted.length,
+            closed_editions_with_cost: closed.length,
+            total_meals_served: totalMeals,
+            total_spent_brl: Number(totalCost.toFixed(2)),
+            weighted_avg_cost_per_meal_brl: Number(weightedAvg.toFixed(2)),
+            record_demand_edition: recordEd ? { data: recordEd.data, cardapio: recordEd.cardapio, demanda: getDemanda(recordEd) } : null,
+            cheapest_per_meal_edition: cheapestEd ? { data: cheapestEd.data, cardapio: cheapestEd.cardapio, cost_per_meal: Number((cheapestEd.custo_total / getDemanda(cheapestEd)).toFixed(2)), total_brl: Number(cheapestEd.custo_total) } : null,
+            recent_editions: sorted.slice(0, limit).map(e => ({
+              data: e.data,
+              cardapio: e.cardapio,
+              equipe: e.equipe,
+              externos: e.externos,
+              demanda_total: getDemanda(e),
+              custo_total_brl: e.custo_total !== null ? Number(e.custo_total) : null,
+              custo_por_pessoa_brl: (e.custo_total !== null && getDemanda(e) > 0) ? Number((e.custo_total / getDemanda(e)).toFixed(2)) : null,
+              duracao_min: e.tempo_operacao_min || 180
+            }))
+          };
+        }
+
+        if (name === 'get_cost_and_sroi') {
+          const excl = typeof a.exclude_low_scale === 'boolean' ? a.exclude_low_scale : state.costExcludeLowScale;
+          const valid = (state.editions || []).filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && (!excl || getDemanda(e) >= 20));
+          const reg = computeCostRegression(valid);
+          const closed = (state.editions || []).filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+          const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
+          const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
+          const totHours = (state.editions || []).reduce((s, e) => s + (Number(e.equipe) || 0) * ((Number(e.tempo_operacao_min) || 180) / 60), 0);
+          const modRate = state.sroiParams.taxa_hora_mod || 15;
+          const mealVal = state.sroiParams.valor_refeicao_mercado || 20;
+          const sroiCash = totCost > 0 ? (totQ * mealVal) / totCost : 0;
+          const econTotal = totCost + totHours * modRate;
+          const simQ = Number.isFinite(Number(a.simulate_people)) ? Math.max(5, Math.min(150, Math.round(Number(a.simulate_people)))) : null;
+          return {
+            ok: true,
+            sample_editions_regression: valid.length,
+            exclude_low_scale: excl,
+            fixed_cost_cf_brl: Number(reg.cf.toFixed(2)),
+            variable_cost_cvu_brl: Number(reg.cvu.toFixed(2)),
+            r2_pct: Number((reg.r2 * 100).toFixed(1)),
+            simulation: simQ ? {
+              people: simQ,
+              estimated_total_brl: Number((reg.cf + reg.cvu * simQ).toFixed(2)),
+              estimated_per_person_brl: Number(((reg.cf + reg.cvu * simQ) / simQ).toFixed(2))
+            } : null,
+            sroi: {
+              cash_sroi_multiplier: Number(sroiCash.toFixed(2)),
+              total_volunteer_hours: Number(totHours.toFixed(1)),
+              mod_rate_brl_h: modRate,
+              market_meal_value_brl: mealVal,
+              social_value_generated_brl: Number((totQ * mealVal).toFixed(2)),
+              economic_cost_per_meal_brl: totQ > 0 ? Number((econTotal / totQ).toFixed(2)) : 0
+            }
+          };
+        }
+
+        if (name === 'get_demand_forecast_and_risk') {
+          const prevRec = state.mcRecipeId;
+          const prevQ = state.mcPlanQ;
+          const prevBudget = state.mcBudget;
+          if (a.recipe_name) {
+            const hit = findMumuRecipeInText(normalizeVoiceText(a.recipe_name));
+            if (hit) state.mcRecipeId = hit.id;
+          }
+          if (Number.isFinite(Number(a.plan_people)) && Number(a.plan_people) >= 5) {
+            state.mcPlanQ = Math.round(Number(a.plan_people));
+          }
+          if (Number.isFinite(Number(a.budget_brl)) && Number(a.budget_brl) >= 0) {
+            state.mcBudget = Number(a.budget_brl);
+          }
+          const { activeRes, champ } = getActiveModelResultForMC();
+          const mc = runMonteCarloRupture(activeRes, champ);
+          state.mcRecipeId = prevRec;
+          state.mcPlanQ = prevQ;
+          state.mcBudget = prevBudget;
+
+          const topRiskIngs = (mc.ingredientReport || [])
+            .filter(i => i.probShort > 0)
+            .sort((x, y) => y.probShort - x.probShort)
+            .slice(0, 4)
+            .map(i => ({ item: i.nome, prob_short_pct: Number(i.probShort.toFixed(1)), median_surplus_brl: Number(i.medianSurplusCost.toFixed(2)) }));
+
+          return {
+            ok: true,
+            champion_model: champ.name,
+            champion_key: champ.key,
+            champion_forecast_people: champ.point,
+            ic95_lower: champ.lower,
+            ic95_upper: champ.upper,
+            models_rmse: {
+              mqo: champ.resMQO?.rmse != null ? Number(champ.resMQO.rmse.toFixed(2)) : null,
+              ses: champ.resSES?.rmse != null ? Number(champ.resSES.rmse.toFixed(2)) : null,
+              holt: champ.resHolt?.rmse != null ? Number(champ.resHolt.rmse.toFixed(2)) : null
+            },
+            monte_carlo_5000_trials: {
+              recipe: mc.recipe ? mc.recipe.nome : null,
+              planned_people: mc.planQ,
+              budget_brl: Number(mc.budget.toFixed(2)),
+              expected_market_cost_brl: Number(mc.expectedMarketCost.toFixed(2)),
+              prob_shortage_any_pct: Number(mc.probShortAny.toFixed(1)),
+              prob_shortage_veg_pct: Number(mc.probShortVeg.toFixed(1)),
+              prob_surplus_pct: Number(mc.probSurplusAny.toFixed(1)),
+              median_surplus_value_brl: Number(mc.medianSurplusValue.toFixed(2)),
+              prob_over_budget_pct: Number(mc.probOverBudget.toFixed(1)),
+              cost_p50_brl: Number(mc.costP50.toFixed(2)),
+              cost_p90_brl: Number(mc.costP90.toFixed(2)),
+              safe_plan_people_under_10pct_risk: mc.safeQ,
+              safe_plan_budget_brl: Number(mc.safeBudget.toFixed(2)),
+              top_risk_ingredients: topRiskIngs
+            }
+          };
+        }
+
+        if (name === 'query_inventory') {
+          let list = [...(state.inventory || [])];
+          if (a.local && a.local !== 'Todos') {
+            list = list.filter(it => it.local === a.local);
+          }
+          if (a.expiring_only) {
+            list = list.filter(it => {
+              if (!it.validade) return false;
+              const info = getExpiryInfo(it.validade);
+              return info && (info.level === 'expired' || info.level === 'soon');
+            });
+          }
+          if (a.search_term) {
+            const q = normalizeVoiceText(a.search_term);
+            list = list.filter(it => normalizeVoiceText(it.item).includes(q) || voiceSimilarity(q, it.item) >= 0.52);
+          }
+          const totalItems = list.length;
+          return {
+            ok: true,
+            total_matches: totalItems,
+            items: list.slice(0, 15).map(it => ({
+              item: it.item,
+              local: it.local,
+              categoria: it.categoria,
+              unidades: it.unidades,
+              quantidade: it.quantidade || '',
+              status: it.status_uso,
+              validade: it.validade || null
+            }))
+          };
+        }
+
+        if (name === 'get_capex_priorities') {
+          let list = [...(state.capex || [])];
+          if (!a.include_acquired) list = list.filter(c => c.status !== 'Adquirido');
+          list.sort((x, y) => getCapexScore(y) - getCapexScore(x));
+          const pendingBudget = list.filter(c => c.status !== 'Adquirido').reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+          return {
+            ok: true,
+            count: list.length,
+            total_pending_budget_brl: Number(pendingBudget.toFixed(2)),
+            items: list.slice(0, 10).map(c => ({
+              item: c.item,
+              categoria: c.categoria,
+              frequencia: c.frequencia_requisicao,
+              impacto: c.impacto,
+              score: getCapexScore(c),
+              custo_estimado_brl: Number(c.custo_estimado) || 0,
+              status: c.status,
+              justificativa: c.justificativa || ''
+            }))
+          };
+        }
+
+        if (name === 'get_audit_logs') {
+          const limit = Math.max(1, Math.min(12, parseInt(a.limit, 10) || 6));
+          return {
+            ok: true,
+            total_logs: (state.auditLogs || []).length,
+            recent: (state.auditLogs || []).slice(0, limit).map(l => ({
+              data_hora: l.created_at || l.data_hora || '',
+              acao: l.acao,
+              tabela: l.tabela,
+              resumo: l.resumo || l.registro_id || '',
+              usuario: l.usuario_email || 'Gestão'
+            }))
+          };
+        }
+
+        if (name === 'recommend_recipes_reverse_pot') {
+          const qArg = Number.isFinite(Number(a.target_people)) && Number(a.target_people) >= 5 ? Number(a.target_people) : null;
+          const bArg = Number.isFinite(Number(a.budget_brl)) && Number(a.budget_brl) >= 20 ? Number(a.budget_brl) : null;
+          const { ranked, qTarget, budget } = getMumuReversePotRanked(qArg, bArg);
+          const filtered = a.only_feasible ? ranked.filter(r => r.feasible) : ranked;
+          return {
+            ok: true,
+            target_people: qTarget,
+            budget_brl: Number(budget.toFixed(2)),
+            weights_pct: { ...state.reversePot.weights },
+            ranked_recipes: filtered.slice(0, 5).map((r, i) => ({
+              rank: i + 1,
+              recipe: r.recipe.nome,
+              score_0_100: Number(r.totalScore.toFixed(1)),
+              net_cost_brl: Number(r.netCost.toFixed(2)),
+              gross_cost_brl: Number(r.grossCost.toFixed(2)),
+              stock_savings_brl: Number(r.stockSavings.toFixed(2)),
+              cost_per_person_brl: Number(r.costPerPerson.toFixed(2)),
+              fits_budget: r.feasible,
+              surplus_or_deficit_brl: Number(r.surplus.toFixed(2)),
+              max_portions_in_budget: r.maxQ,
+              expected_demand: Number(r.expectedDemand.toFixed(1)),
+              recent_repeats: r.recentHits || [],
+              fefo_rescued_items: (r.rescuedItems || []).map(x => `${x.item} (${x.days}d)`)
+            }))
+          };
+        }
+
+        if (name === 'calculate_shopping_list') {
+          const rec = a.recipe_name
+            ? (findMumuRecipeInText(normalizeVoiceText(a.recipe_name)) || state.recipes.find(r => r.id === state.selectedRecipeId) || state.recipes[0])
+            : (state.recipes.find(r => r.id === state.selectedRecipeId) || state.recipes[0]);
+          if (!rec) return { ok: false, error: 'Nenhuma receita encontrada no catálogo.' };
+          const q = Number.isFinite(Number(a.target_people)) && Number(a.target_people) >= 5
+            ? Math.round(Number(a.target_people))
+            : (state.bomTargetQ || getChampionForecast().point || 40);
+          const bom = computeScaledBom(rec, q);
+          const gr = state.goldenRatio;
+          const arrozKg = (q * (gr.arroz_g_pessoa || 80) * (1 + (gr.margem_seguranca_pct || 10) / 100)) / 1000;
+          const toBuy = bom.items.filter(i => i.netBuy > 0);
+          const covered = bom.items.filter(i => i.netBuy <= 0);
+          return {
+            ok: true,
+            recipe: rec.nome,
+            target_people: q,
+            veg_portions: bom.vegQ,
+            total_net_cost_brl: Number(bom.items.reduce((s, i) => s + i.estCostNet, 0).toFixed(2)),
+            total_gross_cost_brl: Number(bom.items.reduce((s, i) => s + i.estCostGross, 0).toFixed(2)),
+            golden_ratio: {
+              arroz_kg: Number(arrozKg.toFixed(2)),
+              agua_litros: Number((arrozKg * (gr.agua_por_arroz || 2.2)).toFixed(1)),
+              feijao_kg: Number((arrozKg / Math.max(0.5, gr.arroz_por_feijao || 2)).toFixed(2))
+            },
+            items_to_buy: toBuy.map(i => ({
+              item: i.nome,
+              buy_qty: Number(i.netBuy.toFixed(2)),
+              unit: i.unidade,
+              in_stock: Number(i.available.toFixed(2)),
+              est_cost_brl: Number(i.estCostNet.toFixed(2))
+            })),
+            items_covered_by_stock: covered.map(i => i.nome)
+          };
+        }
+
+        if (name === 'get_operation_status') {
+          const sec = getTimerTotalSec();
+          const mins = Math.floor(sec / 60);
+          const allTasks = BPMN_LANES.flatMap(l => l.tasks.map(t => ({ ...t, lane: l.name })));
+          const pending = allTasks.filter(t => !opSession.bpmnChecked[t.id]);
+          const exp = computeExpeditionStats();
+          return {
+            ok: true,
+            timer_running: !!opSession.timerRunning,
+            timer_elapsed_min: mins,
+            timer_target_min: 180,
+            timer_remaining_min: 180 - mins,
+            bpmn_completed: allTasks.length - pending.length,
+            bpmn_total: allTasks.length,
+            next_bpmn_task: pending.length ? { label: pending[0].label, lane: pending[0].lane } : null,
+            expedition: {
+              total_served: exp.total,
+              standard_plates: exp.padrao,
+              veg_plates: exp.veg,
+              peak_10min_count: exp.peakCount || 0,
+              peak_time: exp.peakTime || null,
+              announced_at: opSession.expAnnouncementIso || null
+            }
+          };
+        }
+
+        if (name === 'get_variance_analysis') {
+          const prevInf = state.varParams.inflacao_fornecedores_pct;
+          if (Number.isFinite(Number(a.supplier_inflation_pct))) {
+            state.varParams.inflacao_fornecedores_pct = Number(a.supplier_inflation_pct);
+          }
+          const vm = computeVarianceModel();
+          state.varParams.inflacao_fornecedores_pct = prevInf;
+          const g = vm.global;
+          let singleRow = null;
+          if (a.edition_query && vm.rows.length) {
+            const hit = voiceFuzzyFind(vm.rows, normalizeVoiceText(a.edition_query), r => `${r.ed.cardapio} ${fmtDateBR(r.ed.data)}`, 0.42);
+            if (hit) {
+              const r = hit.item;
+              singleRow = {
+                data: r.ed.data,
+                cardapio: r.ed.cardapio,
+                q_real: r.qReal,
+                q_budget: r.qStd,
+                oe_static_brl: Number(r.oe.toFixed(2)),
+                of_flexible_brl: Number(r.of.toFixed(2)),
+                real_brl: Number(r.actual.toFixed(2)),
+                vv_volume_brl: Number(r.vv.toFixed(2)),
+                vof_flexible_brl: Number(r.vof.toFixed(2)),
+                voe_total_brl: Number(r.voe.toFixed(2))
+              };
+            }
+          }
+          return {
+            ok: true,
+            budget_mode: state.varParams.budget_mode,
+            regime: state.varParams.regime_contabil,
+            closed_editions_count: vm.rows.length,
+            global: {
+              oe_static_brl: Number(g.oe.toFixed(2)),
+              of_flexible_brl: Number(g.of.toFixed(2)),
+              real_brl: Number(g.actual.toFixed(2)),
+              vv_volume_brl: Number(g.vv.toFixed(2)),
+              vof_flexible_brl: Number(g.vof.toFixed(2)),
+              vof_status: g.vof <= 0 ? 'Favorável (economia operacional)' : 'Desfavorável (acima do padrão flexível)',
+              supplier_sim_brl: Number(g.vSup.toFixed(2)),
+              vof_operational_brl: Number(g.vOp.toFixed(2)),
+              voe_total_brl: Number(g.voe.toFixed(2))
+            },
+            edition_detail: singleRow
+          };
+        }
+
+        if (name === 'lookup_glossary_term') {
+          const q = normalizeVoiceText(a.query || '');
+          let foundKey = null;
+          for (const entry of MUMU_GLOSSARY_INFORMAL_ALIASES) {
+            if (entry.re.test(q) && GLOSSARY_TERMS[entry.key]) {
+              foundKey = entry.key;
+              break;
+            }
+          }
+          if (!foundKey) {
+            const allTerms = Object.entries(GLOSSARY_TERMS).map(([k, v]) => ({ key: k, ...v }));
+            const hit = voiceFuzzyFind(allTerms, q, t => `${t.key} ${t.term} ${t.full || ''}`, 0.42);
+            if (hit) foundKey = hit.item.key;
+          }
+          if (!foundKey || !GLOSSARY_TERMS[foundKey]) {
+            return { ok: false, error: `Termo "${a.query}" não encontrado no dicionário.` };
+          }
+          const g = GLOSSARY_TERMS[foundKey];
+          if (a.open_modal) openGlossaryTerm(foundKey);
+          return { ok: true, key: foundKey, term: g.term, full: g.full, summary: g.summary, formula: g.formula || null, example: g.example || null };
+        }
+
+        if (name === 'navigate_and_configure_view') {
+          const done = [];
+          if (a.tab) {
+            switchTab(a.tab);
+            done.push(`Aba alterada para ${a.tab}`);
+          }
+          if (a.theme === 'dark' || a.theme === 'light') {
+            applyTheme(a.theme);
+            done.push(`Tema alterado para ${a.theme === 'dark' ? 'Modo Noite' : 'Modo Dia'}`);
+          }
+          if (a.open_modal === 'pdf') {
+            openReportModal();
+            done.push('Modal de Relatório PDF aberto');
+          } else if (a.open_modal === 'backup') {
+            openBackupModal();
+            done.push('Modal de Backup aberto');
+          }
+          return { ok: true, actions: done };
+        }
+
+        if (name === 'apply_planning_action') {
+          if (a.action === 'select_recipe_and_people') {
+            switchTab('receitas');
+            if (a.recipe_name) {
+              const rec = findMumuRecipeInText(normalizeVoiceText(a.recipe_name));
+              if (rec) {
+                selectRecipe(rec.id);
+                state.mcRecipeId = rec.id;
+              }
+            }
+            if (Number.isFinite(Number(a.people)) && Number(a.people) >= 5) {
+              state.bomTargetQ = Math.round(Number(a.people));
+            }
+            renderReceitasTab();
+            const cur = state.recipes.find(r => r.id === state.selectedRecipeId);
+            return { ok: true, recipe: cur ? cur.nome : null, target_people: state.bomTargetQ };
+          }
+          if (a.action === 'set_reverse_pot_budget' && Number.isFinite(Number(a.budget_brl))) {
+            state.reversePot.budget = Math.max(20, Math.round(Number(a.budget_brl)));
+            saveReversePotPrefsLocal();
+            switchTab('receitas');
+            renderReversePotPanel();
+            return { ok: true, budget_brl: state.reversePot.budget };
+          }
+          if (a.action === 'copy_shopping_list_whatsapp') {
+            switchTab('receitas');
+            copyShoppingListWhatsApp();
+            return { ok: true, copied: 'shopping_list_whatsapp' };
+          }
+          if (a.action === 'copy_top4_poll_whatsapp') {
+            switchTab('receitas');
+            copyReversePotWhatsApp();
+            return { ok: true, copied: 'reverse_pot_top4_poll' };
+          }
+          if (a.action === 'apply_monte_carlo_safe_plan') {
+            switchTab('preditivo');
+            applyMonteCarloSafePlan();
+            return { ok: true, safe_people: state.mcPlanQ, safe_budget_brl: state.mcBudget };
+          }
+          if (a.action === 'set_forecast_model') {
+            switchTab('preditivo');
+            const champ = getChampionForecast();
+            state.activeModel = a.model === 'champion' ? champ.key : (['mqo', 'ses', 'holt'].includes(a.model) ? a.model : champ.key);
+            renderPreditivoTab();
+            return { ok: true, active_model: state.activeModel };
+          }
+          if (a.action === 'set_scale_simulator' && Number.isFinite(Number(a.people))) {
+            switchTab('custos');
+            state.costSimQ = Math.max(10, Math.min(120, Math.round(Number(a.people))));
+            const slider = document.getElementById('sim-scale-slider');
+            if (slider) slider.value = Math.min(70, Math.max(10, state.costSimQ));
+            updateScaleSimulator();
+            return { ok: true, simulated_people: state.costSimQ };
+          }
+          return { ok: false, error: 'Ação de planejamento não reconhecida.' };
+        }
+
+        if (name === 'control_sunday_operation') {
+          switchTab('operacao');
+          if (a.action === 'start_timer') {
+            switchOpSubTab('bpmn');
+            if (!opSession.timerRunning) toggleTimer();
+            return { ok: true, timer_running: true, elapsed_min: Math.floor(getTimerTotalSec() / 60) };
+          }
+          if (a.action === 'pause_timer') {
+            switchOpSubTab('bpmn');
+            if (opSession.timerRunning) toggleTimer();
+            return { ok: true, timer_running: false, elapsed_min: Math.floor(getTimerTotalSec() / 60) };
+          }
+          if (a.action === 'add_plates') {
+            const cnt = Math.max(1, Math.min(50, parseInt(a.count, 10) || 1));
+            const tipo = a.plate_type === 'veg' ? 'veg' : 'padrao';
+            return voiceAddPlatesBatch(cnt, tipo);
+          }
+          if (a.action === 'undo_plates') {
+            const cnt = Math.max(1, Math.min(50, parseInt(a.count, 10) || 1));
+            const tipo = a.plate_type === 'veg' ? 'veg' : (a.plate_type === 'padrao' ? 'padrao' : null);
+            return voiceUndoPlatesBatch(cnt, tipo);
+          }
+          if (a.action === 'mark_announcement') {
+            switchOpSubTab('expedicao');
+            markAnnouncementNow();
+            return { ok: true, announced_at: opSession.expAnnouncementIso };
+          }
+          if (a.action === 'open_fullscreen') {
+            switchOpSubTab('expedicao');
+            openExpeditionFullscreen();
+            return { ok: true, fullscreen: true };
+          }
+          return { ok: false, error: 'Ação operacional desconhecida.' };
+        }
+
+        if (name === 'mutate_inventory_or_capex') {
+          if (!isGestao()) {
+            return { ok: false, rbac: true, error: 'Bloqueado por RBAC: o usuário está em Transparência Pública (somente leitura). Peça para entrar na Área da Gestão antes de alterar Estoque ou CAPEX.' };
+          }
+          if (a.target === 'inventory') {
+            const hit = voiceFuzzyFind(state.inventory || [], normalizeVoiceText(a.item_name || ''), it => it.item, 0.45);
+            if (!hit) return { ok: false, error: `Item "${a.item_name}" não encontrado na Ficha de Estoque.` };
+            const delta = parseInt(a.delta, 10) || 0;
+            if (!delta) return { ok: false, error: 'Informe um delta diferente de zero.' };
+            const nextUnits = Math.max(0, (Number(hit.item.unidades) || 0) + delta);
+            switchTab('estoque');
+            stepStockUnits(hit.item.id, delta);
+            return { ok: true, item: hit.item.item, delta, new_units: nextUnits };
+          }
+          if (a.target === 'capex_bottleneck') {
+            const hit = voiceFuzzyFind(state.capex || [], normalizeVoiceText(a.item_name || ''), c => `${c.item} ${c.categoria || ''}`, 0.36);
+            if (!hit) return { ok: false, error: `Equipamento "${a.item_name}" não encontrado na Aba 5.` };
+            const delta = Math.max(1, parseInt(a.delta, 10) || 1);
+            const nextScore = ((Number(hit.item.frequencia_requisicao) || 0) + delta) * (Number(hit.item.impacto) || 1);
+            switchTab('capex');
+            bumpCapexFreq(hit.item.id, delta);
+            return { ok: true, item: hit.item.item, added_bottlenecks: delta, new_score: nextScore };
+          }
+          return { ok: false, error: 'Alvo de alteração inválido.' };
+        }
+
+        if (name === 'open_nfce_scanner') {
+          if (!isGestao()) {
+            return { ok: false, rbac: true, error: 'Bloqueado por RBAC: entre na Área da Gestão para ler cupons fiscais.' };
+          }
+          openNfceScannerModal(null);
+          return { ok: true, opened: 'nfce_scanner' };
+        }
+
+        return { ok: false, error: `Ferramenta "${name}" não existe.` };
+      } catch (err) {
+        return { ok: false, error: `Erro ao executar ${name}: ${err?.message || String(err)}` };
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // C) SYSTEM PROMPT GROUNDED + LOOP AGÊNTICO MULTI-PASSO (ATÉ 4 RODADAS)
+    // -------------------------------------------------------------------------
+    function buildMumuAgentSystemPrompt() {
+      const roleLabel = isGestao() ? 'Área da Gestão (leitura e escrita liberadas)' : 'Transparência Pública (SOMENTE LEITURA · proibido alterar dados)';
+      return [
+        'Você é o Mumu, o assistente inteligente da Cozinha Solidária Rafael Kauan (AMORCRUSP · USP).',
+        `Estado atual do painel: Aba ativa = "${state.activeTab}" · Modo de acesso = ${roleLabel} · Edições cadastradas = ${(state.editions || []).length} · Itens no estoque = ${(state.inventory || []).length} · Receitas = ${(state.recipes || []).length}.`,
+        'REGRAS INEGOCIÁVEIS:',
+        '1. NUNCA invente números, preços, receitas, datas ou estoques. SEMPRE chame as ferramentas disponíveis para consultar dados reais antes de responder.',
+        '2. Responda em português brasileiro claro, acolhedor, direto e objetivo (máximo de 4 a 6 frases curtas ou 3 a 5 tópicos enxutos, ideal para leitura rápida e retorno por voz).',
+        '3. Cite sempre os valores exatos em R$, quantidades e percentuais retornados pelas ferramentas e indique de qual aba veio a informação quando ajudar.',
+        '4. Você pode combinar múltiplas ferramentas em sequência (ex.: Panela Reversa + Monte Carlo + Estoque) para responder perguntas compostas.',
+        '5. Se o usuário pedir alteração no Estoque/CAPEX em modo Transparência Pública, explique gentilmente que precisa entrar na Área da Gestão.'
+      ].join('\n');
+    }
+
+    async function runMumuLlmAgent(userText) {
+      const av = getMumuLlmAvailability();
+      if (!av.ready) {
+        return { ok: false, fallbackLocal: true, error: av.label };
+      }
+
+      const systemPrompt = buildMumuAgentSystemPrompt();
+      const messages = [
+        ...mumuAgentMemory.turns.map(t => ({ role: t.role, content: t.content })),
+        { role: 'user', content: userText }
+      ];
+
+      const toolsUsed = [];
+      let totalTokens = 0;
+      let totalLatencyMs = 0;
+      let usedModel = av.model;
+      let anyRbac = false;
+      const MAX_STEPS = 4;
+
+      for (let step = 0; step < MAX_STEPS; step++) {
+        const resp = await callMumuLLM({
+          systemPrompt,
+          messages,
+          tools: MUMU_AGENT_TOOLS,
+          temperature: 0.2,
+          maxTokens: 700
+        });
+
+        totalLatencyMs += resp.latencyMs || 0;
+        if (resp.model) usedModel = resp.model;
+        if (resp.usage && resp.usage.totalTokens) totalTokens += resp.usage.totalTokens;
+
+        if (!resp.ok) {
+          return {
+            ok: false,
+            fallbackLocal: true,
+            providerLabel: av.provider.shortLabel,
+            model: usedModel,
+            error: resp.error || 'Falha ao consultar a IA.'
+          };
+        }
+
+        if (Array.isArray(resp.toolCalls) && resp.toolCalls.length > 0) {
+          messages.push({
+            role: 'assistant',
+            content: resp.text || '',
+            toolCalls: resp.toolCalls,
+            geminiParts: resp.geminiParts || null
+          });
+
+          for (const tc of resp.toolCalls) {
+            const toolOut = executeMumuAgentTool(tc.name, tc.args || {});
+            if (toolOut && toolOut.rbac) anyRbac = true;
+            const friendly = MUMU_TOOL_FRIENDLY_LABELS[tc.name] || tc.name;
+            if (!toolsUsed.includes(friendly)) toolsUsed.push(friendly);
+            messages.push({
+              role: 'tool',
+              toolCallId: tc.id,
+              name: tc.name,
+              content: toolOut
+            });
+          }
+          continue;
+        }
+
+        const finalText = (resp.text || '').trim();
+        if (finalText) {
+          pushMumuAgentMemory(userText, finalText);
+          const toolsTag = toolsUsed.length ? ` · ${toolsUsed.length} ferramenta(s): ${toolsUsed.join(', ')}` : '';
+          const secStr = totalLatencyMs >= 1000 ? `${(totalLatencyMs / 1000).toFixed(1).replace('.', ',')}s` : `${totalLatencyMs}ms`;
+          const tokStr = totalTokens > 0 ? ` · ${totalTokens} tok` : '';
+          return {
+            ok: !anyRbac,
+            rbac: anyRbac,
+            engine: 'llm',
+            msg: finalText,
+            trace: `✨ ${av.provider.shortLabel} (${usedModel})${toolsTag} · ${secStr}${tokStr}`
+          };
+        }
+        break;
+      }
+
+      const synth = await callMumuLLM({
+        systemPrompt: systemPrompt + '\nAgora sintetize os resultados obtidos pelas ferramentas em uma resposta final clara e concisa em português.',
+        messages,
+        tools: [],
+        temperature: 0.2,
+        maxTokens: 500
+      });
+      totalLatencyMs += synth.latencyMs || 0;
+      if (synth.usage && synth.usage.totalTokens) totalTokens += synth.usage.totalTokens;
+
+      if (synth.ok && synth.text) {
+        pushMumuAgentMemory(userText, synth.text);
+        const toolsTag = toolsUsed.length ? ` · ${toolsUsed.join(', ')}` : '';
+        return {
+          ok: !anyRbac,
+          rbac: anyRbac,
+          engine: 'llm',
+          msg: synth.text,
+          trace: `✨ ${av.provider.shortLabel} (${usedModel})${toolsTag} · ${(totalLatencyMs / 1000).toFixed(1).replace('.', ',')}s`
+        };
+      }
+
+      return { ok: false, fallbackLocal: true, error: synth.error || 'A IA não retornou resposta final.' };
+    }
+
+    // -------------------------------------------------------------------------
+    // D) ROTEADOR HÍBRIDO EM CASCATA (CAMADA 1/2 LOCAL → CAMADA 3 AGENTE IA)
+    // -------------------------------------------------------------------------
+    function shouldForceMumuAgentFirst(rawText) {
+      const norm = normalizeVoiceText(stripVoiceFillers(rawText));
+      if (!norm) return false;
+      if (/^(?:ia|inteligencia\s+artificial|gemini|groq|pergunta\s+pra\s+ia|agente)\b|\bmumu\s+ia\b/.test(norm)) {
+        return true;
+      }
+      const hasDeepAnalysisVerb = /\b(?:analisa|analisar|analise|compara|comparar|comparacao|diagnostico|diagnosticar|estrategia|estrategico|parecer|conselho|explica\s+por\s+que|por\s+que\s+(?:o|a|os|as|esta|ta|gastamos|subiu|caiu)|cruza|cruzar|resumo\s+executivo|reuniao\s+da\s+amorcrusp|melhor\s+estrategia|o\s+que\s+voce\s+recomenda\s+fazer)\b/.test(norm);
+      if (hasDeepAnalysisVerb) return true;
+
+      const wordCount = norm.split(/\s+/).filter(Boolean).length;
+      if (wordCount >= 9 && /\b(?:se\s+(?:vier|vierem|tiver|tivermos|fizermos|usarmos)|entre\s+.+\s+e\s+|qual\s+.*\s+e\s+qual|alem\s+disso)\b/.test(norm)) {
+        return true;
+      }
+      return false;
+    }
+
+    async function routeMumuCommandHybrid(rawTranscript) {
+      const clean = String(rawTranscript || '').trim();
+      if (!clean) return;
+
+      const wake = parseMumuWakeCall(clean);
+      const effectiveRaw = wake.woke ? wake.remainderRaw : clean;
+      const av = getMumuLlmAvailability();
+
+      const forceAi = av.ready && effectiveRaw && !mumuDialogState.activeFlow && shouldForceMumuAgentFirst(effectiveRaw);
+
+      if (!forceAi) {
+        const localRes = executeVoiceCommand(clean);
+
+        if (localRes.ok || localRes.dismissed || localRes.rbac || mumuDialogState.activeFlow) {
+          localRes.trace = localRes.engine === 'flow'
+            ? `🧭 Fluxo Guiado (${getMumuFlowLabel(mumuDialogState.activeFlow || '')}) · 0 tokens`
+            : '⚡ Motor Local · 0 tokens';
+          renderVoiceResult(clean, localRes);
+          return;
+        }
+
+        if (!av.ready) {
+          localRes.trace = `⚡ Motor Local (${av.label})`;
+          renderVoiceResult(clean, localRes);
+          return;
+        }
+
+        await dispatchToMumuAgent(clean, effectiveRaw || clean, localRes, av);
+        return;
+      }
+
+      await dispatchToMumuAgent(clean, effectiveRaw, null, av);
+    }
+
+    async function dispatchToMumuAgent(originalTranscript, agentPromptRaw, fallbackLocalRes, av) {
+      const reqId = ++mumuAgentMemory.activeRequestId;
+      const cleanPrompt = String(agentPromptRaw || '')
+        .replace(/^(?:mumu\s+)?(?:ia|gemini|groq|inteligencia\s+artificial|agente)[,:\s]+/i, '')
+        .trim() || originalTranscript;
+
+      renderVoiceResult(originalTranscript, {
+        ok: true,
+        pending: true,
+        engine: 'llm',
+        msg: `✨ ${av.provider.shortLabel} analisando as abas do painel...`,
+        trace: `✨ Consultando ${av.provider.shortLabel} (${av.model})...`
+      });
+
+      const agentRes = await runMumuLlmAgent(cleanPrompt);
+      if (reqId !== mumuAgentMemory.activeRequestId) return;
+
+      if (agentRes && !agentRes.fallbackLocal) {
+        renderVoiceResult(originalTranscript, agentRes);
+        return;
+      }
+
+      const localBackup = fallbackLocalRes || executeVoiceCommand(originalTranscript);
+      if (localBackup && localBackup.ok) {
+        localBackup.trace = `⚡ Fallback Local (${agentRes?.error || 'IA indisponível'})`;
+        renderVoiceResult(originalTranscript, localBackup);
+        return;
+      }
+
+      renderVoiceResult(originalTranscript, {
+        ok: false,
+        engine: 'local',
+        msg: agentRes?.error
+          ? `${agentRes.error} (Tente um comando local como "vamos abrir a cozinha" ou "qual a previsão?").`
+          : (localBackup?.msg || 'Não consegui processar agora. Tente novamente.'),
+        trace: '⚡ Fallback Local · 0 tokens'
+      });
+    }
+
+    window.MumuPhase3 = {
+      tools: MUMU_AGENT_TOOLS,
+      execTool: executeMumuAgentTool,
+      askAgent: runMumuLlmAgent,
+      route: routeMumuCommandHybrid,
+      clearMemory: clearMumuAgentMemory,
+      getMemory: () => [...mumuAgentMemory.turns]
     };
 
 
