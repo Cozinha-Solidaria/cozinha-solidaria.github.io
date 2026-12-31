@@ -3469,8 +3469,8 @@
             "Começamos a cozinhar" / "Ativar cronômetro" · "Adicionar meia hora" · "Já fizemos o mise en place" · "Qual a próxima tarefa?" · "Servi 4 pratos" · "Desfazer 7 pratos" · "Divulgamos nos grupos" · "Regime de competência" · "Custeio variável" · "Como está o desvio global?"
           </div>
           <div>
-            <strong class="text-stone-900 block">Perguntas & Sistema:</strong>
-            "Qual a previsão?" · "Qual o custo médio?" · "Qual o SROI?" · "Quanto tem de arroz?" · "Apaga a luz / Acende a luz" · "Fala comigo / Fica quieto" · "Gerar PDF" · "Baixar backup JSON"
+            <strong class="text-stone-900 block">Voz VTuber, Perguntas & Sistema:</strong>
+            "Modo VTuber" · "Voz fofinha" · "Usar Gemini TTS" · "Usar Fish Audio" · "Voz do navegador" · "Qual a previsão?" · "Qual o SROI?" · "Apaga a luz / Acende a luz" · "Fala comigo / Fica quieto" · "Gerar PDF"
           </div>
         </div>
       </div>
@@ -5251,7 +5251,17 @@
         formula: 'Failover (Gemini ⇄ Groq) + Guardrail (Prévia → Confirmar) + Redator Grounded (Dados Reais → Texto)',
         example: 'No modal de Relatório PDF, clique em "✨ Redigir com IA (Mumu)" para gerar as 8 seções narrativas do período escolhido citando os números exatos das 9 abas, ou peça ao Mumu "Briefing executivo de hoje".',
         note: 'Privacidade: chaves API e estatísticas de telemetria ficam apenas no localStorage do navegador e nunca são enviadas ao banco Supabase nem ao Backup .JSON.',
-        related: ['agente_ia_mumu', 'mumu_llm_bridge', 'fluxo_guiado_mumu', 'web_speech_api']
+        related: ['agente_ia_mumu', 'mumu_llm_bridge', 'mumu_tts_hibrido', 'fluxo_guiado_mumu', 'web_speech_api']
+      },
+      mumu_tts_hibrido: {
+        term: 'Voz Neural Híbrida (Gemini TTS + Fish Audio)',
+        full: 'Síntese de Voz Neural Expressiva (Estilo VTuber/Anime) com Failover Automático e Cache Local',
+        category: 'operacao',
+        summary: 'Motor híbrido de fala do Mumu que combina duas APIs neurais gratuitas com degradação automática para a voz local do navegador: (1) Google Gemini TTS, que roda direto no navegador reutilizando sua chave do AI Studio, converte PCM 24kHz para WAV na memória e aceita direção de atuação estilo VTuber/anime; e (2) Fish Audio, que permite colar qualquer reference_id de voz de anime via Supabase Edge Function gratuita (contornando CORS e protegendo a FISH_API_KEY).',
+        formula: 'Cache Áudio (0 cota) → Provedor Principal (Gemini / Fish) → Failover Secundário → Web Speech Local',
+        example: 'Clique no botão 🎀/🌸 no painel do Mumu, escolha "Híbrido (Gemini + Fish → Navegador)", selecione a voz Leda ou cole um reference_id da Fish Audio e clique em "Testar Voz Agora".',
+        note: 'Economia & Privacidade: frases repetidas ficam em cache de áudio na memória da sessão (0 chamadas extras), há opção de Modo Econômico (voz neural só em respostas da IA) e nenhuma chave de API vai para o banco Supabase ou Backup .JSON.',
+        related: ['mumu_fase4_producao', 'mumu_llm_bridge', 'agente_ia_mumu', 'web_speech_api']
       }
     };
 
@@ -15200,6 +15210,7 @@
     const MUMU_VOICE_PROFILES = {
       normal: { id: 'normal', label: 'Padrão (Natural)', emoji: '🎙️', pitch: 1.02, rate: 1.06, preferFemale: true },
       anime:  { id: 'anime',  label: 'Fofinha (Anime)',  emoji: '🎀', pitch: 1.58, rate: 1.16, preferFemale: true },
+      vtuber: { id: 'vtuber', label: 'VTuber Neural',    emoji: '🌸', pitch: 1.52, rate: 1.14, preferFemale: true },
       calma:  { id: 'calma',  label: 'Calma / Suave',    emoji: '🌙', pitch: 0.90, rate: 0.96, preferFemale: false }
     };
 
@@ -15299,14 +15310,19 @@
       }
       saveMumuVoicePrefs();
       updateVoiceUI();
+      if (typeof syncNeuralStyleWithVoiceProfile === 'function') {
+        syncNeuralStyleWithVoiceProfile(profileId);
+      }
       if (speakSample) {
         const p = MUMU_VOICE_PROFILES[profileId];
-        const sample = profileId === 'anime'
-          ? 'Oii! Agora eu tô com a voz fofinha ativada! Pode mandar o que precisar na cozinha!'
-          : (profileId === 'calma'
-            ? 'Modo de voz calma ativado. Estou pronto para ajudar.'
-            : 'Voz padrão ativada! Estou na escuta.');
-        speakVoiceFeedback(sample);
+        const sample = profileId === 'vtuber'
+          ? 'Oiii! Modo VTuber neural ativado! Bora deixar a Cozinha Solidária brilhando hoje!'
+          : (profileId === 'anime'
+            ? 'Oii! Agora eu tô com a voz fofinha ativada! Pode mandar o que precisar na cozinha!'
+            : (profileId === 'calma'
+              ? 'Modo de voz calma ativado. Estou pronto para ajudar.'
+              : 'Voz padrão ativada! Estou na escuta.'));
+        speakVoiceFeedback(sample, { forceNeural: profileId === 'vtuber' || profileId === 'anime' });
         showToast(`${p.emoji} Voz do Mumu: ${p.label}`, 'success');
       }
     }
@@ -15341,71 +15357,9 @@
     }
 
     function openMumuVoiceConfigModal() {
-      const voices = refreshAvailableTtsVoices();
-      const ptVoices = voices.filter(v => /^pt/i.test(v.lang || ''));
-      const otherVoices = voices.filter(v => !/^pt/i.test(v.lang || '')).slice(0, 20);
-      const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
-      const curPitch = voiceState.customPitch !== null ? voiceState.customPitch : prof.pitch;
-      const curRate = voiceState.customRate !== null ? voiceState.customRate : prof.rate;
-
-      const makeOpt = (v) => `<option value="${escHTML(v.voiceURI)}" ${voiceState.customVoiceURI === v.voiceURI ? 'selected' : ''}>${escHTML(v.name)} (${escHTML(v.lang)})</option>`;
-      const voiceOptionsHtml = `
-        <option value="">✨ Automática (melhor voz feminina pt-BR disponível)</option>
-        ${ptVoices.length ? `<optgroup label="Português (Recomendadas)">${ptVoices.map(makeOpt).join('')}</optgroup>` : ''}
-        ${otherVoices.length ? `<optgroup label="Outras vozes do sistema">${otherVoices.map(makeOpt).join('')}</optgroup>` : ''}
-      `;
-
-      openModal(
-        '🎀 Voz e Estilo do Mumu',
-        `<div class="space-y-4">
-          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed">
-            A voz do Mumu usa o sintetizador nativo do seu navegador (<strong>100% grátis e instantâneo</strong>). No modo <strong>🎀 Fofinha (Anime)</strong>, o Mumu escolhe a voz feminina mais leve instalada e ajusta o tom mais agudo e animado.
-            <span class="block mt-1 text-[11px] text-stone-500">Dica: no <strong>Microsoft Edge</strong> você ganha vozes neurais naturais gratuitas (ex.: <em>Microsoft Francisca</em> e <em>Thalita</em>), que ficam ainda mais fofinhas!</span>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            ${Object.values(MUMU_VOICE_PROFILES).map(p => `
-              <button type="button" onclick="applyMumuVoicePresetInModal('${p.id}')" class="p-2.5 rounded-xl border text-center text-xs font-bold transition-all ${voiceState.voiceProfile === p.id ? 'bg-orange-50 border-[#C85A32] text-[#C85A32]' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'}">
-                <div class="text-lg mb-0.5">${p.emoji}</div>
-                <div>${escHTML(p.label)}</div>
-              </button>
-            `).join('')}
-          </div>
-
-          <div>
-            <label for="mumu-voice-select" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Voz instalada neste aparelho (${voices.length} detectadas)</label>
-            <select id="mumu-voice-select" onchange="updateMumuVoiceSelectFromModal(this.value)" class="w-full px-3 py-2 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-xl">
-              ${voiceOptionsHtml}
-            </select>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
-              <div class="flex justify-between text-xs font-bold">
-                <span class="text-stone-700">Tom / Agudo (Pitch)</span>
-                <span id="mumu-pitch-val" class="text-[#C85A32]">${curPitch.toFixed(2)}</span>
-              </div>
-              <input type="range" id="mumu-pitch-range" min="0.7" max="1.95" step="0.02" value="${curPitch}" oninput="updateMumuPitchFromModal(this.value)" class="w-full accent-[#C85A32]" />
-              <div class="flex justify-between text-[10px] text-stone-500"><span>Grave</span><span>Normal (1.0)</span><span>Anime (1.6+)</span></div>
-            </div>
-            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
-              <div class="flex justify-between text-xs font-bold">
-                <span class="text-stone-700">Velocidade (Rate)</span>
-                <span id="mumu-rate-val" class="text-[#2F6F4E]">${curRate.toFixed(2)}x</span>
-              </div>
-              <input type="range" id="mumu-rate-range" min="0.8" max="1.45" step="0.02" value="${curRate}" oninput="updateMumuRateFromModal(this.value)" class="w-full accent-[#2F6F4E]" />
-              <div class="flex justify-between text-[10px] text-stone-500"><span>Devagar</span><span>Normal</span><span>Animada</span></div>
-            </div>
-          </div>
-
-          <label class="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-bold text-stone-800 cursor-pointer">
-            <span>Ativar respostas faladas do Mumu</span>
-            <input type="checkbox" ${voiceState.ttsEnabled ? 'checked' : ''} onchange="toggleMumuTtsFromModal(this.checked)" class="w-4 h-4 rounded accent-[#2F6F4E]" />
-          </label>
-        </div>`,
-        `<button type="button" onclick="testMumuVoiceNow()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl">🔊 Testar Voz Agora</button>
-         <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
-      );
+      if (typeof renderMumuHybridVoiceModal === 'function') {
+        renderMumuHybridVoiceModal();
+      }
     }
 
     function applyMumuVoicePresetInModal(profileId) {
@@ -15414,15 +15368,9 @@
     }
 
     function testMumuVoiceNow() {
-      if (!voiceState.ttsEnabled) {
-        voiceState.ttsEnabled = true;
-        try { localStorage.setItem(MUMU_TTS_KEY, '1'); } catch (e) {}
-        updateVoiceUI();
+      if (typeof testMumuHybridVoiceNow === 'function') {
+        testMumuHybridVoiceNow();
       }
-      const txt = voiceState.voiceProfile === 'anime'
-        ? 'Oii! Eu sou o Mumu da Cozinha Solidária! Prontinho pra ajudar no domingo!'
-        : 'Olá! Eu sou o Mumu da Cozinha Solidária. Pode falar seu comando!';
-      speakVoiceFeedback(txt);
     }
 
     // Normalização NLU: remove acentos, pontuação não-decimal e padroniza gírias/contrações do português falado
@@ -15557,7 +15505,7 @@
         gain.connect(ctx.destination);
         if (kind === 'wake') {
           // Chime alegre de despertar (mais agudinho e cintilante no modo Fofinha/Anime!)
-          const isCute = voiceState.voiceProfile === 'anime';
+          const isCute = voiceState.voiceProfile === 'anime' || voiceState.voiceProfile === 'vtuber';
           osc.type = 'sine';
           osc.frequency.setValueAtTime(isCute ? 783.99 : 523.25, now);
           osc.frequency.setValueAtTime(isCute ? 1046.5 : 659.25, now + 0.07);
@@ -15603,20 +15551,24 @@
       } catch (e) {}
     }
 
-    function speakVoiceFeedback(text) {
-      if (!voiceState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
+    function sanitizeMumuSpokenText(text) {
+      let spoken = String(text || '')
+        .replace(/[*_`#✨🧭⚡✓⚠🎀🎙️🌙🌸🛡️📋🔊]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (spoken.length > 360) {
+        const cut = spoken.slice(0, 360);
+        const lastDot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+        spoken = (lastDot > 120 ? cut.slice(0, lastDot + 1) : cut) + ' Veja o detalhe completo na tela.';
+      }
+      return spoken;
+    }
+
+    function speakBrowserWebSpeech(spoken) {
+      if (!voiceState.ttsEnabled || !('speechSynthesis' in window) || !spoken) return;
       try {
         window.speechSynthesis.cancel();
         if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-        let spoken = String(text)
-          .replace(/[*_`#✨🧭⚡✓⚠🎀🎙️🌙]+/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (spoken.length > 340) {
-          const cut = spoken.slice(0, 340);
-          const lastDot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
-          spoken = (lastDot > 120 ? cut.slice(0, lastDot + 1) : cut) + ' Veja o detalhe completo na tela.';
-        }
         const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
         const u = new SpeechSynthesisUtterance(spoken);
         const chosenVoice = pickBestMumuVoice(prof.preferFemale);
@@ -15636,6 +15588,17 @@
         window.speechSynthesis.speak(u);
       } catch (e) {
         voiceState.ttsBusyUntil = 0;
+      }
+    }
+
+    function speakVoiceFeedback(text, opts = {}) {
+      if (!voiceState.ttsEnabled || !text) return;
+      const spoken = sanitizeMumuSpokenText(text);
+      if (!spoken) return;
+      if (typeof dispatchMumuHybridSpeech === 'function') {
+        dispatchMumuHybridSpeech(spoken, opts);
+      } else {
+        speakBrowserWebSpeech(spoken);
       }
     }
 
@@ -16589,9 +16552,30 @@
         if (voiceState.ttsEnabled) toggleVoiceTts();
         return { ok: true, msg: 'Retorno falado silenciado. Continuo te ouvindo normalmente!' };
       }
+      if (/\b(?:voz\s+(?:de\s+)?vtuber|modo\s+vtuber|vtuber\s+neural|voz\s+neural)\b/.test(norm)) {
+        setMumuVoiceProfile('vtuber', { enableTts: true, speakSample: false });
+        if (typeof setMumuNeuralTtsMode === 'function') setMumuNeuralTtsMode('auto');
+        const st = typeof getMumuNeuralTtsReadiness === 'function' ? getMumuNeuralTtsReadiness() : { anyNeuralReady: false };
+        if (!st.anyNeuralReady) openMumuVoiceConfigModal();
+        return { ok: true, msg: st.anyNeuralReady
+          ? 'Oiii! Modo VTuber Neural ativado com sucesso! Estou usando sua voz híbrida (Gemini TTS / Fish Audio).'
+          : 'Modo VTuber selecionado! Abri o painel de voz para você ativar a chave Gemini TTS ou conectar a Fish Audio.' };
+      }
+      if (/\b(?:usar\s+gemini\s+tts|voz\s+(?:do\s+)?gemini|motor\s+gemini)\b/.test(norm)) {
+        if (typeof setMumuNeuralTtsMode === 'function') setMumuNeuralTtsMode('gemini');
+        return { ok: true, msg: 'Motor de voz definido para Google Gemini TTS (com fallback local automático).' };
+      }
+      if (/\b(?:usar\s+fish\s+audio|voz\s+(?:da\s+|do\s+)?fish(?:\s+audio)?|motor\s+fish)\b/.test(norm)) {
+        if (typeof setMumuNeuralTtsMode === 'function') setMumuNeuralTtsMode('fish');
+        return { ok: true, msg: 'Motor de voz definido para Fish Audio (com failover automático se indisponível).' };
+      }
+      if (/\b(?:voz\s+(?:do\s+)?navegador|voz\s+local|desligar\s+voz\s+neural)\b/.test(norm)) {
+        if (typeof setMumuNeuralTtsMode === 'function') setMumuNeuralTtsMode('browser');
+        return { ok: true, msg: 'Motor de voz alterado para Web Speech nativo do navegador (0 cota).' };
+      }
       if (/\b(?:voz\s+(?:mais\s+)?fof[ai](?:nha)?|voz\s+(?:de\s+)?anime|modo\s+anime|voz\s+kawaii|ficar\s+fof[io](?:nh[oa])?|fala\s+fofinho)\b/.test(norm)) {
         setMumuVoiceProfile('anime', { enableTts: true, speakSample: false });
-        return { ok: true, msg: 'Oii! Voz fofinha estilo anime ativada! Se quiser ajustar o tom ou testar outras vozes, clique no lacinho 🎀 lá em cima.' };
+        return { ok: true, msg: 'Oii! Voz fofinha estilo anime ativada! Se quiser testar Gemini TTS ou Fish Audio, clique no ícone de voz lá em cima.' };
       }
       if (/\b(?:voz\s+normal|voz\s+padrao|voltar\s+voz)\b/.test(norm)) {
         setMumuVoiceProfile('normal', { enableTts: true, speakSample: false });
@@ -17923,11 +17907,13 @@
       const profBtn = document.getElementById('voice-profile-btn');
       if (profBtn) {
         const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
+        const neuralRd = typeof getMumuNeuralTtsReadiness === 'function' ? getMumuNeuralTtsReadiness() : { badge: 'Navegador', anyNeuralReady: false };
+        const isHighlight = voiceState.voiceProfile === 'anime' || voiceState.voiceProfile === 'vtuber' || neuralRd.anyNeuralReady;
         profBtn.textContent = prof.emoji;
-        profBtn.title = `Estilo de voz: ${prof.label} (clique para mudar ou testar)`;
-        profBtn.classList.toggle('bg-orange-100', voiceState.voiceProfile === 'anime');
-        profBtn.classList.toggle('ring-1', voiceState.voiceProfile === 'anime');
-        profBtn.classList.toggle('ring-orange-300', voiceState.voiceProfile === 'anime');
+        profBtn.title = `Voz do Mumu: ${prof.label} · Motor: ${neuralRd.badge} (clique para configurar Gemini TTS / Fish Audio)`;
+        profBtn.classList.toggle('bg-orange-100', isHighlight);
+        profBtn.classList.toggle('ring-1', isHighlight);
+        profBtn.classList.toggle('ring-orange-300', isHighlight);
       }
 
       if (ttsBtn) {
@@ -18086,6 +18072,9 @@
     function toggleVoiceTts() {
       voiceState.ttsEnabled = !voiceState.ttsEnabled;
       try { localStorage.setItem(MUMU_TTS_KEY, voiceState.ttsEnabled ? '1' : '0'); } catch (e) {}
+      if (!voiceState.ttsEnabled && typeof stopMumuSpeechPlayback === 'function') {
+        stopMumuSpeechPlayback();
+      }
       updateVoiceUI();
       showToast(voiceState.ttsEnabled ? 'Voz do Mumu ativada.' : 'Voz do Mumu silenciada.', 'info');
     }
@@ -18135,7 +18124,7 @@
       }
       const toastText = result.msg.length > 150 ? result.msg.slice(0, 147) + '...' : result.msg;
       showToast(toastText, result.ok ? 'success' : (result.rbac ? 'warning' : 'info'));
-      if (result.ok) speakVoiceFeedback(result.msg);
+      if (result.ok) speakVoiceFeedback(result.msg, { isAi: result.engine === 'llm' });
     }
 
     function runVoiceCommandText(text) {
@@ -18220,7 +18209,7 @@
           }
           if (isFinal) {
             showToast(wakeMsg, 'success');
-            if (voiceState.ttsEnabled) speakVoiceFeedback(voiceState.voiceProfile === 'anime' ? 'Oii! Pode falar!' : 'Oi! Pode falar!');
+            if (voiceState.ttsEnabled) speakVoiceFeedback((voiceState.voiceProfile === 'anime' || voiceState.voiceProfile === 'vtuber') ? 'Oii! Pode falar!' : 'Oi! Pode falar!');
           }
           return;
         }
@@ -22562,6 +22551,1039 @@ serve(async (req) => {
       getPending: () => [...mumuPhase4State.pendingActions],
       writePdfWithAI: generatePdfNarrativeWithAI,
       copyLastResponse: copyLastMumuResponse
+    };
+
+
+
+    // =========================================================================
+    // 21. MOTOR DE VOZ NEURAL HÍBRIDO DO MUMU (GEMINI TTS + FISH AUDIO)
+    //     COM CACHE DE ÁUDIO, CONVERSOR PCM→WAV, FAILOVER E EDGE FUNCTION
+    // =========================================================================
+    const MUMU_NEURAL_TTS_STORAGE_KEY = 'cozinha_solidaria_mumu_neural_tts_v1';
+
+    const MUMU_GEMINI_VOICES = [
+      { id: 'Leda',    label: 'Leda · Jovem, leve e fofinha (VTuber · Padrão)' },
+      { id: 'Aoede',   label: 'Aoede · Brilhante, doce e melódica (Anime)' },
+      { id: 'Zephyr',  label: 'Zephyr · Energética e vibrante (Streamer)' },
+      { id: 'Puck',    label: 'Puck · Divertida e brincalhona (Mascote)' },
+      { id: 'Kore',    label: 'Kore · Clara e simpática (Apresentadora)' },
+      { id: 'Sulafat', label: 'Sulafat · Calorosa e acolhedora (Calma)' }
+    ];
+
+    const MUMU_GEMINI_TTS_MODELS = [
+      { id: 'gemini-2.5-flash-preview-tts', label: 'gemini-2.5-flash-preview-tts (Rápido · Grátis)' },
+      { id: 'gemini-2.5-pro-preview-tts',   label: 'gemini-2.5-pro-preview-tts (Mais expressivo)' },
+      { id: 'gemini-3.8-flash-tts',         label: 'gemini-3.8-flash-tts (Nova geração · se liberado)' },
+      { id: 'gemini-3.8-flash-lite-tts',    label: 'gemini-3.8-flash-lite-tts (Ultra leve · se liberado)' }
+    ];
+
+    const MUMU_VTUBER_ACTING_STYLES = {
+      vtuber_fofinha: {
+        id: 'vtuber_fofinha',
+        label: '🌸 VTuber Fofinha & Animada',
+        prompt: 'Fale em português do Brasil com voz fofinha, doce, alegre e expressiva estilo VTuber de anime, sorrindo na voz:'
+      },
+      vtuber_energetica: {
+        id: 'vtuber_energetica',
+        label: '⚡ VTuber Streamer Energética',
+        prompt: 'Fale em português do Brasil com voz jovem, super energética, entusiasmada e carismática estilo VTuber streamer de anime:'
+      },
+      anime_suave: {
+        id: 'anime_suave',
+        label: '🌙 Anime Gentil & Calma',
+        prompt: 'Fale em português do Brasil com voz delicada, gentil, calma e acolhedora estilo personagem de anime slice-of-life:'
+      },
+      apresentadora: {
+        id: 'apresentadora',
+        label: '🎙️ Natural & Clara (Gestão)',
+        prompt: 'Fale em português do Brasil de forma natural, clara, amigável e bem articulada:'
+      }
+    };
+
+    const MUMU_FISH_MODELS = [
+      { id: 's1',          label: 's1 (OpenAudio S1 · Mais expressivo)' },
+      { id: 'speech-1.6',  label: 'speech-1.6 (Estável · Multilíngue)' },
+      { id: 'speech-1.5',  label: 'speech-1.5 (Clássico)' },
+      { id: 's3-pro-free', label: 's3-pro-free (Tier gratuito API)' }
+    ];
+
+    const MUMU_FISH_EMOTIONS = [
+      { id: '(happy)',   label: '(happy) · Alegre / Sorridente' },
+      { id: '(excited)', label: '(excited) · Empolgada (VTuber)' },
+      { id: '(soft)',    label: '(soft) · Doce / Suave' },
+      { id: '(curious)', label: '(curious) · Curiosa / Animada' },
+      { id: '',          label: 'Sem tag de emoção' }
+    ];
+
+    const mumuTtsAudioCache = new Map(); // key -> { url, provider, model, mimeType }
+    const MUMU_TTS_CACHE_MAX = 24;
+
+    const mumuTtsRuntime = {
+      seq: 0,
+      activeAudio: null,
+      activeAbort: null,
+      busy: false,
+      lastStatus: null // { ok, provider, model, latencyMs, fromCache, failoverFrom, error }
+    };
+
+    function getDefaultMumuNeuralTtsConfig() {
+      const ext = (window.COZINHA_CONFIG && window.COZINHA_CONFIG.MUMU_TTS) || {};
+      return {
+        mode: ['auto', 'gemini', 'fish', 'browser'].includes(ext.mode) ? ext.mode : 'auto',
+        primaryProvider: ext.primaryProvider === 'fish' ? 'fish' : 'gemini',
+        autoFailover: ext.autoFailover !== false,
+        economyMode: !!ext.economyMode,
+        edgeFunctionName: (typeof ext.edgeFunctionName === 'string' && ext.edgeFunctionName.trim()) ? ext.edgeFunctionName.trim() : 'mumu-tts',
+        gemini: {
+          transport: ext.gemini?.transport === 'supabase_edge' ? 'supabase_edge' : 'byok',
+          model: (ext.gemini?.model || 'gemini-2.5-flash-preview-tts').trim(),
+          customModel: (ext.gemini?.customModel || '').trim(),
+          voiceName: MUMU_GEMINI_VOICES.some(v => v.id === ext.gemini?.voiceName) ? ext.gemini.voiceName : 'Leda',
+          actingStyle: MUMU_VTUBER_ACTING_STYLES[ext.gemini?.actingStyle] ? ext.gemini.actingStyle : 'vtuber_fofinha',
+          customStylePrompt: (ext.gemini?.customStylePrompt || '').trim(),
+          dedicatedApiKey: ''
+        },
+        fish: {
+          transport: ['supabase_edge', 'custom_proxy', 'direct_try'].includes(ext.fish?.transport) ? ext.fish.transport : 'supabase_edge',
+          proxyUrl: (ext.fish?.proxyUrl || '').trim(),
+          apiKey: '',
+          model: (ext.fish?.model || 's1').trim(),
+          referenceId: (ext.fish?.referenceId || '').trim(),
+          emotionTag: typeof ext.fish?.emotionTag === 'string' ? ext.fish.emotionTag : '(happy)'
+        },
+        timeoutMs: 18000
+      };
+    }
+
+    function getMumuNeuralTtsConfig() {
+      const def = getDefaultMumuNeuralTtsConfig();
+      try {
+        const raw = localStorage.getItem(MUMU_NEURAL_TTS_STORAGE_KEY);
+        if (!raw) return def;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return def;
+        return {
+          mode: ['auto', 'gemini', 'fish', 'browser'].includes(p.mode) ? p.mode : def.mode,
+          primaryProvider: p.primaryProvider === 'fish' ? 'fish' : 'gemini',
+          autoFailover: typeof p.autoFailover === 'boolean' ? p.autoFailover : def.autoFailover,
+          economyMode: typeof p.economyMode === 'boolean' ? p.economyMode : def.economyMode,
+          edgeFunctionName: (typeof p.edgeFunctionName === 'string' && p.edgeFunctionName.trim()) ? p.edgeFunctionName.trim() : def.edgeFunctionName,
+          gemini: {
+            transport: p.gemini?.transport === 'supabase_edge' ? 'supabase_edge' : 'byok',
+            model: (p.gemini?.model || def.gemini.model).trim(),
+            customModel: (p.gemini?.customModel || '').trim(),
+            voiceName: MUMU_GEMINI_VOICES.some(v => v.id === p.gemini?.voiceName) ? p.gemini.voiceName : def.gemini.voiceName,
+            actingStyle: MUMU_VTUBER_ACTING_STYLES[p.gemini?.actingStyle] ? p.gemini.actingStyle : def.gemini.actingStyle,
+            customStylePrompt: (p.gemini?.customStylePrompt || '').trim(),
+            dedicatedApiKey: (p.gemini?.dedicatedApiKey || '').trim()
+          },
+          fish: {
+            transport: ['supabase_edge', 'custom_proxy', 'direct_try'].includes(p.fish?.transport) ? p.fish.transport : def.fish.transport,
+            proxyUrl: (p.fish?.proxyUrl || '').trim(),
+            apiKey: (p.fish?.apiKey || '').trim(),
+            model: (p.fish?.model || def.fish.model).trim(),
+            referenceId: (p.fish?.referenceId || '').trim(),
+            emotionTag: typeof p.fish?.emotionTag === 'string' ? p.fish.emotionTag : def.fish.emotionTag
+          },
+          timeoutMs: Number.isFinite(Number(p.timeoutMs)) ? Math.max(6000, Math.min(35000, Number(p.timeoutMs))) : def.timeoutMs
+        };
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function saveMumuNeuralTtsConfig(nextCfg) {
+      try {
+        localStorage.setItem(MUMU_NEURAL_TTS_STORAGE_KEY, JSON.stringify(nextCfg));
+      } catch (e) {}
+      updateVoiceUI();
+    }
+
+    function getEffectiveGeminiTtsKey(cfg = null) {
+      const c = cfg || getMumuNeuralTtsConfig();
+      const ded = (c.gemini?.dedicatedApiKey || '').trim();
+      if (ded.length >= 10) return { key: ded, source: 'dedicated' };
+      const shared = (typeof getMumuLlmConfig === 'function' ? (getMumuLlmConfig().apiKeys?.gemini || '') : '').trim();
+      if (shared.length >= 10) return { key: shared, source: 'shared_llm' };
+      return { key: '', source: 'none' };
+    }
+
+    function getMumuNeuralTtsReadiness(cfg = null) {
+      const c = cfg || getMumuNeuralTtsConfig();
+      const gemKeyInfo = getEffectiveGeminiTtsKey(c);
+      const geminiReady = c.gemini.transport === 'supabase_edge'
+        ? (isCloudMode && !!sb)
+        : (gemKeyInfo.key.length >= 10);
+
+      const fishReady = c.fish.transport === 'supabase_edge'
+        ? (isCloudMode && !!sb && (c.fish.referenceId.length > 0 || c.fish.apiKey.length >= 8 || c.mode === 'fish' || c.primaryProvider === 'fish'))
+        : (c.fish.transport === 'custom_proxy'
+          ? /^https?:\/\//i.test(c.fish.proxyUrl)
+          : (c.fish.apiKey.length >= 8));
+
+      const anyNeuralReady = c.mode !== 'browser' && (
+        (c.mode === 'gemini' && geminiReady) ||
+        (c.mode === 'fish' && fishReady) ||
+        (c.mode === 'auto' && (geminiReady || fishReady))
+      );
+
+      let badge = 'Navegador';
+      if (c.mode === 'browser') badge = 'Navegador (0 cota)';
+      else if (c.mode === 'gemini') badge = geminiReady ? `Gemini TTS (${c.gemini.voiceName})` : 'Gemini s/ chave → Local';
+      else if (c.mode === 'fish') badge = fishReady ? 'Fish Audio VTuber' : 'Fish s/ ponte → Local';
+      else if (geminiReady && fishReady) badge = c.primaryProvider === 'fish' ? 'Híbrido: Fish ⇄ Gemini' : 'Híbrido: Gemini ⇄ Fish';
+      else if (geminiReady) badge = `Híbrido: Gemini (${c.gemini.voiceName})`;
+      else if (fishReady) badge = 'Híbrido: Fish Audio';
+      else badge = 'Navegador (configure Gemini/Fish)';
+
+      return { geminiReady, gemKeySource: gemKeyInfo.source, fishReady, anyNeuralReady, badge };
+    }
+
+    function syncNeuralStyleWithVoiceProfile(profileId) {
+      const cfg = getMumuNeuralTtsConfig();
+      if (profileId === 'vtuber') {
+        cfg.gemini.voiceName = 'Leda';
+        cfg.gemini.actingStyle = 'vtuber_fofinha';
+        cfg.fish.emotionTag = '(excited)';
+      } else if (profileId === 'anime') {
+        cfg.gemini.voiceName = 'Aoede';
+        cfg.gemini.actingStyle = 'vtuber_fofinha';
+        cfg.fish.emotionTag = '(happy)';
+      } else if (profileId === 'calma') {
+        cfg.gemini.voiceName = 'Sulafat';
+        cfg.gemini.actingStyle = 'anime_suave';
+        cfg.fish.emotionTag = '(soft)';
+      } else if (profileId === 'normal') {
+        cfg.gemini.voiceName = 'Kore';
+        cfg.gemini.actingStyle = 'apresentadora';
+        cfg.fish.emotionTag = '';
+      }
+      saveMumuNeuralTtsConfig(cfg);
+    }
+
+    function setMumuNeuralTtsMode(mode) {
+      if (!['auto', 'gemini', 'fish', 'browser'].includes(mode)) return;
+      const cfg = getMumuNeuralTtsConfig();
+      cfg.mode = mode;
+      saveMumuNeuralTtsConfig(cfg);
+    }
+
+    // -------------------------------------------------------------------------
+    // CONVERSOR PCM16 (24kHz) → WAV NA MEMÓRIA + CACHE DE ÁUDIO
+    // -------------------------------------------------------------------------
+    function base64ToUint8Array(b64) {
+      const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function pcm16Base64ToWavBlob(base64Pcm, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+      const pcm = base64ToUint8Array(base64Pcm);
+      const rateMatch = String(mimeType || '').match(/rate=(\d+)/i);
+      const sampleRate = rateMatch ? Math.max(8000, Math.min(96000, parseInt(rateMatch[1], 10))) : 24000;
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+      const blockAlign = numChannels * (bitsPerSample / 8);
+
+      const header = new ArrayBuffer(44);
+      const view = new DataView(header);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + pcm.byteLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM linear
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, 'data');
+      view.setUint32(40, pcm.byteLength, true);
+
+      return new Blob([header, pcm], { type: 'audio/wav' });
+    }
+
+    function audioDataToObjectUrl(base64Data, mimeType = 'audio/mpeg') {
+      const lower = String(mimeType || '').toLowerCase();
+      if (lower.includes('pcm') || lower.includes('audio/l16') || lower.includes('audio/raw')) {
+        return URL.createObjectURL(pcm16Base64ToWavBlob(base64Data, mimeType));
+      }
+      const bytes = base64ToUint8Array(base64Data);
+      const blob = new Blob([bytes], { type: mimeType || 'audio/mpeg' });
+      return URL.createObjectURL(blob);
+    }
+
+    function putMumuTtsCache(key, entry) {
+      if (mumuTtsAudioCache.has(key)) {
+        const old = mumuTtsAudioCache.get(key);
+        if (old && old.url && old.url !== entry.url) {
+          try { URL.revokeObjectURL(old.url); } catch (e) {}
+        }
+        mumuTtsAudioCache.delete(key);
+      }
+      mumuTtsAudioCache.set(key, entry);
+      while (mumuTtsAudioCache.size > MUMU_TTS_CACHE_MAX) {
+        const oldestKey = mumuTtsAudioCache.keys().next().value;
+        const old = mumuTtsAudioCache.get(oldestKey);
+        if (old && old.url) {
+          try { URL.revokeObjectURL(old.url); } catch (e) {}
+        }
+        mumuTtsAudioCache.delete(oldestKey);
+      }
+    }
+
+    function clearMumuTtsCache(silent = false) {
+      mumuTtsAudioCache.forEach(entry => {
+        if (entry && entry.url) {
+          try { URL.revokeObjectURL(entry.url); } catch (e) {}
+        }
+      });
+      mumuTtsAudioCache.clear();
+      if (!silent) showToast('Cache de áudio neural do Mumu limpo.', 'info');
+    }
+
+    function stopMumuSpeechPlayback() {
+      mumuTtsRuntime.seq++;
+      if (mumuTtsRuntime.activeAbort) {
+        try { mumuTtsRuntime.activeAbort.abort(); } catch (e) {}
+        mumuTtsRuntime.activeAbort = null;
+      }
+      if (mumuTtsRuntime.activeAudio) {
+        try {
+          mumuTtsRuntime.activeAudio.pause();
+          mumuTtsRuntime.activeAudio.src = '';
+        } catch (e) {}
+        mumuTtsRuntime.activeAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      mumuTtsRuntime.busy = false;
+      voiceState.ttsBusyUntil = 0;
+    }
+
+    // -------------------------------------------------------------------------
+    // CHAMADAS REAIS: GEMINI TTS (BYOK / EDGE) & FISH AUDIO (EDGE / PROXY)
+    // -------------------------------------------------------------------------
+    async function synthesizeGeminiTTSOnce(spoken, cfg, modelId, signal) {
+      const styleObj = MUMU_VTUBER_ACTING_STYLES[cfg.gemini.actingStyle] || MUMU_VTUBER_ACTING_STYLES.vtuber_fofinha;
+      const director = (cfg.gemini.customStylePrompt || styleObj.prompt || '').trim();
+      const directedPrompt = director ? `${director}\n"${spoken}"` : spoken;
+      const voiceName = cfg.gemini.voiceName || 'Leda';
+
+      if (cfg.gemini.transport === 'supabase_edge') {
+        if (!isCloudMode || !sb) throw Object.assign(new Error('Supabase indisponível para Edge Function.'), { status: 0 });
+        const { data, error } = await sb.functions.invoke(cfg.edgeFunctionName || 'mumu-tts', {
+          body: { provider: 'gemini', model: modelId, voiceName, text: directedPrompt }
+        });
+        if (error) throw Object.assign(new Error(error.message || 'Falha na Edge Function mumu-tts.'), { status: 502 });
+        if (!data || !data.audioBase64) throw Object.assign(new Error(data?.error || 'Edge Function não retornou áudio.'), { status: 502 });
+        return {
+          audioBase64: data.audioBase64,
+          mimeType: data.mimeType || 'audio/L16;codec=pcm;rate=24000',
+          provider: data.provider || 'gemini',
+          model: data.model || modelId,
+          failoverFrom: data.failoverFrom || null
+        };
+      }
+
+      const keyInfo = getEffectiveGeminiTtsKey(cfg);
+      if (!keyInfo.key) throw Object.assign(new Error('Chave Gemini não configurada.'), { status: 401 });
+
+      const cleanModel = String(modelId || 'gemini-2.5-flash-preview-tts').replace(/^models\//i, '');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+      const payload = {
+        contents: [{ parts: [{ text: directedPrompt }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName }
+            }
+          }
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': keyInfo.key },
+        body: JSON.stringify(payload),
+        signal
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = json?.error?.message || `Gemini TTS HTTP ${res.status}`;
+        throw Object.assign(new Error(msg), { status: res.status });
+      }
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const audioPart = parts.find(p => p && p.inlineData && p.inlineData.data);
+      if (!audioPart) throw Object.assign(new Error('Gemini não retornou bloco de áudio.'), { status: 502 });
+
+      return {
+        audioBase64: audioPart.inlineData.data,
+        mimeType: audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000',
+        provider: 'gemini',
+        model: cleanModel,
+        failoverFrom: null
+      };
+    }
+
+    async function synthesizeGeminiTTS(spoken, cfg, signal) {
+      const primaryModel = (cfg.gemini.customModel || cfg.gemini.model || 'gemini-2.5-flash-preview-tts').trim();
+      const candidates = [primaryModel, 'gemini-2.5-flash-preview-tts', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']
+        .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+
+      let lastErr = null;
+      for (const m of candidates) {
+        try {
+          return await synthesizeGeminiTTSOnce(spoken, cfg, m, signal);
+        } catch (err) {
+          lastErr = err;
+          // Só tenta próximo modelo da fila se for 404 / modelo descontinuado
+          const msg = String(err?.message || '').toLowerCase();
+          const isModelGone = err?.status === 404 || msg.includes('not found') || msg.includes('no longer available');
+          if (!isModelGone) throw err;
+        }
+      }
+      throw lastErr || new Error('Nenhum modelo Gemini TTS respondeu.');
+    }
+
+    async function synthesizeFishAudioTTS(spoken, cfg, signal) {
+      const tag = (cfg.fish.emotionTag || '').trim();
+      const textWithEmotion = tag ? `${tag} ${spoken}` : spoken;
+      const bodyPayload = {
+        provider: 'fish',
+        text: textWithEmotion,
+        model: (cfg.fish.model || 's1').trim(),
+        reference_id: (cfg.fish.referenceId || '').trim() || undefined,
+        format: 'mp3',
+        latency: 'normal'
+      };
+
+      if (cfg.fish.transport === 'supabase_edge') {
+        if (!isCloudMode || !sb) throw Object.assign(new Error('Conecte ao Supabase (Nuvem) para usar a Edge Function da Fish Audio.'), { status: 0 });
+        const { data, error } = await sb.functions.invoke(cfg.edgeFunctionName || 'mumu-tts', { body: bodyPayload });
+        if (error) throw Object.assign(new Error(error.message || 'Edge Function mumu-tts não encontrada ou falhou.'), { status: 502 });
+        if (!data || !data.audioBase64) throw Object.assign(new Error(data?.error || 'Edge Function Fish Audio não retornou áudio.'), { status: 502 });
+        return {
+          audioBase64: data.audioBase64,
+          mimeType: data.mimeType || 'audio/mpeg',
+          provider: data.provider || 'fish',
+          model: data.model || bodyPayload.model,
+          failoverFrom: data.failoverFrom || null
+        };
+      }
+
+      if (cfg.fish.transport === 'custom_proxy') {
+        const proxyUrl = (cfg.fish.proxyUrl || '').trim();
+        if (!/^https?:\/\//i.test(proxyUrl)) throw Object.assign(new Error('URL do proxy Fish Audio inválida.'), { status: 400 });
+        const headers = { 'Content-Type': 'application/json' };
+        if (cfg.fish.apiKey) headers['x-fish-api-key'] = cfg.fish.apiKey;
+        const res = await fetch(proxyUrl, { method: 'POST', headers, body: JSON.stringify(bodyPayload), signal });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!res.ok) throw Object.assign(new Error(`Proxy Fish Audio HTTP ${res.status}`), { status: res.status });
+        if (ct.includes('application/json')) {
+          const d = await res.json();
+          if (!d.audioBase64) throw new Error(d.error || 'Proxy não retornou audioBase64.');
+          return { audioBase64: d.audioBase64, mimeType: d.mimeType || 'audio/mpeg', provider: 'fish', model: bodyPayload.model, failoverFrom: null };
+        }
+        const blob = await res.blob();
+        return { directBlobUrl: URL.createObjectURL(blob), mimeType: ct || 'audio/mpeg', provider: 'fish', model: bodyPayload.model, failoverFrom: null };
+      }
+
+      // Tentativa direta no navegador (pode ser bloqueada por CORS na Fish Audio — failover cuida!)
+      const fishKey = (cfg.fish.apiKey || '').trim();
+      if (!fishKey) throw Object.assign(new Error('Chave FISH_API_KEY não informada.'), { status: 401 });
+      const res = await fetch('https://api.fish.audio/v1/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${fishKey}`,
+          'model': bodyPayload.model
+        },
+        body: JSON.stringify({
+          text: textWithEmotion,
+          format: 'mp3',
+          ...(bodyPayload.reference_id ? { reference_id: bodyPayload.reference_id } : {})
+        }),
+        signal
+      });
+      if (!res.ok) throw Object.assign(new Error(`Fish Audio HTTP ${res.status}`), { status: res.status });
+      const blob = await res.blob();
+      return { directBlobUrl: URL.createObjectURL(blob), mimeType: 'audio/mpeg', provider: 'fish', model: bodyPayload.model, failoverFrom: null };
+    }
+
+    function playMumuAudioUrl(url, seq, onFallback) {
+      return new Promise((resolve) => {
+        if (seq !== mumuTtsRuntime.seq) { resolve(false); return; }
+        const audio = new Audio(url);
+        mumuTtsRuntime.activeAudio = audio;
+        voiceState.ttsBusyUntil = Date.now() + 9000;
+
+        audio.onloadedmetadata = () => {
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            voiceState.ttsBusyUntil = Date.now() + Math.ceil(audio.duration * 1000) + 320;
+          }
+        };
+        audio.onended = () => {
+          if (mumuTtsRuntime.activeAudio === audio) mumuTtsRuntime.activeAudio = null;
+          voiceState.ttsBusyUntil = Date.now() + 260;
+          resolve(true);
+        };
+        audio.onerror = () => {
+          if (mumuTtsRuntime.activeAudio === audio) mumuTtsRuntime.activeAudio = null;
+          voiceState.ttsBusyUntil = 0;
+          if (onFallback) onFallback();
+          resolve(false);
+        };
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (mumuTtsRuntime.activeAudio === audio) mumuTtsRuntime.activeAudio = null;
+            voiceState.ttsBusyUntil = 0;
+            if (onFallback) onFallback();
+            resolve(false);
+          });
+        }
+      });
+    }
+
+    async function dispatchMumuHybridSpeech(spoken, opts = {}) {
+      stopMumuSpeechPlayback();
+      const mySeq = mumuTtsRuntime.seq;
+      const cfg = getMumuNeuralTtsConfig();
+      const rd = getMumuNeuralTtsReadiness(cfg);
+
+      // Modo Navegador puro, nenhum neural pronto ou Modo Econômico para confirmações locais curtas
+      const skipForEconomy = cfg.economyMode && !opts.isAi && !opts.forceNeural && spoken.length < 110;
+      if (cfg.mode === 'browser' || !rd.anyNeuralReady || skipForEconomy) {
+        mumuTtsRuntime.lastStatus = {
+          ok: true,
+          provider: 'browser',
+          model: 'Web Speech API',
+          latencyMs: 0,
+          fromCache: false,
+          note: skipForEconomy ? 'Modo Econômico (frase curta local)' : ''
+        };
+        speakBrowserWebSpeech(spoken);
+        return mumuTtsRuntime.lastStatus;
+      }
+
+      // Monta a fila ordenada de provedores neurais (Principal → Failover Secundário)
+      const queue = [];
+      if (cfg.mode === 'gemini') {
+        if (rd.geminiReady) queue.push('gemini');
+        if (cfg.autoFailover && rd.fishReady) queue.push('fish');
+      } else if (cfg.mode === 'fish') {
+        if (rd.fishReady) queue.push('fish');
+        if (cfg.autoFailover && rd.geminiReady) queue.push('gemini');
+      } else {
+        const order = cfg.primaryProvider === 'fish' ? ['fish', 'gemini'] : ['gemini', 'fish'];
+        for (const p of order) {
+          if (p === 'gemini' && rd.geminiReady) queue.push('gemini');
+          if (p === 'fish' && rd.fishReady) queue.push('fish');
+          if (!cfg.autoFailover && queue.length >= 1) break;
+        }
+      }
+
+      if (!queue.length) {
+        speakBrowserWebSpeech(spoken);
+        return { ok: true, provider: 'browser', model: 'Web Speech API', latencyMs: 0 };
+      }
+
+      const styleKey = cfg.gemini.actingStyle + '|' + (cfg.gemini.customStylePrompt || '') + '|' + cfg.gemini.voiceName + '|' + cfg.fish.referenceId + '|' + cfg.fish.emotionTag;
+      const cacheKey = `${queue[0]}|${styleKey}|${spoken}`;
+      if (mumuTtsAudioCache.has(cacheKey)) {
+        const hit = mumuTtsAudioCache.get(cacheKey);
+        mumuTtsRuntime.lastStatus = { ok: true, provider: hit.provider, model: hit.model, latencyMs: 0, fromCache: true };
+        await playMumuAudioUrl(hit.url, mySeq, () => speakBrowserWebSpeech(spoken));
+        return mumuTtsRuntime.lastStatus;
+      }
+
+      mumuTtsRuntime.busy = true;
+      voiceState.ttsBusyUntil = Date.now() + 8000; // evita microfone ouvir ruído durante síntese
+      const t0 = performance.now();
+      let failoverFrom = null;
+      let lastErrorMsg = '';
+
+      for (let idx = 0; idx < queue.length; idx++) {
+        if (mySeq !== mumuTtsRuntime.seq) return { ok: false, aborted: true };
+        const prov = queue[idx];
+        const ctrl = new AbortController();
+        mumuTtsRuntime.activeAbort = ctrl;
+        const timer = setTimeout(() => ctrl.abort(), cfg.timeoutMs || 18000);
+        try {
+          const out = prov === 'fish'
+            ? await synthesizeFishAudioTTS(spoken, cfg, ctrl.signal)
+            : await synthesizeGeminiTTS(spoken, cfg, ctrl.signal);
+          clearTimeout(timer);
+          if (mySeq !== mumuTtsRuntime.seq) return { ok: false, aborted: true };
+
+          const objUrl = out.directBlobUrl || audioDataToObjectUrl(out.audioBase64, out.mimeType);
+          const latencyMs = Math.round(performance.now() - t0);
+          putMumuTtsCache(cacheKey, { url: objUrl, provider: out.provider, model: out.model, mimeType: out.mimeType });
+          mumuTtsRuntime.busy = false;
+          mumuTtsRuntime.activeAbort = null;
+          mumuTtsRuntime.lastStatus = {
+            ok: true,
+            provider: out.provider,
+            model: out.model,
+            latencyMs,
+            fromCache: false,
+            failoverFrom: out.failoverFrom || failoverFrom
+          };
+          await playMumuAudioUrl(objUrl, mySeq, () => speakBrowserWebSpeech(spoken));
+          return mumuTtsRuntime.lastStatus;
+        } catch (err) {
+          clearTimeout(timer);
+          lastErrorMsg = err?.name === 'AbortError' ? 'Tempo limite excedido' : (err?.message || String(err));
+          failoverFrom = prov === 'fish' ? 'Fish Audio' : 'Gemini TTS';
+        }
+      }
+
+      // Todos os provedores neurais falharam -> degradação graciosa para Web Speech local
+      mumuTtsRuntime.busy = false;
+      mumuTtsRuntime.activeAbort = null;
+      mumuTtsRuntime.lastStatus = {
+        ok: false,
+        provider: 'browser_fallback',
+        model: 'Web Speech API',
+        latencyMs: Math.round(performance.now() - t0),
+        failoverFrom,
+        error: lastErrorMsg
+      };
+      if (mySeq === mumuTtsRuntime.seq) {
+        speakBrowserWebSpeech(spoken);
+      }
+      return mumuTtsRuntime.lastStatus;
+    }
+
+    // -------------------------------------------------------------------------
+    // SUPABASE EDGE FUNCTION PRONTA PARA DEPLOY: supabase/functions/mumu-tts/index.ts
+    // -------------------------------------------------------------------------
+    function getMumuTtsEdgeFunctionTemplate() {
+      return `// supabase/functions/mumu-tts/index.ts (Deno · Deploy gratuito no Supabase)
+// Secrets no Supabase: FISH_API_KEY e/ou GEMINI_API_KEY
+// Comando: supabase functions deploy mumu-tts --no-verify-jwt
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type"
+};
+
+async function callFish(fishKey: string, text: string, model: string, referenceId?: string) {
+  const r = await fetch("https://api.fish.audio/v1/tts", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": \`Bearer \${fishKey}\`,
+      "model": model || "s1"
+    },
+    body: JSON.stringify({
+      text,
+      format: "mp3",
+      latency: "normal",
+      ...(referenceId ? { reference_id: referenceId } : {})
+    })
+  });
+  if (!r.ok) throw new Error(\`Fish Audio HTTP \${r.status}: \${await r.text()}\`);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  return { audioBase64: encodeBase64(buf), mimeType: "audio/mpeg", provider: "fish", model: model || "s1" };
+}
+
+async function callGeminiTts(gemKey: string, text: string, model: string, voiceName: string) {
+  const cleanModel = (model || "gemini-2.5-flash-preview-tts").replace(/^models\\//i, "");
+  const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(cleanModel)}:generateContent\`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": gemKey },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || "Leda" } } }
+      }
+    })
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d?.error?.message || \`Gemini TTS HTTP \${r.status}\`);
+  const parts = d?.candidates?.[0]?.content?.parts || [];
+  const audioPart = parts.find((p: any) => p?.inlineData?.data);
+  if (!audioPart) throw new Error("Gemini TTS não retornou áudio.");
+  return {
+    audioBase64: audioPart.inlineData.data,
+    mimeType: audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000",
+    provider: "gemini",
+    model: cleanModel
+  };
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const { provider = "fish", text = "", model = "", voiceName = "Leda", reference_id = "" } = await req.json();
+    const fishKey = Deno.env.get("FISH_API_KEY") || "";
+    const gemKey = Deno.env.get("GEMINI_API_KEY") || "";
+    if (!text.trim()) return new Response(JSON.stringify({ error: "Texto vazio." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+
+    try {
+      const out = provider === "fish"
+        ? await callFish(fishKey, text, model || "s1", reference_id)
+        : await callGeminiTts(gemKey, text, model || "gemini-2.5-flash-preview-tts", voiceName);
+      return new Response(JSON.stringify(out), { headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (primaryErr) {
+      // Failover automático no servidor (Fish ⇄ Gemini)
+      if (provider === "fish" && gemKey) {
+        const out = await callGeminiTts(gemKey, text, "gemini-2.5-flash-preview-tts", voiceName || "Leda");
+        return new Response(JSON.stringify({ ...out, failoverFrom: "Fish Audio" }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      if (provider === "gemini" && fishKey) {
+        const out = await callFish(fishKey, text, "s1", reference_id);
+        return new Response(JSON.stringify({ ...out, failoverFrom: "Gemini TTS" }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      throw primaryErr;
+    }
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+  }
+});`;
+    }
+
+    function copyMumuTtsEdgeFunctionCode() {
+      copyMumuTextToClipboard(getMumuTtsEdgeFunctionTemplate(), 'Código da Edge Function (mumu-tts/index.ts) copiado!');
+    }
+
+    // -------------------------------------------------------------------------
+    // MODAL UNIFICADO: VOZ VTUBER HÍBRIDA (GEMINI TTS + FISH AUDIO + NAVEGADOR)
+    // -------------------------------------------------------------------------
+    function readMumuHybridVoiceForm() {
+      const cur = getMumuNeuralTtsConfig();
+      const val = (id, fb = '') => { const el = document.getElementById(id); return el ? el.value : fb; };
+      const chk = (id, fb = false) => { const el = document.getElementById(id); return el ? el.checked : fb; };
+      return {
+        ...cur,
+        mode: ['auto', 'gemini', 'fish', 'browser'].includes(val('mumu-tts-mode', cur.mode)) ? val('mumu-tts-mode', cur.mode) : cur.mode,
+        primaryProvider: val('mumu-tts-primary', cur.primaryProvider) === 'fish' ? 'fish' : 'gemini',
+        autoFailover: chk('mumu-tts-failover', cur.autoFailover),
+        economyMode: chk('mumu-tts-economy', cur.economyMode),
+        edgeFunctionName: (val('mumu-tts-edge-fn', cur.edgeFunctionName) || 'mumu-tts').trim() || 'mumu-tts',
+        gemini: {
+          ...cur.gemini,
+          transport: val('mumu-gem-tts-transport', cur.gemini.transport) === 'supabase_edge' ? 'supabase_edge' : 'byok',
+          model: (val('mumu-gem-tts-model', cur.gemini.model) || 'gemini-2.5-flash-preview-tts').trim(),
+          customModel: val('mumu-gem-tts-custom-model', cur.gemini.customModel).trim(),
+          voiceName: val('mumu-gem-tts-voice', cur.gemini.voiceName) || 'Leda',
+          actingStyle: val('mumu-gem-tts-style', cur.gemini.actingStyle) || 'vtuber_fofinha',
+          customStylePrompt: val('mumu-gem-tts-custom-prompt', cur.gemini.customStylePrompt).trim(),
+          dedicatedApiKey: val('mumu-gem-tts-key', cur.gemini.dedicatedApiKey).trim()
+        },
+        fish: {
+          ...cur.fish,
+          transport: ['supabase_edge', 'custom_proxy', 'direct_try'].includes(val('mumu-fish-transport', cur.fish.transport)) ? val('mumu-fish-transport', cur.fish.transport) : cur.fish.transport,
+          proxyUrl: val('mumu-fish-proxy-url', cur.fish.proxyUrl).trim(),
+          apiKey: val('mumu-fish-apikey', cur.fish.apiKey).trim(),
+          model: (val('mumu-fish-model', cur.fish.model) || 's1').trim(),
+          referenceId: val('mumu-fish-refid', cur.fish.referenceId).trim(),
+          emotionTag: val('mumu-fish-emotion', cur.fish.emotionTag)
+        }
+      };
+    }
+
+    function saveMumuHybridVoiceFromModal(silent = false) {
+      const next = readMumuHybridVoiceForm();
+      saveMumuNeuralTtsConfig(next);
+      if (!silent) {
+        const rd = getMumuNeuralTtsReadiness(next);
+        showToast(`🌸 Configurações de voz salvas (${rd.badge})!`, 'success');
+        renderMumuHybridVoiceModal();
+      }
+      return next;
+    }
+
+    async function testMumuHybridVoiceNow() {
+      const cfg = saveMumuHybridVoiceFromModal(true);
+      if (!voiceState.ttsEnabled) {
+        voiceState.ttsEnabled = true;
+        try { localStorage.setItem(MUMU_TTS_KEY, '1'); } catch (e) {}
+        updateVoiceUI();
+      }
+      const statusBox = document.getElementById('mumu-tts-test-status');
+      const testBtn = document.getElementById('mumu-tts-test-btn');
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.innerHTML = '<span class="font-bold text-[#C85A32]">⏳ Sintetizando voz neural de teste...</span>';
+      }
+      if (testBtn) testBtn.disabled = true;
+
+      const txt = (voiceState.voiceProfile === 'vtuber' || voiceState.voiceProfile === 'anime')
+        ? 'Oiii! Eu sou o Mumu da Cozinha Solidária! Prontinho pra ajudar nas panelas e nos cálculos de domingo!'
+        : (voiceState.voiceProfile === 'calma'
+          ? 'Olá! Eu sou o Mumu da Cozinha Solidária. Estou pronto para ajudar com calma e clareza.'
+          : 'Olá! Eu sou o Mumu da Cozinha Solidária AMORCRUSP. Pode falar seu comando!');
+
+      const res = await dispatchMumuHybridSpeech(txt, { forceNeural: true });
+      if (testBtn) testBtn.disabled = false;
+
+      if (statusBox && res) {
+        if (res.provider === 'gemini' || res.provider === 'fish') {
+          const provName = res.provider === 'fish' ? 'Fish Audio' : 'Gemini TTS';
+          const cacheTag = res.fromCache ? ' · Cache instantâneo (0 cota)' : ` · ${(res.latencyMs / 1000).toFixed(1).replace('.', ',')}s`;
+          const failTag = res.failoverFrom ? ` · Failover de ${escHTML(res.failoverFrom)}` : '';
+          statusBox.innerHTML = `<span class="font-extrabold text-[#2F6F4E]">✓ Tocando via ${provName} (${escHTML(res.model)})${failTag}${cacheTag}</span>`;
+        } else if (res.provider === 'browser_fallback') {
+          statusBox.innerHTML = `<span class="font-bold text-amber-800">⚠ Falha no motor neural (${escHTML(res.error || 'erro de conexão/CORS')}). Tocando via fallback do Navegador.</span>`;
+        } else {
+          statusBox.innerHTML = `<span class="font-bold text-[#1E4E68]">🔊 Tocando via Web Speech Nativo do Navegador (0 cota).</span>`;
+        }
+      }
+    }
+
+    function renderMumuHybridVoiceModal() {
+      const cfg = getMumuNeuralTtsConfig();
+      const rd = getMumuNeuralTtsReadiness(cfg);
+      const voices = refreshAvailableTtsVoices();
+      const ptVoices = voices.filter(v => /^pt/i.test(v.lang || ''));
+      const otherVoices = voices.filter(v => !/^pt/i.test(v.lang || '')).slice(0, 20);
+      const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
+      const curPitch = voiceState.customPitch !== null ? voiceState.customPitch : prof.pitch;
+      const curRate = voiceState.customRate !== null ? voiceState.customRate : prof.rate;
+
+      const makeOpt = (v) => `<option value="${escHTML(v.voiceURI)}" ${voiceState.customVoiceURI === v.voiceURI ? 'selected' : ''}>${escHTML(v.name)} (${escHTML(v.lang)})</option>`;
+      const voiceOptionsHtml = `
+        <option value="">✨ Automática (melhor voz feminina pt-BR disponível)</option>
+        ${ptVoices.length ? `<optgroup label="Português (Recomendadas)">${ptVoices.map(makeOpt).join('')}</optgroup>` : ''}
+        ${otherVoices.length ? `<optgroup label="Outras vozes do sistema">${otherVoices.map(makeOpt).join('')}</optgroup>` : ''}
+      `;
+
+      const gemBadge = rd.geminiReady
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-[#2F6F4E]">✓ Pronto (${rd.gemKeySource === 'shared_llm' ? 'chave do Cérebro IA ✨' : (cfg.gemini.transport === 'supabase_edge' ? 'Edge Function' : 'chave dedicada')})</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-600">Sem chave Gemini</span>`;
+
+      const fishBadge = rd.fishReady
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-[#2F6F4E]">✓ Pronto (${cfg.fish.transport === 'supabase_edge' ? 'Edge ' + escHTML(cfg.edgeFunctionName) : (cfg.fish.transport === 'custom_proxy' ? 'Proxy URL' : 'Direto')})</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200 text-stone-600">Opcional · requer Edge/Proxy</span>`;
+
+      openModal(
+        '🌸 Voz VTuber Híbrida do Mumu (Gemini TTS + Fish Audio)',
+        `<div class="space-y-4">
+          <!-- Status Híbrido -->
+          <div class="p-3.5 rounded-xl bg-gradient-to-r from-orange-50/80 via-amber-50/50 to-emerald-50/60 border border-orange-200/80 text-xs text-stone-700 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong class="text-stone-900 flex items-center gap-1">
+                <span>Motor Ativo: ${escHTML(rd.badge)}</span>
+                ${infoBtn('mumu_tts_hibrido')}
+              </strong>
+              <span class="text-[11px] font-bold text-[#2F6F4E]">Cache: ${mumuTtsAudioCache.size}/${MUMU_TTS_CACHE_MAX} áudios</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] font-semibold text-stone-600">Gemini TTS:</span> ${gemBadge}
+              <span class="text-[11px] font-semibold text-stone-600 ml-1">Fish Audio:</span> ${fishBadge}
+            </div>
+          </div>
+
+          <!-- 4 Perfis Rápidos de Personalidade -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${Object.values(MUMU_VOICE_PROFILES).map(p => `
+              <button type="button" onclick="applyMumuVoicePresetInModal('${p.id}')" class="p-2.5 rounded-xl border text-center text-xs font-bold transition-all ${voiceState.voiceProfile === p.id ? 'bg-orange-50 border-[#C85A32] text-[#C85A32]' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'}">
+                <div class="text-lg mb-0.5">${p.emoji}</div>
+                <div>${escHTML(p.label)}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Roteamento Híbrido -->
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mumu-tts-mode" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Modo do Motor de Voz</label>
+                <select id="mumu-tts-mode" class="w-full px-2.5 py-2 text-xs font-bold bg-white border border-stone-300 rounded-xl">
+                  <option value="auto" ${cfg.mode === 'auto' ? 'selected' : ''}>✨ Híbrido Automático (Gemini ⇄ Fish → Navegador)</option>
+                  <option value="gemini" ${cfg.mode === 'gemini' ? 'selected' : ''}>🌟 Google Gemini TTS (Direto / Edge)</option>
+                  <option value="fish" ${cfg.mode === 'fish' ? 'selected' : ''}>🐟 Fish Audio (Timbre VTuber/Anime)</option>
+                  <option value="browser" ${cfg.mode === 'browser' ? 'selected' : ''}>⚡ Apenas Navegador (Web Speech · 0 cota)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mumu-tts-primary" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Ordem de Prioridade no Híbrido</label>
+                <select id="mumu-tts-primary" class="w-full px-2.5 py-2 text-xs font-bold bg-white border border-stone-300 rounded-xl">
+                  <option value="gemini" ${cfg.primaryProvider === 'gemini' ? 'selected' : ''}>1º Gemini TTS → 2º Fish Audio → Navegador</option>
+                  <option value="fish" ${cfg.primaryProvider === 'fish' ? 'selected' : ''}>1º Fish Audio → 2º Gemini TTS → Navegador</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 cursor-pointer">
+                <input type="checkbox" id="mumu-tts-failover" ${cfg.autoFailover ? 'checked' : ''} class="w-4 h-4 rounded accent-[#2F6F4E]" />
+                <span class="font-semibold text-stone-700">Failover automático (Gemini ⇄ Fish → Local)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 cursor-pointer">
+                <input type="checkbox" id="mumu-tts-economy" ${cfg.economyMode ? 'checked' : ''} class="w-4 h-4 rounded accent-[#C85A32]" />
+                <span class="font-semibold text-stone-700">Modo Econômico (neural só na IA / textos longos)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- BLOCO A: GOOGLE GEMINI TTS (BYOK DIRETO NO NAVEGADOR) -->
+          <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-stone-900">🌟 Google Gemini TTS (100% Direto no Navegador · Grátis)</div>
+              ${gemBadge}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label for="mumu-gem-tts-voice" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Timbre de Voz Gemini</label>
+                <select id="mumu-gem-tts-voice" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${MUMU_GEMINI_VOICES.map(v => `<option value="${v.id}" ${cfg.gemini.voiceName === v.id ? 'selected' : ''}>${escHTML(v.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="mumu-gem-tts-style" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Direção de Atuação (Prompt VTuber)</label>
+                <select id="mumu-gem-tts-style" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${Object.values(MUMU_VTUBER_ACTING_STYLES).map(s => `<option value="${s.id}" ${cfg.gemini.actingStyle === s.id ? 'selected' : ''}>${escHTML(s.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="mumu-gem-tts-model" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Modelo Gemini TTS</label>
+                <select id="mumu-gem-tts-model" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${MUMU_GEMINI_TTS_MODELS.map(m => `<option value="${m.id}" ${cfg.gemini.model === m.id ? 'selected' : ''}>${escHTML(m.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="mumu-gem-tts-transport" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Conexão Gemini TTS</label>
+                <select id="mumu-gem-tts-transport" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  <option value="byok" ${cfg.gemini.transport === 'byok' ? 'selected' : ''}>Direto no navegador (usa chave AI Studio)</option>
+                  <option value="supabase_edge" ${cfg.gemini.transport === 'supabase_edge' ? 'selected' : ''}>Via Supabase Edge Function (mumu-tts)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mumu-gem-tts-key" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Chave Gemini TTS (vazio = reutiliza a do ✨ Cérebro IA)</label>
+                <input type="password" id="mumu-gem-tts-key" value="${escHTML(cfg.gemini.dedicatedApiKey)}" placeholder="Opcional se já salvou no botão ✨" autocomplete="off" class="w-full px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+              <div>
+                <label for="mumu-gem-tts-custom-model" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Modelo Customizado (opcional)</label>
+                <input type="text" id="mumu-gem-tts-custom-model" value="${escHTML(cfg.gemini.customModel)}" placeholder="Ex: gemini-3.8-flash-tts" class="w-full px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+            </div>
+            <div>
+              <label for="mumu-gem-tts-custom-prompt" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Instrução de Atuação Personalizada (opcional — sobrescreve o preset acima)</label>
+              <input type="text" id="mumu-gem-tts-custom-prompt" value="${escHTML(cfg.gemini.customStylePrompt)}" placeholder="Ex: Fale como uma VTuber fofinha muito animada explicando a receita:" class="w-full px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+
+          <!-- BLOCO B: FISH AUDIO (TIMBRE VTUBER/ANIME PURO + EDGE FUNCTION) -->
+          <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-stone-900">🐟 Fish Audio (Timbre VTuber/Anime da Comunidade)</div>
+              ${fishBadge}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label for="mumu-fish-transport" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Ponte de Conexão (Fish bloqueia CORS no navegador)</label>
+                <select id="mumu-fish-transport" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  <option value="supabase_edge" ${cfg.fish.transport === 'supabase_edge' ? 'selected' : ''}>Supabase Edge Function (Recomendado · Grátis)</option>
+                  <option value="custom_proxy" ${cfg.fish.transport === 'custom_proxy' ? 'selected' : ''}>Proxy URL Customizada (Cloudflare/Vercel)</option>
+                  <option value="direct_try" ${cfg.fish.transport === 'direct_try' ? 'selected' : ''}>Tentativa Direta (pode falhar por CORS)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mumu-tts-edge-fn" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Nome da Edge Function no Supabase</label>
+                <input type="text" id="mumu-tts-edge-fn" value="${escHTML(cfg.edgeFunctionName)}" placeholder="mumu-tts" class="w-full px-2.5 py-1.5 text-xs font-mono bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+              <div>
+                <label for="mumu-fish-refid" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Reference ID da Voz VTuber/Anime (fish.audio)</label>
+                <input type="text" id="mumu-fish-refid" value="${escHTML(cfg.fish.referenceId)}" placeholder="Cole o model/reference_id do catálogo Fish Audio" class="w-full px-2.5 py-1.5 text-xs font-mono bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+              <div>
+                <label for="mumu-fish-model" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Modelo Fish Audio</label>
+                <select id="mumu-fish-model" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${MUMU_FISH_MODELS.map(m => `<option value="${m.id}" ${cfg.fish.model === m.id ? 'selected' : ''}>${escHTML(m.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="mumu-fish-emotion" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Tag de Emoção Inline</label>
+                <select id="mumu-fish-emotion" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-lg">
+                  ${MUMU_FISH_EMOTIONS.map(e => `<option value="${escHTML(e.id)}" ${cfg.fish.emotionTag === e.id ? 'selected' : ''}>${escHTML(e.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="mumu-fish-proxy-url" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Proxy URL (só se usar Proxy Customizada)</label>
+                <input type="url" id="mumu-fish-proxy-url" value="${escHTML(cfg.fish.proxyUrl)}" placeholder="https://seu-proxy.workers.dev/tts" class="w-full px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end text-xs">
+              <div>
+                <label for="mumu-fish-apikey" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">FISH_API_KEY local (desnecessária na Edge Function)</label>
+                <input type="password" id="mumu-fish-apikey" value="${escHTML(cfg.fish.apiKey)}" placeholder="Só p/ Proxy ou Direto · Edge usa Secret no Supabase" autocomplete="off" class="w-full px-2.5 py-1.5 text-xs bg-stone-50 border border-stone-300 rounded-lg" />
+              </div>
+              <button type="button" onclick="copyMumuTtsEdgeFunctionCode()" class="py-1.5 px-3 rounded-lg text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors">
+                📋 Copiar Edge Function (mumu-tts/index.ts)
+              </button>
+            </div>
+          </div>
+
+          <!-- BLOCO C: VOZ LOCAL DO NAVEGADOR (FALLBACK INSTANTÂNEO E OFFLINE) -->
+          <details class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3" ${cfg.mode === 'browser' ? 'open' : ''}>
+            <summary class="text-xs font-extrabold text-stone-800 cursor-pointer select-none">
+              ⚡ Voz Nativa do Navegador / Fallback Offline (${voices.length} vozes detectadas · Tom & Velocidade)
+            </summary>
+            <div class="pt-3 space-y-3">
+              <div>
+                <label for="mumu-voice-select" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Voz instalada neste aparelho</label>
+                <select id="mumu-voice-select" onchange="updateMumuVoiceSelectFromModal(this.value)" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-stone-300 rounded-xl">
+                  ${voiceOptionsHtml}
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-2.5 rounded-xl bg-white border border-stone-200 space-y-1">
+                  <div class="flex justify-between text-xs font-bold">
+                    <span class="text-stone-700">Tom / Agudo (Pitch)</span>
+                    <span id="mumu-pitch-val" class="text-[#C85A32]">${curPitch.toFixed(2)}</span>
+                  </div>
+                  <input type="range" id="mumu-pitch-range" min="0.7" max="1.95" step="0.02" value="${curPitch}" oninput="updateMumuPitchFromModal(this.value)" class="w-full accent-[#C85A32]" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-white border border-stone-200 space-y-1">
+                  <div class="flex justify-between text-xs font-bold">
+                    <span class="text-stone-700">Velocidade (Rate)</span>
+                    <span id="mumu-rate-val" class="text-[#2F6F4E]">${curRate.toFixed(2)}x</span>
+                  </div>
+                  <input type="range" id="mumu-rate-range" min="0.8" max="1.45" step="0.02" value="${curRate}" oninput="updateMumuRateFromModal(this.value)" class="w-full accent-[#2F6F4E]" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-bold text-stone-800">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" ${voiceState.ttsEnabled ? 'checked' : ''} onchange="toggleMumuTtsFromModal(this.checked)" class="w-4 h-4 rounded accent-[#2F6F4E]" />
+              <span>Ativar respostas faladas do Mumu</span>
+            </label>
+            <button type="button" onclick="clearMumuTtsCache(false); renderMumuHybridVoiceModal();" class="text-[11px] font-bold text-stone-600 hover:text-red-700 hover:underline">Limpar cache de áudio (${mumuTtsAudioCache.size})</button>
+          </div>
+
+          <div id="mumu-tts-test-status" class="hidden p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs"></div>
+        </div>`,
+        `<button type="button" id="mumu-tts-test-btn" onclick="testMumuHybridVoiceNow()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl">🔊 Testar Voz Agora</button>
+         <button type="button" onclick="saveMumuHybridVoiceFromModal(false)" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">💾 Salvar Voz</button>
+         <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
+      );
+    }
+
+    window.MumuVoiceTTS = {
+      getConfig: getMumuNeuralTtsConfig,
+      saveConfig: saveMumuNeuralTtsConfig,
+      getReadiness: getMumuNeuralTtsReadiness,
+      getEdgeTemplate: getMumuTtsEdgeFunctionTemplate,
+      speak: speakVoiceFeedback,
+      stop: stopMumuSpeechPlayback,
+      clearCache: clearMumuTtsCache,
+      getLastStatus: () => mumuTtsRuntime.lastStatus
     };
 
 
