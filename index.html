@@ -2643,6 +2643,174 @@
         </div>
       </div>
 
+      <!-- Painel 1B: Modo "Panela Reversa" — Recomendador Linear de Cardápios (Não Obrigatório · Apoio à Votação) -->
+      <div id="reverse-pot-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-[#2F6F4E] flex items-center justify-center shrink-0">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-extrabold text-stone-900">Modo Panela Reversa · Recomendador Linear de Cardápios<button type="button" class="info-i-btn" onclick="openGlossaryTerm('panela_reversa', event)" title="Como funciona a Otimização Linear (Panela Reversa)?">i</button></h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Sugere · Não obriga</span>
+                <span id="rp-weight-mode-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700">Pesos Manuais (100%)</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Recomenda os <strong>4 próximos pratos matematicamente melhores</strong> para a votação coletiva — equilibrando <strong>menor custo líquido</strong>, <strong>maior demanda</strong>, <strong>menor recorrência nas últimas 4 cozinhas</strong> e <strong>validade FEFO</strong> do estoque.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleReversePotPremises()" id="rp-premises-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-stone-800 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-xl transition-colors">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#C85A32]"></i>
+              <span id="rp-premises-btn-label">Alterar Premissas</span>
+            </button>
+            <button type="button" onclick="optimizeReversePotWeightsFromTab3()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors" title="Calibrar automaticamente os 4 pesos (fechando em 100%) com os dados reais da Aba 3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Otimizar pela Aba 3</span>
+            </button>
+            <button type="button" onclick="copyReversePotWhatsApp()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-sm transition-colors">
+              <i data-lucide="message-square-share" class="w-3.5 h-3.5"></i>
+              <span id="rp-wa-btn-label">Copiar Enquete (Top 4)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra Principal: Teto de Caixa + Alternador de Visão (Top 4 Votação vs. Sequência 4 Semanas) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-4">
+            <label for="rp-inp-budget" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Teto de Caixa Disponível por Cozinha (R$)</label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="rp-inp-budget" min="20" max="3000" step="10" value="220" oninput="handleReversePotBudgetChange(this.value)" class="w-28 px-3 py-2 text-sm font-extrabold bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+              <div class="flex items-center gap-1 flex-wrap">
+                <button type="button" onclick="setReversePotBudget(180)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700">R$ 180</button>
+                <button type="button" onclick="setReversePotBudget(220)" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700">R$ 220</button>
+                <button type="button" onclick="setReversePotBudgetFromAvg()" class="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-orange-50 hover:bg-orange-100 text-[#C85A32] border border-orange-200" title="Puxar gasto médio real das edições fechadas na Aba 1">Média Hist.</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Modo de Recomendação</div>
+            <div class="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200 w-full sm:w-auto">
+              <button type="button" id="rp-mode-top4" onclick="setReversePotMode('top4')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-colors">
+                🗳️ Top 4 p/ Votação
+              </button>
+              <button type="button" id="rp-mode-seq4" onclick="setReversePotMode('seq4')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-colors">
+                📅 Sequência 4 Cozinhas (MILP)
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 flex items-center lg:justify-end">
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-xs font-semibold text-stone-700 cursor-pointer select-none">
+              <input type="checkbox" id="rp-chk-feasible" onchange="handleReversePotToggle('onlyFeasible', this.checked)" class="rounded accent-[#2F6F4E]" />
+              <span>Só pratos dentro do caixa</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Gaveta Retrátil: Alterar Premissas (Pesos 100% Manuais ou Otimização com a Aba 3) -->
+        <div id="rp-premises-panel" class="hidden p-4 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200/70 pb-3">
+            <div>
+              <div class="text-xs font-extrabold text-stone-900 flex items-center gap-1.5 flex-wrap">
+                <span>Calibração de Pesos da Função Objetivo Linear (Soma travada em 100%)</span>
+                <button type="button" class="info-i-btn" onclick="openGlossaryTerm('otimizacao_pesos_aba3', event)" title="Como funciona a calibração automática pela Aba 3?">i</button>
+                <span id="rp-weights-sum-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-[#2F6F4E]">Total: 100%</span>
+              </div>
+              <p class="text-[11px] text-stone-500 mt-0.5">Ao ajustar qualquer peso manualmente, os outros 3 se rebalanceiam proporcionalmente (Método de Hamilton) para fechar sempre em <strong>100%</strong>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button type="button" onclick="optimizeReversePotWeightsFromTab3()" class="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-white bg-[#1E4E68] hover:bg-[#163C52] rounded-lg shadow-sm transition-colors">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Otimizar com Aba 3
+              </button>
+              <button type="button" onclick="resetReversePotWeightsDefault()" class="px-2.5 py-1.5 text-[11px] font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-lg transition-colors">
+                Padrão (35/30/25/10)
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Sliders de Pesos com Rebalanceamento Automático para 100% -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-stone-800">Min. Custo Líquido</span>
+                <div class="inline-flex items-center gap-0.5">
+                  <input type="number" id="rp-num-custo" min="0" max="100" step="1" value="35" onchange="rebalanceReversePotWeights('custo', this.value)" class="w-12 px-1.5 py-0.5 text-right text-xs font-extrabold text-[#C85A32] bg-stone-50 border border-stone-300 rounded-md" />
+                  <span class="text-[11px] font-bold text-stone-500">%</span>
+                </div>
+              </div>
+              <input type="range" id="rp-rng-custo" min="0" max="100" step="1" value="35" oninput="rebalanceReversePotWeights('custo', this.value)" class="w-full accent-[#C85A32]" />
+              <div class="text-[10px] text-stone-500">Prioriza menor saída de caixa (R$/prato líquido).</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-stone-800">Máx. Demanda</span>
+                <div class="inline-flex items-center gap-0.5">
+                  <input type="number" id="rp-num-demanda" min="0" max="100" step="1" value="30" onchange="rebalanceReversePotWeights('demanda', this.value)" class="w-12 px-1.5 py-0.5 text-right text-xs font-extrabold text-[#2F6F4E] bg-stone-50 border border-stone-300 rounded-md" />
+                  <span class="text-[11px] font-bold text-stone-500">%</span>
+                </div>
+              </div>
+              <input type="range" id="rp-rng-demanda" min="0" max="100" step="1" value="30" oninput="rebalanceReversePotWeights('demanda', this.value)" class="w-full accent-[#2F6F4E]" />
+              <div class="text-[10px] text-stone-500">Prioriza cobertura de pratos no teto e aceitação histórica.</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-stone-800">Anti-Recorrência<button type="button" class="info-i-btn" onclick="openGlossaryTerm('anti_recorrencia', event)" title="Como funciona a Penalidade Anti-Recorrência?">i</button></span>
+                <div class="inline-flex items-center gap-0.5">
+                  <input type="number" id="rp-num-recorrencia" min="0" max="100" step="1" value="25" onchange="rebalanceReversePotWeights('recorrencia', this.value)" class="w-12 px-1.5 py-0.5 text-right text-xs font-extrabold text-[#1E4E68] bg-stone-50 border border-stone-300 rounded-md" />
+                  <span class="text-[11px] font-bold text-stone-500">%</span>
+                </div>
+              </div>
+              <input type="range" id="rp-rng-recorrencia" min="0" max="100" step="1" value="25" oninput="rebalanceReversePotWeights('recorrencia', this.value)" class="w-full accent-[#1E4E68]" />
+              <div class="text-[10px] text-stone-500">Reduz atratividade de pratos repetidos recentemente.</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-stone-800">Validade (FEFO)</span>
+                <div class="inline-flex items-center gap-0.5">
+                  <input type="number" id="rp-num-validade" min="0" max="100" step="1" value="10" onchange="rebalanceReversePotWeights('validade', this.value)" class="w-12 px-1.5 py-0.5 text-right text-xs font-extrabold text-amber-700 bg-stone-50 border border-stone-300 rounded-md" />
+                  <span class="text-[11px] font-bold text-stone-500">%</span>
+                </div>
+              </div>
+              <input type="range" id="rp-rng-validade" min="0" max="100" step="1" value="10" oninput="rebalanceReversePotWeights('validade', this.value)" class="w-full accent-amber-600" />
+              <div class="text-[10px] text-stone-500">Resgata perecíveis da Aba 4 próximos do vencimento.</div>
+            </div>
+          </div>
+
+          <!-- Parâmetros de Janela (Anti-Recorrência e FEFO) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
+            <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white border border-stone-200">
+              <div>
+                <div class="font-bold text-stone-800">Janela Anti-Recorrência (últimas cozinhas)</div>
+                <div class="text-[10px] text-stone-500">Quantas edições recentes penalizar (padrão: 4 cozinhas).</div>
+              </div>
+              <input type="number" id="rp-inp-recwin" min="0" max="8" step="1" value="4" oninput="handleReversePotWindowChange('recurrenceWindow', this.value)" class="w-16 px-2 py-1 text-center text-xs font-extrabold bg-stone-50 border border-stone-300 rounded-lg" />
+            </div>
+            <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white border border-stone-200">
+              <div>
+                <div class="font-bold text-stone-800">Janela de Validade Crítica FEFO (dias)</div>
+                <div class="text-[10px] text-stone-500">Itens da Aba 4 vencendo até este prazo recebem prioridade.</div>
+              </div>
+              <input type="number" id="rp-inp-expdays" min="7" max="120" step="1" value="45" oninput="handleReversePotWindowChange('expiryDays', this.value)" class="w-16 px-2 py-1 text-center text-xs font-extrabold bg-stone-50 border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+
+          <!-- Explicação Transparente quando calibrado pela Aba 3 -->
+          <div id="rp-auto-explain-box" class="hidden p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-[11px] text-sky-950 leading-relaxed"></div>
+        </div>
+
+        <!-- Barra de Transparência das Premissas Ativas (sempre legível ao público) -->
+        <div id="rp-active-summary" class="p-3 rounded-xl bg-stone-50 border border-stone-200/80 text-[11px] text-stone-600 flex flex-wrap items-center justify-between gap-2"></div>
+
+        <!-- Resultado Dinâmico: Top 4 p/ Votação OU Sequência Ótima 4 Semanas -->
+        <div id="rp-results-container" class="space-y-3"></div>
+      </div>
+
       <!-- Painel 2: Catálogo de Receitas Padrão -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -3626,7 +3794,19 @@
       mcCookMeanOverride: null,
       mcShowAdvanced: false,
       mcSeed: 202612,
-      mcLastResult: null
+      mcLastResult: null,
+      // Aba 7: Modo "Panela Reversa" — Recomendador Linear Multiobjetivo (Top 4 Votação + Sequência 4 Semanas)
+      reversePot: {
+        budget: 220,
+        mode: 'top4',
+        showPremises: false,
+        weightMode: 'manual',
+        weights: { custo: 35, demanda: 30, recorrencia: 25, validade: 10 },
+        recurrenceWindow: 4,
+        expiryDays: 45,
+        onlyFeasible: false,
+        autoExplain: null
+      }
     };
 
     let charts = {
@@ -3792,6 +3972,7 @@
       syncRecipeCostsToCatalog(state.recipes);
       if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
       if (!state.mcRecipeId && state.recipes.length) state.mcRecipeId = state.selectedRecipeId || state.recipes[0].id;
+      loadReversePotPrefsLocal();
 
       await refreshAuditLogs(true);
     }
@@ -3868,6 +4049,7 @@
           syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
           if (!state.mcRecipeId && state.recipes.length) state.mcRecipeId = state.selectedRecipeId || state.recipes[0].id;
+          loadReversePotPrefsLocal();
           return;
         }
       } catch (e) {}
@@ -3889,6 +4071,7 @@
       syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
       state.mcRecipeId = state.selectedRecipeId;
+      loadReversePotPrefsLocal();
       state.auditLogs = [];
       saveLocalData();
     }
@@ -4892,6 +5075,34 @@
         example: 'Diga "Mumu, ativar o cronômetro", "Usar modelo campeão", "Desfazer 7 pratos", "Qual a previsão?" ou "Mumu, vai embora" para ele sumir da tela até ser chamado novamente.',
         note: 'É 100% gratuito e não exige chave de API nem tabelas SQL no Supabase. Funciona nativamente no Chrome, Edge e Safari sobre HTTPS (como o GitHub Pages). Todas as ações de escrita respeitam a trava da Área da Gestão. Atalho de teclado: Alt+V.',
         related: ['bpmn', 'mise_en_place', 'auditoria']
+      },
+      panela_reversa: {
+        term: 'Modo Panela Reversa (Otimização Linear)',
+        full: 'Recomendador Linear Multiobjetivo de Cardápios (Top 4 Votação + Sequência 4 Semanas)',
+        category: 'custos',
+        summary: 'Inverte o fluxo tradicional: em vez de escolher o prato e depois ver o custo, você informa o teto de caixa disponível e o motor linear pontua todas as receitas da Aba 7 cruzando custo líquido (já descontando o estoque da Aba 4), demanda esperada, variedade (anti-recorrência) e aproveitamento FEFO de itens próximos do vencimento.',
+        formula: 'Z_i = w_custo·s_custo + w_dem·s_dem + w_rec·(1 − P_rec) + w_val·s_val  (com ∑w = 100%)',
+        example: 'Com R$ 220 no caixa para 40 pessoas, o sistema recomenda os 4 melhores pratos para levar à votação da comunidade — sem obrigar ninguém, mostrando a folga/déficit de caixa e gerando a enquete pronta para o WhatsApp.',
+        note: 'Funciona como apoio democrático à decisão: prepara a cédula de votação com total transparência de trade-offs e também resolve a sequência ótima das próximas 4 cozinhas simulando o consumo progressivo da despensa.',
+        related: ['anti_recorrencia', 'otimizacao_pesos_aba3', 'bom', 'proporcao_aurea']
+      },
+      anti_recorrencia: {
+        term: 'Penalidade Anti-Recorrência (4 Cozinhas)',
+        full: 'Decaimento Linear de Atratividade para Cardápios Recentes',
+        category: 'operacao',
+        summary: 'Evita que o otimizador sugira sempre o mesmo prato barato toda semana. O algoritmo analisa cronologicamente as últimas W edições da Aba 1 (padrão W = 4) e reduz a atratividade de pratos repetidos recentemente, com peso decrescente conforme ficam mais antigos.',
+        formula: 'P_rec = min(1, ∑ (W − k + 1) / W) · Ex. (W=4): Última = 100%, 2ª = 75%, 3ª = 50%, 4ª = 25% · Score Novidade = 1 − P_rec',
+        example: 'Se Strogonoff foi servido nas duas últimas edições, ele recebe penalidade máxima (100%) no critério de variedade, abrindo espaço para Feijoada, Pernil ou Tropeiro subirem no Top 4 da votação.',
+        related: ['panela_reversa', 'bom', 'demanda_total']
+      },
+      otimizacao_pesos_aba3: {
+        term: 'Calibração de Pesos pela Aba 3',
+        full: 'Alocação Automática dos 100% de Pesos via Modelo Campeão, MQO e Estoque',
+        category: 'estatistica',
+        summary: 'Calcula automaticamente os 4 pesos da função objetivo (fechando exatamente em 100% pelo método do maior resto de Hamilton) a partir de sinais reais do sistema: pressão do custo no teto IC 95% da Aba 3, amplitude do IC 95% + sensibilidade do MQO (prato especial) + tendência Holt, concentração de pratos repetidos nas últimas cozinhas e volume real de perecíveis FEFO na Aba 4.',
+        formula: 'w_k = Hamilton100( Pressão_Caixa_IC95 , Incerteza_Demanda_Aba3 , Concentração_4_Cozinhas , Itens_FEFO_Aba4 )',
+        example: 'Quando o caixa está apertado frente ao teto IC 95% da Aba 3, o peso de Custo sobe automaticamente; se houve muita repetição nas últimas 4 edições, o peso de Anti-Recorrência cresce; se não há perecíveis vencendo que casem com as receitas, o peso de Validade vai a 0% para não distorcer o ranking.',
+        related: ['panela_reversa', 'ic95', 'monte_carlo', 'anti_recorrencia']
       }
     };
 
@@ -8745,6 +8956,943 @@
           </tr>
         `;
       }).join('');
+      renderReversePotPanel();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 12B. MODO "PANELA REVERSA" — OTIMIZADOR LINEAR MULTIOBJETIVO (ABA 7)
+    // =========================================================================
+    const REVERSE_POT_PREFS_KEY = 'cozinha_solidaria_reverse_pot_v1';
+    const REVERSE_POT_DEFAULT_WEIGHTS = { custo: 35, demanda: 30, recorrencia: 25, validade: 10 };
+
+    function saveReversePotPrefsLocal() {
+      try {
+        localStorage.setItem(REVERSE_POT_PREFS_KEY, JSON.stringify({
+          budget: state.reversePot.budget,
+          mode: state.reversePot.mode,
+          weightMode: state.reversePot.weightMode,
+          weights: state.reversePot.weights,
+          recurrenceWindow: state.reversePot.recurrenceWindow,
+          expiryDays: state.reversePot.expiryDays,
+          onlyFeasible: state.reversePot.onlyFeasible
+        }));
+      } catch (e) {}
+    }
+
+    function loadReversePotPrefsLocal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(REVERSE_POT_PREFS_KEY) || 'null');
+        if (!raw || typeof raw !== 'object') return;
+        if (typeof raw.budget === 'number' && raw.budget > 0) state.reversePot.budget = raw.budget;
+        if (raw.mode === 'top4' || raw.mode === 'seq4') state.reversePot.mode = raw.mode;
+        if (raw.weightMode === 'manual' || raw.weightMode === 'auto_tab3') state.reversePot.weightMode = raw.weightMode;
+        if (raw.weights && typeof raw.weights === 'object') {
+          const norm = hamiltonAllocate100({
+            custo: Math.max(0, Number(raw.weights.custo) || 0),
+            demanda: Math.max(0, Number(raw.weights.demanda) || 0),
+            recorrencia: Math.max(0, Number(raw.weights.recorrencia) || 0),
+            validade: Math.max(0, Number(raw.weights.validade) || 0)
+          });
+          state.reversePot.weights = norm;
+        }
+        if (typeof raw.recurrenceWindow === 'number') state.reversePot.recurrenceWindow = Math.max(0, Math.min(8, Math.round(raw.recurrenceWindow)));
+        if (typeof raw.expiryDays === 'number') state.reversePot.expiryDays = Math.max(7, Math.min(120, Math.round(raw.expiryDays)));
+        if (typeof raw.onlyFeasible === 'boolean') state.reversePot.onlyFeasible = raw.onlyFeasible;
+      } catch (e) {}
+    }
+
+    // Distribuição exata em inteiros somando 100% (Método do Maior Resto / Hamilton)
+    function hamiltonAllocate100(rawObj) {
+      const keys = ['custo', 'demanda', 'recorrencia', 'validade'];
+      const vals = keys.map(k => Math.max(0, Number(rawObj[k]) || 0));
+      const total = vals.reduce((a, b) => a + b, 0);
+      if (total <= 0) return { ...REVERSE_POT_DEFAULT_WEIGHTS };
+
+      const exact = vals.map(v => (v / total) * 100);
+      const floors = exact.map(v => Math.floor(v));
+      let rem = 100 - floors.reduce((a, b) => a + b, 0);
+      const order = exact
+        .map((v, i) => ({ i, frac: v - floors[i] }))
+        .sort((a, b) => b.frac - a.frac);
+      for (let idx = 0; idx < rem; idx++) {
+        floors[order[idx % order.length].i] += 1;
+      }
+      const out = {};
+      keys.forEach((k, i) => { out[k] = floors[i]; });
+      return out;
+    }
+
+    function rebalanceReversePotWeights(changedKey, rawValue) {
+      const keys = ['custo', 'demanda', 'recorrencia', 'validade'];
+      const v = Math.max(0, Math.min(100, Math.round(Number(rawValue) || 0)));
+      const remaining = 100 - v;
+      const others = keys.filter(k => k !== changedKey);
+      const curOthers = others.map(k => Math.max(0, Number(state.reversePot.weights[k]) || 0));
+      const sumOthers = curOthers.reduce((a, b) => a + b, 0);
+
+      const next = { ...state.reversePot.weights, [changedKey]: v };
+      if (remaining === 0) {
+        others.forEach(k => { next[k] = 0; });
+      } else if (sumOthers <= 0) {
+        const base = Math.floor(remaining / others.length);
+        let rem = remaining - base * others.length;
+        others.forEach((k, idx) => { next[k] = base + (idx < rem ? 1 : 0); });
+      } else {
+        const exact = curOthers.map(c => (c / sumOthers) * remaining);
+        const floors = exact.map(x => Math.floor(x));
+        let rem = remaining - floors.reduce((a, b) => a + b, 0);
+        const order = exact.map((x, i) => ({ i, frac: x - floors[i] })).sort((a, b) => b.frac - a.frac);
+        for (let i = 0; i < rem; i++) floors[order[i % order.length].i] += 1;
+        others.forEach((k, i) => { next[k] = floors[i]; });
+      }
+
+      state.reversePot.weights = next;
+      state.reversePot.weightMode = 'manual';
+      state.reversePot.autoExplain = null;
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+    }
+
+    function resetReversePotWeightsDefault() {
+      state.reversePot.weights = { ...REVERSE_POT_DEFAULT_WEIGHTS };
+      state.reversePot.weightMode = 'manual';
+      state.reversePot.autoExplain = null;
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+      showToast('Pesos restaurados para o padrão (35% / 30% / 25% / 10%).', 'info');
+    }
+
+    function toggleReversePotPremises() {
+      state.reversePot.showPremises = !state.reversePot.showPremises;
+      renderReversePotPanel();
+    }
+
+    function setReversePotMode(mode) {
+      state.reversePot.mode = mode === 'seq4' ? 'seq4' : 'top4';
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+    }
+
+    function setReversePotBudget(val) {
+      state.reversePot.budget = Math.max(20, Math.round(Number(val) || 220));
+      if (state.reversePot.weightMode === 'auto_tab3') {
+        optimizeReversePotWeightsFromTab3(true);
+        return;
+      }
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+    }
+
+    function setReversePotBudgetFromAvg() {
+      const closed = (state.editions || []).filter(e => e.custo_total != null && Number(e.custo_total) > 0);
+      if (!closed.length) {
+        setReversePotBudget(220);
+        return;
+      }
+      const avg = Math.round(closed.reduce((s, e) => s + Number(e.custo_total), 0) / closed.length);
+      setReversePotBudget(avg);
+      showToast(`Teto ajustado para o gasto médio histórico (${fmtBRL(avg)}).`, 'info');
+    }
+
+    function handleReversePotBudgetChange(val) {
+      const num = parseFloat(val);
+      if (!isNaN(num) && num >= 10) {
+        state.reversePot.budget = num;
+        if (state.reversePot.weightMode === 'auto_tab3') {
+          optimizeReversePotWeightsFromTab3(true);
+          return;
+        }
+        saveReversePotPrefsLocal();
+        renderReversePotPanel();
+      }
+    }
+
+    function handleReversePotWindowChange(field, val) {
+      const num = parseInt(val, 10);
+      if (isNaN(num)) return;
+      if (field === 'recurrenceWindow') state.reversePot.recurrenceWindow = Math.max(0, Math.min(8, num));
+      if (field === 'expiryDays') state.reversePot.expiryDays = Math.max(7, Math.min(120, num));
+      if (state.reversePot.weightMode === 'auto_tab3') {
+        optimizeReversePotWeightsFromTab3(true);
+        return;
+      }
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+    }
+
+    function handleReversePotToggle(field, checked) {
+      state.reversePot[field] = !!checked;
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+    }
+
+    // Clone leve do estoque da Aba 4 para simulação sequencial (sem alterar state.inventory)
+    function buildSimInventorySnapshot() {
+      return (state.inventory || []).map(it => ({
+        id: it.id,
+        item: it.item,
+        local: it.local,
+        validade: it.validade || '',
+        status_uso: it.status_uso,
+        unidades: Math.max(0, Number(it.unidades) || 0),
+        quantidade: it.quantidade || '',
+        remG: parseStockQtyInBaseUnit(it, 'g'),
+        remMl: parseStockQtyInBaseUnit(it, 'ml'),
+        remUn: parseStockQtyInBaseUnit(it, 'un')
+      }));
+    }
+
+    function matchSimInventoryForIngredient(ing, simInv) {
+      const kw = normText(ing.estoque_match || ing.nome);
+      if (!kw) return { available: 0, matches: [] };
+      const unitField = ing.unidade === 'ml' ? 'remMl' : (ing.unidade === 'un' ? 'remUn' : 'remG');
+      const matches = simInv.filter(it => {
+        if ((it[unitField] || 0) <= 0) return false;
+        const n = normText(it.item);
+        // Regra institucional preservada: nunca usar alho triturado para alho in natura
+        if (kw === 'alho' && n.includes('triturado')) return false;
+        return n.includes(kw) || kw.split(' ').some(w => w.length >= 4 && n.includes(w));
+      });
+      const available = matches.reduce((s, it) => s + (it[unitField] || 0), 0);
+      return { available, matches, unitField };
+    }
+
+    function computeScaledBomWithSimInventory(recipe, totalQ, simInv) {
+      const gr = state.goldenRatio;
+      const vegQ = Math.min(totalQ, Math.max(Number(gr.cota_veg_min) || 0, Math.ceil(totalQ * ((Number(gr.cota_veg_pct) || 0) / 100))));
+      const padraoQ = Math.max(0, totalQ - vegQ);
+      const marginMult = 1 + ((Number(gr.margem_seguranca_pct) || 0) / 100);
+
+      const items = (recipe.ingredientes || []).map((ing, idx) => {
+        const people = ing.dieta === 'veg' ? vegQ : (ing.dieta === 'padrao' ? padraoQ : totalQ);
+        let perPerson = Number(ing.qtd_por_pessoa) || 0;
+        if (ing.is_arroz) perPerson = Number(gr.arroz_g_pessoa) || perPerson;
+        if (ing.is_feijao && recipe.usa_arroz_feijao) {
+          perPerson = (Number(gr.arroz_g_pessoa) || 90) / Math.max(0.5, Number(gr.arroz_por_feijao) || 2.0);
+        }
+        const gross = people * perPerson * marginMult;
+        const inv = matchSimInventoryForIngredient(ing, simInv);
+        const netBuy = Math.max(0, gross - inv.available);
+        const unitCost = Number(ing.custo_unit_ref) || 0;
+        return {
+          idx, ...ing, people, gross,
+          available: inv.available,
+          matches: inv.matches,
+          unitField: inv.unitField,
+          netBuy,
+          estCostNet: netBuy * unitCost,
+          estCostGross: gross * unitCost
+        };
+      });
+
+      const netCost = items.reduce((s, i) => s + i.estCostNet, 0);
+      const grossCost = items.reduce((s, i) => s + i.estCostGross, 0);
+      return { totalQ, padraoQ, vegQ, items, netCost, grossCost, stockSavings: Math.max(0, grossCost - netCost) };
+    }
+
+    function consumeSimInventoryAfterBom(simInv, bom) {
+      const nextInv = simInv.map(it => ({ ...it }));
+      const byId = new Map(nextInv.map(it => [it.id, it]));
+      bom.items.forEach(item => {
+        let toConsume = Math.min(item.gross, item.available);
+        if (toConsume <= 0) return;
+        // Ordem FEFO: consome primeiro itens com validade mais próxima
+        const orderedMatches = [...item.matches].sort((a, b) => {
+          const da = a.validade ? new Date(a.validade + 'T00:00:00').getTime() : Infinity;
+          const db = b.validade ? new Date(b.validade + 'T00:00:00').getTime() : Infinity;
+          return da - db;
+        });
+        for (const m of orderedMatches) {
+          if (toConsume <= 0) break;
+          const target = byId.get(m.id);
+          if (!target) continue;
+          const avail = target[item.unitField] || 0;
+          const take = Math.min(avail, toConsume);
+          target[item.unitField] = Math.max(0, avail - take);
+          toConsume -= take;
+        }
+      });
+      return nextInv;
+    }
+
+    function computeMaxPortionsInBudget(recipe, budget, simInv) {
+      let lo = 0, hi = 180, best = 0;
+      while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (mid === 0) { lo = 1; continue; }
+        const res = computeScaledBomWithSimInventory(recipe, mid, simInv);
+        if (res.netCost <= budget + 0.005) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return best;
+    }
+
+    function getDaysUntilExpiry(iso, refDate = null) {
+      if (!iso) return null;
+      const base = refDate ? new Date(refDate) : new Date();
+      base.setHours(0, 0, 0, 0);
+      const exp = new Date(iso + 'T00:00:00');
+      if (isNaN(exp.getTime())) return null;
+      return Math.ceil((exp - base) / 86400000);
+    }
+
+    // Extrai o histórico cronológico recente (índice 0 = última cozinha realizada)
+    function getRecentRecipeHistory(windowSize) {
+      const sorted = [...(state.editions || [])].sort((a, b) => b.data.localeCompare(a.data));
+      return sorted.slice(0, Math.max(0, windowSize)).map((ed, idx) => {
+        const matched = findMatchedRecipeForEdition(ed.cardapio);
+        return {
+          pos: idx + 1,
+          editionId: ed.id,
+          data: ed.data,
+          cardapio: ed.cardapio,
+          recipeId: matched ? matched.id : null
+        };
+      });
+    }
+
+    // Demanda esperada por receita (histórico real da Aba 1 ou regressão MQO / campeão da Aba 3)
+    function getRecipeExpectedDemand(recipe, champ) {
+      const matchedEds = (state.editions || []).filter(ed => {
+        const m = findMatchedRecipeForEdition(ed.cardapio);
+        return m && m.id === recipe.id;
+      });
+      if (matchedEds.length > 0) {
+        const avg = matchedEds.reduce((s, e) => s + getDemanda(e), 0) / matchedEds.length;
+        return {
+          expectedQ: avg,
+          source: `Média real (${matchedEds.length} ed.)`,
+          sampleCount: matchedEds.length
+        };
+      }
+      const mqo = champ?.resMQO;
+      if (mqo && !mqo.error && Array.isArray(mqo.effVars)) {
+        const x = [
+          1,
+          ...mqo.effVars.map(v => {
+            if (v.key === 'prato_especial') return recipe.prato_especial ? 1 : 0;
+            if (v.key === '__quebra__') return 0;
+            return Number(state.simVars?.[v.key]) || 0;
+          })
+        ];
+        const pred = Math.max(10, x.reduce((s, val, i) => s + val * mqo.beta[i], 0));
+        return { expectedQ: pred, source: 'MQO (Aba 3)', sampleCount: 0 };
+      }
+      return { expectedQ: champ?.point || 35, source: 'Previsão Aba 3', sampleCount: 0 };
+    }
+
+    function computeRecurrenceInfo(recipeId, recentRecipeIds, windowSize) {
+      if (windowSize <= 0) return { penalty: 0, noveltyScore: 1, hits: [] };
+      let rawPenalty = 0;
+      const hits = [];
+      recentRecipeIds.slice(0, windowSize).forEach((entry, idx) => {
+        const rid = typeof entry === 'object' ? entry.recipeId : entry;
+        if (rid === recipeId) {
+          const w = (windowSize - idx) / windowSize;
+          rawPenalty += w;
+          const label = idx === 0 ? 'Última cozinha' : `Há ${idx + 1} cozinhas`;
+          hits.push(typeof entry === 'object' && entry.data ? `${label} (${fmtDateBR(entry.data)})` : label);
+        }
+      });
+      const penalty = Math.min(1, rawPenalty);
+      return { penalty, noveltyScore: Math.max(0, 1 - penalty), hits };
+    }
+
+    function computeFefoRescueInfo(bom, expiryDays, weekOffsetDays = 0) {
+      const refDate = new Date();
+      refDate.setHours(0, 0, 0, 0);
+      refDate.setDate(refDate.getDate() + weekOffsetDays);
+
+      let rescueScore = 0;
+      let rescueValueBRL = 0;
+      const rescuedItems = [];
+      const seenIds = new Set();
+
+      bom.items.forEach(item => {
+        if (item.available <= 0 || item.gross <= 0) return;
+        const unitCost = Number(item.custo_unit_ref) || 0;
+        let remainingNeed = item.gross;
+
+        const critMatches = item.matches
+          .map(m => ({ m, days: getDaysUntilExpiry(m.validade, refDate) }))
+          .filter(x => x.days !== null && x.days >= 0 && x.days <= expiryDays)
+          .sort((a, b) => a.days - b.days);
+
+        critMatches.forEach(({ m, days }) => {
+          if (remainingNeed <= 0) return;
+          const avail = m[item.unitField] || 0;
+          const used = Math.min(avail, remainingNeed);
+          if (used <= 0) return;
+          remainingNeed -= used;
+          const urgency = 1 - (days / (expiryDays + 1));
+          const valBRL = used * unitCost;
+          rescueValueBRL += valBRL;
+          rescueScore += urgency * Math.max(1, valBRL);
+          if (!seenIds.has(m.id)) {
+            seenIds.add(m.id);
+            rescuedItems.push({ item: m.item, days, valBRL });
+          }
+        });
+      });
+
+      return { rescueScore, rescueValueBRL, rescuedItems };
+    }
+
+    function evaluateAllRecipesLinear(qTarget, budget, simInv, recentEntries, expiryDays, weights, weekOffsetDays = 0) {
+      const champ = getChampionForecast();
+      const recWin = state.reversePot.recurrenceWindow;
+      const recipes = state.recipes || [];
+      if (!recipes.length) return [];
+
+      const rawList = recipes.map(recipe => {
+        const bom = computeScaledBomWithSimInventory(recipe, qTarget, simInv);
+        const maxQ = computeMaxPortionsInBudget(recipe, budget, simInv);
+        const demInfo = getRecipeExpectedDemand(recipe, champ);
+        const recInfo = computeRecurrenceInfo(recipe.id, recentEntries, recWin);
+        const fefo = computeFefoRescueInfo(bom, expiryDays, weekOffsetDays);
+        const surplus = budget - bom.netCost;
+        const feasible = bom.netCost <= budget + 0.005;
+        const costPerPerson = bom.netCost / Math.max(1, qTarget);
+        const coverageRatio = Math.min(1, maxQ / Math.max(1, qTarget));
+        return {
+          recipe, bom, maxQ,
+          netCost: bom.netCost,
+          grossCost: bom.grossCost,
+          stockSavings: bom.stockSavings,
+          costPerPerson,
+          surplus, feasible, coverageRatio,
+          expectedDemand: demInfo.expectedQ,
+          demandSource: demInfo.source,
+          recurrencePenalty: recInfo.penalty,
+          noveltyScore: recInfo.noveltyScore,
+          recentHits: recInfo.hits,
+          fefoScore: fefo.rescueScore,
+          fefoValueBRL: fefo.rescueValueBRL,
+          rescuedItems: fefo.rescuedItems
+        };
+      });
+
+      // Normalização linear rigorosa entre as alternativas do catálogo
+      const costs = rawList.map(r => r.netCost);
+      const minCost = Math.min(...costs);
+      const maxCost = Math.max(...costs);
+      const dems = rawList.map(r => r.expectedDemand);
+      const minDem = Math.min(...dems);
+      const maxDem = Math.max(...dems);
+      const maxFefo = Math.max(...rawList.map(r => r.fefoScore), 0);
+      const maxSav = Math.max(...rawList.map(r => r.stockSavings), 0);
+
+      const wc = (Number(weights.custo) || 0) / 100;
+      const wd = (Number(weights.demanda) || 0) / 100;
+      const wr = (Number(weights.recorrencia) || 0) / 100;
+      const wv = (Number(weights.validade) || 0) / 100;
+
+      const scored = rawList.map(r => {
+        // 1) Score Custo (0..1): combina posição relativa de custo + penalidade por estouro do teto
+        const relCost = (maxCost - minCost) > 0.01 ? (maxCost - r.netCost) / (maxCost - minCost) : 1;
+        const budgetRatio = r.netCost / Math.max(1, budget);
+        const budgetFit = budgetRatio <= 1 ? 1 : Math.max(0, 1 - (budgetRatio - 1) * 1.4);
+        const sCusto = Math.max(0, Math.min(1, 0.55 * relCost + 0.45 * budgetFit));
+
+        // 2) Score Demanda (0..1): cobertura da demanda alvo dentro do caixa + demanda esperada (histórico/MQO)
+        const relDem = (maxDem - minDem) > 0.2 ? (r.expectedDemand - minDem) / (maxDem - minDem) : 0.75;
+        const sDemanda = Math.max(0, Math.min(1, 0.55 * r.coverageRatio + 0.45 * relDem));
+
+        // 3) Score Anti-Recorrência (0..1): 1 - penalidade nas últimas W cozinhas
+        const sRec = r.noveltyScore;
+
+        // 4) Score Validade FEFO (0..1): prioriza resgate real de perecíveis vencendo; se não há críticos, usa aproveitamento de despensa
+        const sVal = maxFefo > 0
+          ? (r.fefoScore / maxFefo)
+          : (maxSav > 0 ? (r.stockSavings / maxSav) * 0.65 : 0);
+
+        const totalScore = 100 * (wc * sCusto + wd * sDemanda + wr * sRec + wv * sVal);
+        return {
+          ...r,
+          sCusto, sDemanda, sRec, sVal,
+          totalScore,
+          fefoHasCriticalCatalog: maxFefo > 0
+        };
+      });
+
+      scored.sort((a, b) => b.totalScore - a.totalScore || a.netCost - b.netCost);
+      return scored;
+    }
+
+    // Calibração automática dos 4 pesos (fechando em 100%) com base nos dados reais da Aba 3 (+ Aba 1 e Aba 4)
+    function optimizeReversePotWeightsFromTab3(silent = false) {
+      const champ = getChampionForecast();
+      const mqo = champ.resMQO;
+      const holt = champ.resHolt;
+      const qTarget = state.bomTargetQ || champ.point || 40;
+      const qUpper = Math.max(qTarget, champ.upper || qTarget);
+      const budget = Math.max(20, Number(state.reversePot.budget) || 220);
+      const simInv = buildSimInventorySnapshot();
+      const recipes = state.recipes || [];
+
+      // 1) Pressão de Custo: custo líquido médio das receitas na demanda prevista vs. teto de caixa + risco no IC 95% (Aba 3)
+      const costsAtPoint = recipes.map(r => computeScaledBomWithSimInventory(r, qTarget, simInv).netCost);
+      const costsAtUpper = recipes.map(r => computeScaledBomWithSimInventory(r, qUpper, simInv).netCost);
+      const avgCostPoint = costsAtPoint.length ? costsAtPoint.reduce((a, b) => a + b, 0) / costsAtPoint.length : budget;
+      const avgCostUpper = costsAtUpper.length ? costsAtUpper.reduce((a, b) => a + b, 0) / costsAtUpper.length : budget;
+      const overBudgetShare = costsAtPoint.length ? costsAtPoint.filter(c => c > budget).length / costsAtPoint.length : 0;
+      const costRatioUpper = avgCostUpper / Math.max(1, budget);
+      const sigCusto = Math.max(0.18, Math.min(1.4, 0.25 + 0.45 * Math.min(1.6, costRatioUpper) + 0.35 * overBudgetShare));
+
+      // 2) Pressão de Demanda (direto da Aba 3): incerteza relativa do IC 95% + efeito MQO de prato especial + tendência Holt
+      const relHalfCi = (champ.upper - champ.lower) / Math.max(2, 2 * champ.point);
+      let specialBeta = 0;
+      if (mqo && !mqo.error && Array.isArray(mqo.effVars)) {
+        const spIdx = mqo.effVars.findIndex(v => v.key === 'prato_especial');
+        if (spIdx !== -1) specialBeta = Math.max(0, Number(mqo.beta[spIdx + 1]) || 0);
+      }
+      const specialLift = specialBeta / Math.max(1, champ.point);
+      const holtTrendPos = (holt && !holt.error && holt.trend > 0) ? Math.min(0.4, holt.trend / Math.max(1, champ.point)) : 0;
+      const sigDemanda = Math.max(0.15, Math.min(1.2, 0.20 + 0.70 * Math.min(0.75, relHalfCi) + 0.55 * Math.min(0.5, specialLift) + 0.35 * holtTrendPos));
+
+      // 3) Pressão de Anti-Recorrência: concentração real nas últimas W cozinhas da Aba 1
+      const W = Math.max(1, state.reversePot.recurrenceWindow || 4);
+      const recent = getRecentRecipeHistory(W);
+      const matchedIds = recent.map(x => x.recipeId).filter(id => id != null);
+      const uniqueRecent = new Set(matchedIds).size;
+      const repeatConcentration = matchedIds.length > 0 ? (1 - uniqueRecent / matchedIds.length) : 0;
+      const recentCoverage = recipes.length > 0 ? Math.min(1, matchedIds.length / Math.max(1, recipes.length)) : 0;
+      const sigRec = state.reversePot.recurrenceWindow === 0
+        ? 0
+        : Math.max(0.12, Math.min(1.0, 0.18 + 0.65 * repeatConcentration + 0.18 * recentCoverage));
+
+      // 4) Pressão de Validade FEFO: itens críticos reais na Aba 4 que casam com alguma receita do catálogo
+      const critMatchedIds = new Set();
+      recipes.forEach(r => {
+        const b = computeScaledBomWithSimInventory(r, qTarget, simInv);
+        const f = computeFefoRescueInfo(b, state.reversePot.expiryDays);
+        f.rescuedItems.forEach(it => critMatchedIds.add(it.item));
+      });
+      const critCount = critMatchedIds.size;
+      const sigVal = critCount > 0 ? Math.min(0.75, 0.12 + 0.14 * critCount) : 0;
+
+      const calibrated = hamiltonAllocate100({
+        custo: sigCusto,
+        demanda: sigDemanda,
+        recorrencia: sigRec,
+        validade: sigVal
+      });
+
+      state.reversePot.weights = calibrated;
+      state.reversePot.weightMode = 'auto_tab3';
+      state.reversePot.autoExplain = {
+        champName: champ.name,
+        point: champ.point,
+        lower: champ.lower,
+        upper: champ.upper,
+        rmse: champ.rmse,
+        specialBeta,
+        avgCostPoint,
+        avgCostUpper,
+        overBudgetShare,
+        repeatConcentration,
+        recentWindow: state.reversePot.recurrenceWindow,
+        critCount,
+        critList: [...critMatchedIds]
+      };
+      saveReversePotPrefsLocal();
+      renderReversePotPanel();
+      if (!silent) {
+        showToast(
+          `Pesos otimizados pela Aba 3: Custo ${calibrated.custo}% · Demanda ${calibrated.demanda}% · Anti-Rec. ${calibrated.recorrencia}% · Validade ${calibrated.validade}% (Total: 100%).`,
+          'success'
+        );
+      }
+    }
+
+    // Sequência Ótima das 4 Próximas Cozinhas (MILP discreto com consumo progressivo de estoque e janela móvel de recorrência)
+    function solveReversePotSequence4(qTarget, budget, simInvBase, recentEntriesBase, expiryDays, weights) {
+      const recipes = state.recipes || [];
+      if (!recipes.length) return null;
+      const weeks = 4;
+
+      let pool = recipes;
+      if (recipes.length > 7) {
+        const ranked0 = evaluateAllRecipesLinear(qTarget, budget, simInvBase, recentEntriesBase, expiryDays, weights, 0);
+        pool = ranked0.slice(0, 7).map(x => x.recipe);
+      }
+
+      const distinctRequired = pool.length >= 4;
+      let bestPlan = null;
+      let bestObj = -Infinity;
+
+      function dfs(weekIdx, curInv, curRecent, chosenSteps, accScore, accCost, usedIds) {
+        if (weekIdx === weeks) {
+          const budgetExcess = Math.max(0, accCost - budget * weeks);
+          const adjObj = accScore - (budgetExcess / Math.max(1, budget)) * 18;
+          if (adjObj > bestObj) {
+            bestObj = adjObj;
+            bestPlan = {
+              steps: chosenSteps,
+              totalScore: accScore,
+              avgScore: accScore / weeks,
+              totalNetCost: accCost,
+              totalBudget: budget * weeks,
+              totalSavings: chosenSteps.reduce((s, st) => s + st.stockSavings, 0)
+            };
+          }
+          return;
+        }
+
+        if (accScore + (weeks - weekIdx) * 100 <= bestObj) return;
+
+        const weekEval = evaluateAllRecipesLinear(qTarget, budget, curInv, curRecent, expiryDays, weights, weekIdx * 7);
+        const candidates = weekEval.filter(e => {
+          if (!pool.some(p => p.id === e.recipe.id)) return false;
+          if (distinctRequired && usedIds.has(e.recipe.id)) return false;
+          if (!distinctRequired && chosenSteps.length && chosenSteps[chosenSteps.length - 1].recipe.id === e.recipe.id && pool.length > 1) return false;
+          return true;
+        });
+
+        for (const cand of candidates) {
+          const nextInv = consumeSimInventoryAfterBom(curInv, cand.bom);
+          const nextRecent = [{ recipeId: cand.recipe.id, data: null }, ...curRecent];
+          const nextUsed = new Set(usedIds);
+          nextUsed.add(cand.recipe.id);
+          dfs(
+            weekIdx + 1,
+            nextInv,
+            nextRecent,
+            [...chosenSteps, { week: weekIdx + 1, ...cand }],
+            accScore + cand.totalScore,
+            accCost + cand.netCost,
+            nextUsed
+          );
+        }
+      }
+
+      dfs(0, simInvBase, recentEntriesBase, [], 0, 0, new Set());
+      return bestPlan;
+    }
+
+    function applyReversePotRecipe(recipeId) {
+      selectRecipe(recipeId);
+      const targetEl = document.getElementById('bom-table-body');
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const rec = state.recipes.find(r => r.id === recipeId);
+      if (rec) showToast(`"${rec.nome}" carregada na Ficha Técnica e Lista de Compras!`, 'success');
+    }
+
+    function copyReversePotWhatsApp() {
+      const rp = state.reversePot;
+      const qTarget = state.bomTargetQ || getChampionForecast().point || 40;
+      const budget = Math.max(20, Number(rp.budget) || 220);
+      const simInv = buildSimInventorySnapshot();
+      const recent = getRecentRecipeHistory(rp.recurrenceWindow);
+      const w = rp.weights;
+
+      if (rp.mode === 'seq4') {
+        const plan = solveReversePotSequence4(qTarget, budget, simInv, recent, rp.expiryDays, w);
+        if (!plan || !plan.steps.length) return;
+        const lines = [
+          `📅 *SUGESTÃO DE CICLO (4 PRÓXIMAS COZINHAS) · AMORCRUSP*`,
+          `👥 Base: ${qTarget} pessoas/domingo · Teto: ${fmtBRL(budget)}/semana (Acumulado: ${fmtBRL(plan.totalBudget)})`,
+          `⚖️ Critérios: Custo ${w.custo}% · Demanda ${w.demanda}% · Anti-recorrência ${w.recorrencia}% · Validade ${w.validade}%`,
+          ``,
+          ...plan.steps.map(st => {
+            const fit = st.feasible ? `folga ${fmtBRL(st.surplus)}` : `excede ${fmtBRL(Math.abs(st.surplus))}`;
+            const fefoTxt = st.rescuedItems.length ? ` | Resgata FEFO: ${st.rescuedItems.map(x => x.item).join(', ')}` : '';
+            return `*Semana ${st.week}:* ${st.recipe.nome}\n   • Caixa est.: ${fmtBRL(st.netCost)} (${fit}) · Score ${fmtNum(st.totalScore, 0)}/100${fefoTxt}`;
+          }),
+          ``,
+          `💰 *Total estimado (4 semanas):* ${fmtBRL(plan.totalNetCost)} (Economia de estoque: ${fmtBRL(plan.totalSavings)})`,
+          `_(Sugestão técnica de apoio — a decisão final é sempre coletiva na votação da cozinha!)_`
+        ];
+        navigator.clipboard.writeText(lines.join('\n')).then(
+          () => showToast('Cronograma sugerido (4 semanas) copiado para o WhatsApp!', 'success'),
+          () => showToast('Não foi possível copiar automaticamente.', 'error')
+        );
+        return;
+      }
+
+      const ranked = evaluateAllRecipesLinear(qTarget, budget, simInv, recent, rp.expiryDays, w, 0);
+      const list = (rp.onlyFeasible ? ranked.filter(r => r.feasible) : ranked).slice(0, 4);
+      if (!list.length) {
+        showToast('Nenhuma opção disponível com o filtro atual.', 'warning');
+        return;
+      }
+      const medals = ['1️⃣', '2️⃣', '3️⃣', '4️⃣'];
+      const lines = [
+        `🗳️ *ENQUETE DO CARDÁPIO · COZINHA SOLIDÁRIA (AMORCRUSP)*`,
+        `👥 *Previsão:* ${qTarget} pessoas · 💰 *Teto de Caixa:* ${fmtBRL(budget)}`,
+        `_(Top ${list.length} opções recomendadas considerando custo líquido, demanda, variedade nas últimas ${rp.recurrenceWindow} cozinhas e estoque — o voto da comunidade decide!)_`,
+        ``,
+        ...list.map((r, idx) => {
+          const status = r.feasible
+            ? `✅ Cabe no caixa (${fmtBRL(r.netCost)} · folga ${fmtBRL(r.surplus)})`
+            : `⚠️ Passa do teto em ${fmtBRL(Math.abs(r.surplus))} (cobre ${r.maxQ} pess. com ${fmtBRL(budget)})`;
+          const recNote = r.recentHits.length ? `🔁 Recente: ${r.recentHits[0]}` : `✨ Sem repetição recente`;
+          const fefoNote = r.rescuedItems.length ? ` · ⏳ Aproveita: ${r.rescuedItems.map(x => `${x.item} (${x.days}d)`).join(', ')}` : '';
+          return `${medals[idx] || `${idx + 1}.`} *${r.recipe.nome}*\n   ${status}\n   ${recNote}${fefoNote}`;
+        }),
+        ``,
+        `👇 *Reaja ou responda com o número da sua escolha!*`
+      ];
+      navigator.clipboard.writeText(lines.join('\n')).then(
+        () => showToast('Enquete Top 4 copiada pronta para o grupo do WhatsApp!', 'success'),
+        () => showToast('Não foi possível copiar automaticamente.', 'error')
+      );
+    }
+
+    function renderReversePotPanel() {
+      const container = document.getElementById('rp-results-container');
+      if (!container) return;
+
+      const rp = state.reversePot;
+      const champ = getChampionForecast();
+      const qTarget = state.bomTargetQ || champ.point || 40;
+      const budget = Math.max(20, Number(rp.budget) || 220);
+
+      if (rp.weightMode === 'auto_tab3' && !rp.autoExplain) {
+        optimizeReversePotWeightsFromTab3(true);
+        return;
+      }
+
+      const w = rp.weights;
+      const wSum = (Number(w.custo) || 0) + (Number(w.demanda) || 0) + (Number(w.recorrencia) || 0) + (Number(w.validade) || 0);
+
+      const setSafe = (id, val) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val; };
+      setSafe('rp-inp-budget', budget);
+      setSafe('rp-inp-recwin', rp.recurrenceWindow);
+      setSafe('rp-inp-expdays', rp.expiryDays);
+      setSafe('rp-num-custo', w.custo); setSafe('rp-rng-custo', w.custo);
+      setSafe('rp-num-demanda', w.demanda); setSafe('rp-rng-demanda', w.demanda);
+      setSafe('rp-num-recorrencia', w.recorrencia); setSafe('rp-rng-recorrencia', w.recorrencia);
+      setSafe('rp-num-validade', w.validade); setSafe('rp-rng-validade', w.validade);
+
+      const chkFeas = document.getElementById('rp-chk-feasible');
+      if (chkFeas) chkFeas.checked = !!rp.onlyFeasible;
+
+      const premPanel = document.getElementById('rp-premises-panel');
+      if (premPanel) premPanel.classList.toggle('hidden', !rp.showPremises);
+      const premLbl = document.getElementById('rp-premises-btn-label');
+      if (premLbl) premLbl.textContent = rp.showPremises ? 'Ocultar Premissas' : 'Alterar Premissas';
+
+      const sumPill = document.getElementById('rp-weights-sum-pill');
+      if (sumPill) sumPill.textContent = `Total: ${wSum}%`;
+
+      const modeBadge = document.getElementById('rp-weight-mode-badge');
+      if (modeBadge) {
+        if (rp.weightMode === 'auto_tab3') {
+          modeBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]';
+          modeBadge.textContent = 'Calibrado pela Aba 3 (100%)';
+        } else {
+          modeBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700';
+          modeBadge.textContent = 'Pesos Manuais (100%)';
+        }
+      }
+
+      const btnTop4 = document.getElementById('rp-mode-top4');
+      const btnSeq4 = document.getElementById('rp-mode-seq4');
+      if (btnTop4 && btnSeq4) {
+        const activeCls = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-900 text-white shadow-sm transition-colors';
+        const idleCls = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors';
+        btnTop4.className = rp.mode === 'top4' ? activeCls : idleCls;
+        btnSeq4.className = rp.mode === 'seq4' ? activeCls : idleCls;
+      }
+
+      const waLbl = document.getElementById('rp-wa-btn-label');
+      if (waLbl) waLbl.textContent = rp.mode === 'seq4' ? 'Copiar Ciclo (4 Sem.)' : 'Copiar Enquete (Top 4)';
+
+      const expBox = document.getElementById('rp-auto-explain-box');
+      if (expBox) {
+        if (rp.weightMode === 'auto_tab3' && rp.autoExplain) {
+          const ex = rp.autoExplain;
+          expBox.classList.remove('hidden');
+          expBox.innerHTML = `
+            <strong>Pesos otimizados automaticamente com os dados reais da Aba 3 (${escHTML(ex.champName)}):</strong>
+            Previsão <strong>${ex.point} pess.</strong> (IC 95%: ${ex.lower}–${ex.upper} · RMSE ${fmtNum(ex.rmse, 1)}) ·
+            Custo líquido médio no teto IC 95%: <strong>${fmtBRL(ex.avgCostUpper)}</strong> vs. caixa de <strong>${fmtBRL(budget)}</strong> → Custo <strong>${w.custo}%</strong> ·
+            Incerteza IC 95%${ex.specialBeta > 0 ? ` + β(Prato Especial) = +${fmtNum(ex.specialBeta, 1)} pess.` : ''} → Demanda <strong>${w.demanda}%</strong> ·
+            Repetição nas últimas ${ex.recentWindow} cozinhas (${fmtNum(ex.repeatConcentration * 100, 0)}% concentração) → Anti-Recorrência <strong>${w.recorrencia}%</strong> ·
+            ${ex.critCount > 0 ? `${ex.critCount} perecível(is) FEFO casado(s) (${escHTML(ex.critList.join(', '))})` : 'Nenhum perecível FEFO casado nesta janela'} → Validade <strong>${w.validade}%</strong>.
+          `;
+        } else {
+          expBox.classList.add('hidden');
+        }
+      }
+
+      const simInv = buildSimInventorySnapshot();
+      const recent = getRecentRecipeHistory(rp.recurrenceWindow);
+      const recentNames = recent.map(r => {
+        const rec = state.recipes.find(x => x.id === r.recipeId);
+        return rec ? rec.nome.split('+')[0].split('/')[0].trim() : r.cardapio.split(',')[0].trim();
+      });
+
+      const summaryEl = document.getElementById('rp-active-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div>
+            <strong>Pesos ativos (${wSum}%):</strong>
+            <span class="font-bold text-[#C85A32]">Custo ${w.custo}%</span> ·
+            <span class="font-bold text-[#2F6F4E]">Demanda ${w.demanda}%</span> ·
+            <span class="font-bold text-[#1E4E68]">Anti-Recorrência ${w.recorrencia}%</span> ·
+            <span class="font-bold text-amber-800">Validade FEFO ${w.validade}%</span>
+          </div>
+          <div class="text-[10px] text-stone-500">
+            <strong>Últimas ${rp.recurrenceWindow} cozinhas penalizadas:</strong> ${recentNames.length ? escHTML(recentNames.join(' → ')) : 'Nenhuma (janela = 0)'}
+          </div>
+        `;
+      }
+
+      if (!state.recipes.length) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-stone-400">Cadastre ao menos uma receita padrão para gerar recomendações.</div>`;
+        return;
+      }
+
+      if (rp.mode === 'seq4') {
+        const plan = solveReversePotSequence4(qTarget, budget, simInv, recent, rp.expiryDays, w);
+        if (!plan || !plan.steps.length) {
+          container.innerHTML = `<div class="p-6 text-center text-xs text-stone-400">Não foi possível montar uma sequência de 4 semanas com o catálogo atual.</div>`;
+          return;
+        }
+        const totalDiff = plan.totalBudget - plan.totalNetCost;
+        container.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <strong class="text-emerald-950">Sequência Ótima (4 Próximas Cozinhas · MILP sem repetição no ciclo):</strong>
+              <span class="text-stone-700"> o estoque consumido na Semana 1 é abatido automaticamente antes de calcular a Semana 2, 3 e 4.</span>
+            </div>
+            <div class="font-extrabold ${totalDiff >= 0 ? 'text-[#2F6F4E]' : 'text-red-700'}">
+              Acumulado: ${fmtBRL(plan.totalNetCost)} / ${fmtBRL(plan.totalBudget)} (${totalDiff >= 0 ? `folga ${fmtBRL(totalDiff)}` : `déficit ${fmtBRL(Math.abs(totalDiff))}`})
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${plan.steps.map(st => `
+              <div class="p-3.5 rounded-2xl border ${st.feasible ? 'border-stone-200 bg-white' : 'border-amber-300 bg-amber-50/40'} flex flex-col justify-between gap-3 card-lift">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#C85A32]/15 text-[#C85A32]">Semana ${st.week}</span>
+                    <span class="text-xs font-extrabold text-stone-900">${fmtNum(st.totalScore, 1)} pts</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-stone-900 leading-snug">${escHTML(st.recipe.nome)}</div>
+                  <div class="text-[11px] font-bold ${st.feasible ? 'text-[#2F6F4E]' : 'text-red-700'}">
+                    Caixa líq.: ${fmtBRL(st.netCost)} <span class="font-medium text-stone-500">(${fmtBRL(st.costPerPerson)}/pess.)</span>
+                  </div>
+                  <div class="text-[10px] text-stone-500 space-y-0.5">
+                    <div>${st.feasible ? `✓ Folga de ${fmtBRL(st.surplus)} no teto` : `⚠ Passa ${fmtBRL(Math.abs(st.surplus))} · Cobre ${st.maxQ} pess.`}</div>
+                    <div>📦 Economia estoque restante: <strong>${fmtBRL(st.stockSavings)}</strong></div>
+                    <div>${st.recentHits.length ? `🔁 Recente: ${escHTML(st.recentHits[0])}` : '✨ Sem repetição recente'}</div>
+                    ${st.rescuedItems.length ? `<div class="text-amber-800 font-semibold">⏳ FEFO: ${escHTML(st.rescuedItems.map(x => `${x.item} (${x.days}d)`).join(', '))}</div>` : ''}
+                  </div>
+                </div>
+                <button type="button" onclick="applyReversePotRecipe(${st.recipe.id})" class="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold ${state.selectedRecipeId === st.recipe.id ? 'bg-[#2F6F4E] text-white' : 'bg-stone-100 hover:bg-orange-50 text-stone-800 hover:text-[#C85A32]'} transition-colors">
+                  ${state.selectedRecipeId === st.recipe.id ? '✓ Selecionada na BOM' : 'Abrir na Ficha BOM'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const ranked = evaluateAllRecipesLinear(qTarget, budget, simInv, recent, rp.expiryDays, w, 0);
+      const filtered = rp.onlyFeasible ? ranked.filter(r => r.feasible) : ranked;
+      const top4 = filtered.slice(0, 4);
+
+      if (!top4.length) {
+        container.innerHTML = `
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>Nenhuma receita fechou dentro do teto de <strong>${fmtBRL(budget)}</strong> para <strong>${qTarget} pessoas</strong>. Aumente o teto de caixa ou desmarque "Só pratos dentro do caixa" para ver os trade-offs na votação.</span>
+            <button type="button" onclick="handleReversePotToggle('onlyFeasible', false)" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold shrink-0">Mostrar todas</button>
+          </div>
+        `;
+        return;
+      }
+
+      const rankBadges = [
+        'bg-emerald-100 text-[#2F6F4E] border border-emerald-200',
+        'bg-sky-100 text-[#1E4E68] border border-sky-200',
+        'bg-amber-100 text-amber-900 border border-amber-200',
+        'bg-stone-100 text-stone-700 border border-stone-200'
+      ];
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${top4.map((r, idx) => {
+            const isSelected = r.recipe.id === state.selectedRecipeId;
+            const cPts = (w.custo * r.sCusto);
+            const dPts = (w.demanda * r.sDemanda);
+            const rPts = (w.recorrencia * r.sRec);
+            const vPts = (w.validade * r.sVal);
+            return `
+              <div class="p-4 rounded-2xl border ${isSelected ? 'border-[#C85A32] bg-orange-50/40' : 'border-stone-200 bg-white'} flex flex-col justify-between gap-3 card-lift">
+                <div class="space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${rankBadges[idx] || rankBadges[3]}">#${idx + 1} Recomendado</span>
+                      ${r.feasible
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#2F6F4E]">Cabe · folga ${fmtBRL(r.surplus)}</span>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">+${fmtBRL(Math.abs(r.surplus))} acima do teto</span>`}
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-base font-extrabold text-stone-900 leading-none">${fmtNum(r.totalScore, 1)}<span class="text-[10px] font-semibold text-stone-400"> /100</span></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="text-sm font-extrabold text-stone-900 leading-snug">${escHTML(r.recipe.nome)}</div>
+                    <div class="text-[11px] text-stone-600 mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                      <span><strong>Caixa:</strong> ${fmtBRL(r.netCost)} (${fmtBRL(r.costPerPerson)}/pess.)</span>
+                      <span><strong>Cap. no teto:</strong> ${r.maxQ} pess.</span>
+                      <span><strong>Demanda:</strong> ~${Math.round(r.expectedDemand)} pess. <span class="text-stone-400">(${escHTML(r.demandSource)})</span></span>
+                    </div>
+                  </div>
+
+                  <!-- Barra Empilhada da Composição Linear do Score -->
+                  <div class="space-y-1">
+                    <div class="w-full h-2 rounded-full bg-stone-100 overflow-hidden flex">
+                      <div style="width:${cPts.toFixed(1)}%" class="bg-[#C85A32]" title="Custo: +${fmtNum(cPts, 1)} pts"></div>
+                      <div style="width:${dPts.toFixed(1)}%" class="bg-[#2F6F4E]" title="Demanda: +${fmtNum(dPts, 1)} pts"></div>
+                      <div style="width:${rPts.toFixed(1)}%" class="bg-sky-600" title="Anti-Recorrência: +${fmtNum(rPts, 1)} pts"></div>
+                      <div style="width:${vPts.toFixed(1)}%" class="bg-amber-500" title="Validade FEFO: +${fmtNum(vPts, 1)} pts"></div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-semibold text-stone-500">
+                      <span class="text-[#C85A32]">Custo +${fmtNum(cPts, 1)}</span>
+                      <span class="text-[#2F6F4E]">Dem. +${fmtNum(dPts, 1)}</span>
+                      <span class="text-[#1E4E68]">Novidade +${fmtNum(rPts, 1)}</span>
+                      <span class="text-amber-700">FEFO +${fmtNum(vPts, 1)}</span>
+                    </div>
+                  </div>
+
+                  <!-- Sinais de Recorrência e Validade -->
+                  <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                    ${r.recentHits.length
+                      ? `<span class="px-2 py-0.5 rounded-lg bg-red-50 border border-red-200 text-red-800 font-bold">🔁 Penalizado (−${Math.round(r.recurrencePenalty * 100)}%): ${escHTML(r.recentHits.join(' · '))}</span>`
+                      : `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[#2F6F4E] font-bold">✨ Sem repetição nas últimas ${rp.recurrenceWindow} cozinhas</span>`}
+                    ${r.rescuedItems.length
+                      ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold">⏳ Resgata: ${escHTML(r.rescuedItems.map(x => `${x.item} (${x.days}d)`).join(', '))}</span>`
+                      : (r.stockSavings > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-stone-100 text-stone-600 font-semibold">📦 Economiza ${fmtBRL(r.stockSavings)} do estoque</span>` : '')}
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                  <span class="text-[10px] text-stone-400">Opção ${idx + 1} sugerida para votação</span>
+                  <button type="button" onclick="applyReversePotRecipe(${r.recipe.id})" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold ${isSelected ? 'bg-[#2F6F4E] text-white' : 'bg-stone-100 hover:bg-[#C85A32] text-stone-800 hover:text-white'} transition-colors">
+                    ${isSelected ? '✓ Na Lista BOM' : 'Usar na Ficha BOM →'}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${ranked.length > top4.length ? `
+          <div class="text-[11px] text-stone-500 px-1">
+            <strong>Fora do Top 4 nesta configuração:</strong> ${ranked.slice(4).map(x => `${escHTML(x.recipe.nome)} (${fmtNum(x.totalScore, 1)} pts${x.recentHits.length ? `, recente: ${escHTML(x.recentHits[0])}` : ''})`).join(' · ')}.
+          </div>
+        ` : ''}
+      `;
       lucide.createIcons();
     }
 
@@ -15813,6 +16961,33 @@
         switchTab('receitas');
         saveGoldenRatio();
         return { ok: true, msg: 'Salvando Proporção Áurea...' };
+      }
+      // Modo Panela Reversa (Recomendador Linear Top 4 / 4 Semanas)
+      if (/\b(?:panela\s+reversa|otimizador\s+de\s+cardapio|sugerir\s+(?:4|quatro)\s+pratos|melhores\s+pratos|top\s*4|enquete\s+(?:de\s+|do\s+)?cardapio|sequencia\s+(?:de\s+)?(?:4|quatro)\s+(?:semanas|cozinhas)|otimizar\s+pesos)\b/.test(norm)) {
+        switchTab('receitas');
+        const budgetMatch = norm.match(/(?:com|teto|caixa|orcamento|de)\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/);
+        if (budgetMatch) {
+          const bVal = parseFloat(budgetMatch[1].replace(',', '.'));
+          if (bVal >= 20) setReversePotBudget(bVal);
+        }
+        if (/\b(?:otimizar\s+pesos|calibrar\s+pesos|aba\s*3)\b/.test(norm)) {
+          state.reversePot.showPremises = true;
+          optimizeReversePotWeightsFromTab3(false);
+          return { ok: true, msg: 'Pesos da Panela Reversa otimizados automaticamente com os dados da Aba 3!' };
+        }
+        if (/\b(?:sequencia|4\s+semanas|quatro\s+semanas|4\s+cozinhas|quatro\s+cozinhas|ciclo)\b/.test(norm)) {
+          setReversePotMode('seq4');
+          document.getElementById('reverse-pot-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return { ok: true, msg: 'Sequência ótima das 4 próximas cozinhas exibida no Modo Panela Reversa.' };
+        }
+        if (/\b(?:copiar|mandar|enviar)\s+(?:a\s+)?enquete\b/.test(norm)) {
+          setReversePotMode('top4');
+          copyReversePotWhatsApp();
+          return { ok: true, msg: 'Enquete Top 4 copiada pronta para o WhatsApp!' };
+        }
+        setReversePotMode('top4');
+        document.getElementById('reverse-pot-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return { ok: true, msg: `Top 4 pratos recomendados atualizados para teto de ${fmtBRL(state.reversePot.budget)}.` };
       }
       if (/\b(?:copiar|copie|mandar|mande|enviar|envie)\s+(?:a\s+)?(?:lista|compras|whatsapp)\b|\b(?:copiar|mandar)\s+para\s+(?:o\s+)?whatsapp\b/.test(norm)) {
         switchTab('receitas');
