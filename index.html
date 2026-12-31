@@ -1403,6 +1403,14 @@
       border-color: rgba(248, 113, 113, 0.35) !important;
       color: #FCA5A5 !important;
     }
+    html[data-theme="dark"] #voice-panel #mumu-confirm-banner {
+      background-color: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(251, 217, 8, 0.42) !important;
+    }
+    html[data-theme="dark"] #voice-panel #mumu-confirm-banner .text-amber-950,
+    html[data-theme="dark"] #voice-panel #mumu-confirm-banner .text-amber-900 {
+      color: #FDE68A !important;
+    }
     html[data-theme="dark"] #voice-panel .voice-chip {
       background-color: #221D16 !important;
       border-color: #3A3124 !important;
@@ -3367,7 +3375,10 @@
           <div id="voice-feedback-box" class="hidden text-xs font-bold pt-1.5 border-t border-stone-200/60 leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line break-words"></div>
           <div id="mumu-agent-meta" class="hidden pt-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-stone-500">
             <span id="mumu-agent-trace" class="truncate"></span>
-            <button type="button" id="mumu-clear-chat-btn" onclick="clearMumuAgentMemory(false)" class="hidden text-[#C85A32] hover:underline shrink-0">Limpar conversa</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="mumu-copy-last-btn" onclick="copyLastMumuResponse()" class="hidden text-[#2F6F4E] hover:underline">📋 Copiar</button>
+              <button type="button" id="mumu-clear-chat-btn" onclick="clearMumuAgentMemory(false)" class="hidden text-[#C85A32] hover:underline">Limpar</button>
+            </div>
           </div>
         </div>
 
@@ -3376,6 +3387,19 @@
           <input type="text" id="voice-manual-input" placeholder="Ou digite para o Mumu testar..." class="flex-1 min-h-[42px] px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
           <button type="submit" class="min-h-[42px] px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Enviar</button>
         </form>
+
+        <!-- Faixa de Confirmação de Escrita da IA (Fase 4 · Guardrail Human-in-the-Loop) -->
+        <div id="mumu-confirm-banner" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-300 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-950">🛡️ Confirmar alteração solicitada pela IA</span>
+            <button type="button" class="info-i-btn" onclick="openGlossaryTerm('mumu_fase4_producao', event)" title="O que é o Guardrail de Confirmação?">i</button>
+          </div>
+          <div id="mumu-confirm-list" class="text-xs text-amber-900 space-y-1"></div>
+          <div class="flex items-center gap-2 pt-0.5">
+            <button type="button" onclick="confirmPendingMumuActions()" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] transition-colors">✓ Confirmar agora</button>
+            <button type="button" onclick="discardPendingMumuActions(false)" class="py-1.5 px-3 rounded-xl text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors">✕ Descartar</button>
+          </div>
+        </div>
 
         <!-- Faixa de Fluxo Guiado Multi-Turno (Fase 2 · aparece quando um roteiro está ativo) -->
         <div id="mumu-flow-banner" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
@@ -3402,14 +3426,15 @@
             <button type="button" onclick="runVoiceCommandText('Vai vir muita gente domingo?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Vai vir muita gente?"</button>
             <button type="button" onclick="runVoiceCommandText('Quais panelas tão faltando?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Panelas faltando?"</button>
             <button type="button" onclick="runVoiceCommandText('Analisa: se vierem 50 pessoas com 200 reais de caixa, qual receita compensa mais e qual o risco de faltar comida?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900">✨ "Analisa 50 pess. c/ R$ 200"</button>
+            <button type="button" onclick="runVoiceCommandText('Mumu IA, faz um briefing executivo de hoje cruzando todas as abas')" class="voice-chip px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#1E4E68]">✨ "Briefing de hoje"</button>
           </div>
         </div>
 
         <!-- Guia Completo Colapsável -->
         <div id="voice-cheatsheet" class="hidden max-h-56 overflow-y-auto p-3 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2.5 leading-relaxed">
           <div>
-            <strong class="text-stone-900 block">✨ Agente IA Híbrido (Tool Calling Real · Gemini / Groq):</strong>
-            Faça perguntas analíticas ou combine várias abas de uma vez: <strong>"Analisa se 200 reais dá pra 50 pessoas e qual o risco de faltar comida"</strong> · <strong>"Compara nossos custos com o desvio da Aba 9"</strong> · <strong>"Faz um diagnóstico completo pra reunião da AMORCRUSP"</strong>. Você também pode prefixar com <strong>"Mumu IA, ..."</strong>.
+            <strong class="text-stone-900 block">✨ Agente IA Completo (Fase 4 · 18 Ferramentas · Failover Gemini ⇄ Groq):</strong>
+            Faça análises cruzadas, briefings e comunicados: <strong>"Briefing executivo de hoje"</strong> · <strong>"Escreve um texto pro WhatsApp chamando os moradores pro domingo"</strong> · <strong>"Analisa se 200 reais dá pra 50 pessoas e qual o risco de faltar comida"</strong> · <strong>"Compara nossos custos com o desvio da Aba 9"</strong>. Alterações no Estoque/CAPEX pela IA pedem confirmação antes de gravar.
           </div>
           <div>
             <strong class="text-stone-900 block">🧭 Fluxos Guiados (Conversa Passo a Passo · 0 tokens):</strong>
@@ -5216,7 +5241,17 @@
         formula: 'Fala → Camada 1/2 Local (0ms · 0 tokens) → Se analítico ou não reconhecido → Camada 3 LLM + 16 Tools (RBAC garantido)',
         example: 'Pergunte: "Se vierem 50 pessoas e só tivermos R$ 200, qual receita compensa mais e qual o risco de faltar comida?" — a IA executa a Panela Reversa (Aba 7) e o Monte Carlo (Aba 3) e responde com os números exatos.',
         note: 'Segurança RBAC: ferramentas de leitura funcionam na Transparência Pública, mas qualquer alteração (estoque, +1 Gargalo CAPEX, leitor de cupom) continua exigindo login na Área da Gestão.',
-        related: ['mumu_llm_bridge', 'fluxo_guiado_mumu', 'web_speech_api', 'monte_carlo', 'panela_reversa']
+        related: ['mumu_llm_bridge', 'fluxo_guiado_mumu', 'mumu_fase4_producao', 'web_speech_api', 'monte_carlo', 'panela_reversa']
+      },
+      mumu_fase4_producao: {
+        term: 'Mumu LLM Fase 4 (Produção, Failover & Redator IA)',
+        full: 'Failover Multi-Provedor + Guardrail de Confirmação + Redator de PDF/WhatsApp + Telemetria',
+        category: 'operacao',
+        summary: 'Camada final de produção do cérebro IA do Mumu: (1) Failover automático Gemini ⇄ Groq se um provedor atingir cota (HTTP 429) ou falhar; (2) Guardrail Human-in-the-Loop que pede sua confirmação antes de a IA gravar alterações no Estoque ou CAPEX; (3) Redator IA integrado ao Relatório PDF e a comunicados de WhatsApp usando 100% os dados reais do recorte; e (4) Painel local de Telemetria mostrando economia de cota e tokens.',
+        formula: 'Failover (Gemini ⇄ Groq) + Guardrail (Prévia → Confirmar) + Redator Grounded (Dados Reais → Texto)',
+        example: 'No modal de Relatório PDF, clique em "✨ Redigir com IA (Mumu)" para gerar as 8 seções narrativas do período escolhido citando os números exatos das 9 abas, ou peça ao Mumu "Briefing executivo de hoje".',
+        note: 'Privacidade: chaves API e estatísticas de telemetria ficam apenas no localStorage do navegador e nunca são enviadas ao banco Supabase nem ao Backup .JSON.',
+        related: ['agente_ia_mumu', 'mumu_llm_bridge', 'fluxo_guiado_mumu', 'web_speech_api']
       }
     };
 
@@ -10979,11 +11014,19 @@
 
           ${selectorHtml}
 
-          <div class="flex items-center justify-between gap-2 pt-1 border-t border-stone-100">
-            <span class="text-xs font-extrabold text-stone-800">Narrativa Montada (escreva à vontade — o PDF cria páginas extras automaticamente)</span>
-            <button type="button" onclick="regeneratePdfNarrativeForScope()" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg">
-              <i data-lucide="refresh-cw" class="w-3 h-3"></i> Regerar p/ este recorte
-            </button>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-stone-100">
+            <span class="text-xs font-extrabold text-stone-800 flex items-center gap-1">
+              <span>Narrativa Montada (expansão automática de páginas)</span>
+              ${infoBtn('mumu_fase4_producao')}
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="pdf-ai-write-btn" onclick="generatePdfNarrativeWithAI()" title="Usa o Mumu IA (Gemini / Groq) para redigir as 8 seções com base exclusiva nos números reais deste recorte" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg transition-colors">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> Redigir com IA (Mumu)
+              </button>
+              <button type="button" onclick="regeneratePdfNarrativeForScope()" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Regerar p/ este recorte
+              </button>
+            </div>
           </div>
 
           <div class="space-y-2.5">
@@ -18077,6 +18120,8 @@
           metaBox.classList.remove('hidden');
           traceEl.textContent = result.trace || (result.engine === 'flow' ? '🧭 Fluxo Guiado · 0 tokens' : '⚡ Motor Local · 0 tokens');
           if (clearBtn) clearBtn.classList.toggle('hidden', !hasMem);
+          const copyBtn = document.getElementById('mumu-copy-last-btn');
+          if (copyBtn) copyBtn.classList.toggle('hidden', !(result.engine === 'llm' && result.ok && !result.pending));
         } else {
           metaBox.classList.add('hidden');
         }
@@ -18517,8 +18562,11 @@
           gemini: '',
           groq: ''
         },
+        autoFailover: ext.autoFailover !== false,
+        requireWriteConfirm: ext.requireWriteConfirm !== false,
+        responseStyle: ['direto', 'detalhado', 'reuniao'].includes(ext.responseStyle) ? ext.responseStyle : 'direto',
         temperature: 0.2,
-        timeoutMs: 20000
+        timeoutMs: 22000
       };
     }
 
@@ -18542,6 +18590,9 @@
             gemini: (parsed.apiKeys && typeof parsed.apiKeys.gemini === 'string') ? parsed.apiKeys.gemini.trim() : '',
             groq: (parsed.apiKeys && typeof parsed.apiKeys.groq === 'string') ? parsed.apiKeys.groq.trim() : ''
           },
+          autoFailover: typeof parsed.autoFailover === 'boolean' ? parsed.autoFailover : def.autoFailover,
+          requireWriteConfirm: typeof parsed.requireWriteConfirm === 'boolean' ? parsed.requireWriteConfirm : def.requireWriteConfirm,
+          responseStyle: ['direto', 'detalhado', 'reuniao'].includes(parsed.responseStyle) ? parsed.responseStyle : def.responseStyle,
           temperature: Number.isFinite(Number(parsed.temperature)) ? Math.max(0, Math.min(1, Number(parsed.temperature))) : def.temperature,
           timeoutMs: Number.isFinite(Number(parsed.timeoutMs)) ? Math.max(5000, Math.min(45000, Number(parsed.timeoutMs))) : def.timeoutMs
         };
@@ -18564,8 +18615,11 @@
           gemini: (nextCfg.apiKeys?.gemini || '').trim(),
           groq: (nextCfg.apiKeys?.groq || '').trim()
         },
+        autoFailover: nextCfg.autoFailover !== false,
+        requireWriteConfirm: nextCfg.requireWriteConfirm !== false,
+        responseStyle: ['direto', 'detalhado', 'reuniao'].includes(nextCfg.responseStyle) ? nextCfg.responseStyle : 'direto',
         temperature: Number.isFinite(Number(nextCfg.temperature)) ? Math.max(0, Math.min(1, Number(nextCfg.temperature))) : 0.2,
-        timeoutMs: Number.isFinite(Number(nextCfg.timeoutMs)) ? Math.max(5000, Math.min(45000, Number(nextCfg.timeoutMs))) : 20000
+        timeoutMs: Number.isFinite(Number(nextCfg.timeoutMs)) ? Math.max(5000, Math.min(45000, Number(nextCfg.timeoutMs))) : 22000
       };
       try {
         localStorage.setItem(MUMU_LLM_STORAGE_KEY, JSON.stringify(safe));
@@ -19213,6 +19267,46 @@
         const latencyMs = Math.round(performance.now() - t0);
         const info = formatMumuLlmError(err, av.provider.label);
         mumuLlmRuntime.lastError = info;
+
+        // Fase 4: Failover Automático Multi-Provedor (Gemini ⇄ Groq) em caso de cota (429), timeout ou falha de rede/5xx
+        const altProviderId = cfg.provider === 'gemini' ? 'groq' : 'gemini';
+        const altSpec = MUMU_LLM_PROVIDERS[altProviderId];
+        const canFailover = cfg.autoFailover !== false &&
+          !overrideConfig?.__isFailoverAttempt &&
+          ['quota', 'timeout', 'network'].includes(info.code) &&
+          (cfg.transport === 'supabase_edge' ? (isCloudMode && !!sb) : ((cfg.apiKeys?.[altProviderId] || '').trim().length >= 10));
+
+        if (canFailover && altSpec) {
+          const altCfg = { ...cfg, provider: altProviderId, __isFailoverAttempt: true };
+          const altModel = sanitizeMumuModelId(altCfg.models?.[altProviderId], altSpec.defaultModel);
+          const altCtrl = new AbortController();
+          const altTimer = setTimeout(() => altCtrl.abort(), effTimeout);
+          try {
+            const altOut = await invokeMumuProviderOnce(altCfg, altModel, reqParams, altCtrl.signal);
+            const totalLat = Math.round(performance.now() - t0);
+            mumuLlmRuntime.lastError = null;
+            return {
+              ok: true,
+              fallbackLocal: false,
+              provider: altProviderId,
+              providerLabel: altSpec.label,
+              model: altModel,
+              failoverFrom: av.provider.shortLabel,
+              transport: cfg.transport,
+              text: altOut.text,
+              toolCalls: altOut.toolCalls,
+              geminiParts: altOut.geminiParts || null,
+              usage: altOut.usage,
+              latencyMs: totalLat,
+              raw: altOut.raw
+            };
+          } catch (failoverErr) {
+            // Se o provedor reserva também falhar, segue degradação graciosa para local
+          } finally {
+            clearTimeout(altTimer);
+          }
+        }
+
         return {
           ok: false,
           fallbackLocal: true,
@@ -19233,9 +19327,10 @@
       }
     }
 
-    // Esqueleto de referência (pronto para copiar quando quiser migrar de BYOK para Supabase Edge Function)
+    // Edge Function de Produção v2 (Fase 4 · Tool Calling Multi-Passo + thoughtSignature + Failover Gemini ⇄ Groq)
     function getMumuEdgeFunctionTemplate() {
-      return `// supabase/functions/mumu-agent/index.ts (Deno · Deploy gratuito no Supabase)
+      return `// supabase/functions/mumu-agent/index.ts (Deno · Produção · Fase 4)
+// Secrets no Supabase: GEMINI_API_KEY e/ou GROQ_API_KEY
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 
 const cors = {
@@ -19243,33 +19338,119 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type"
 };
 
+function toGeminiSchema(s: any): any {
+  if (!s || typeof s !== "object") return { type: "OBJECT", properties: {} };
+  const map: Record<string, string> = { object: "OBJECT", string: "STRING", number: "NUMBER", integer: "INTEGER", boolean: "BOOLEAN", array: "ARRAY" };
+  const out: any = {};
+  if (s.type) out.type = map[String(s.type).toLowerCase()] || "STRING";
+  if (s.description) out.description = s.description;
+  if (Array.isArray(s.enum)) out.enum = s.enum;
+  if (s.properties) {
+    out.properties = {};
+    for (const [k, v] of Object.entries(s.properties)) out.properties[k] = toGeminiSchema(v);
+  }
+  if (Array.isArray(s.required) && s.required.length) out.required = s.required;
+  if (s.items) out.items = toGeminiSchema(s.items);
+  return out;
+}
+
+async function callGemini(key: string, model: string, systemPrompt: string, messages: any[], tools: any[], temperature: number, maxTokens: number) {
+  const contents: any[] = [];
+  for (const msg of (messages || [])) {
+    if (!msg) continue;
+    if (msg.role === "tool") {
+      const respObj = (msg.content && typeof msg.content === "object" && !Array.isArray(msg.content)) ? msg.content : { result: msg.content };
+      const part = { functionResponse: { name: msg.name || "tool", response: respObj } };
+      const last = contents[contents.length - 1];
+      if (last && last.role === "user" && last.parts.every((p: any) => p.functionResponse)) last.parts.push(part);
+      else contents.push({ role: "user", parts: [part] });
+    } else if (msg.role === "assistant") {
+      if (Array.isArray(msg.geminiParts) && msg.geminiParts.length) { contents.push({ role: "model", parts: msg.geminiParts }); continue; }
+      const parts: any[] = [];
+      if (msg.content) parts.push({ text: String(msg.content) });
+      for (const tc of (msg.toolCalls || [])) {
+        const fc: any = { functionCall: { name: tc.name, args: tc.args || {} } };
+        if (tc.thoughtSignature) fc.thoughtSignature = tc.thoughtSignature;
+        parts.push(fc);
+      }
+      if (parts.length) contents.push({ role: "model", parts });
+    } else {
+      contents.push({ role: "user", parts: [{ text: String(msg.content || "") }] });
+    }
+  }
+  const body: any = { contents, generationConfig: { temperature, maxOutputTokens: maxTokens } };
+  if (systemPrompt) body.systemInstruction = { parts: [{ text: systemPrompt }] };
+  if (Array.isArray(tools) && tools.length) {
+    body.tools = [{ functionDeclarations: tools.map((t: any) => {
+      const d: any = { name: t.name, description: t.description || "" };
+      if (t.parameters?.properties && Object.keys(t.parameters.properties).length) d.parameters = toGeminiSchema(t.parameters);
+      return d;
+    }) }];
+  }
+  const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(model || "gemini-flash-latest")}:generateContent\`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d?.error?.message || \`Gemini HTTP \${r.status}\`);
+  const parts = d?.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter((p: any) => !p.thought && p.text).map((p: any) => p.text).join("\\n").trim();
+  const toolCalls = parts.filter((p: any) => p.functionCall).map((p: any, i: number) => ({
+    id: \`gem_\${Date.now()}_\${i}\`, name: p.functionCall.name, args: p.functionCall.args || {},
+    ...(p.thoughtSignature ? { thoughtSignature: p.thoughtSignature } : {})
+  }));
+  return { text, toolCalls, geminiParts: parts, usage: { promptTokens: d?.usageMetadata?.promptTokenCount || 0, completionTokens: d?.usageMetadata?.candidatesTokenCount || 0, totalTokens: d?.usageMetadata?.totalTokenCount || 0 } };
+}
+
+async function callGroq(key: string, model: string, systemPrompt: string, messages: any[], tools: any[], temperature: number, maxTokens: number) {
+  const oai: any[] = systemPrompt ? [{ role: "system", content: systemPrompt }] : [];
+  for (const msg of (messages || [])) {
+    if (!msg) continue;
+    if (msg.role === "tool") oai.push({ role: "tool", tool_call_id: msg.toolCallId || "call_0", name: msg.name || "tool", content: typeof msg.content === "string" ? msg.content : JSON.stringify(msg.content ?? {}) });
+    else if (msg.role === "assistant") {
+      const entry: any = { role: "assistant", content: msg.content ? String(msg.content) : null };
+      if (msg.toolCalls?.length) entry.tool_calls = msg.toolCalls.map((tc: any, i: number) => ({ id: tc.id || \`g_\${i}\`, type: "function", function: { name: tc.name, arguments: JSON.stringify(tc.args || {}) } }));
+      oai.push(entry);
+    } else oai.push({ role: "user", content: String(msg.content || "") });
+  }
+  const body: any = { model: model || "llama-3.3-70b-versatile", messages: oai, temperature, max_tokens: maxTokens };
+  if (Array.isArray(tools) && tools.length) {
+    body.tools = tools.map((t: any) => ({ type: "function", function: { name: t.name, description: t.description || "", parameters: t.parameters || { type: "object", properties: {} } } }));
+    body.tool_choice = "auto";
+  }
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { "Content-Type": "application/json", "Authorization": \`Bearer \${key}\` }, body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d?.error?.message || \`Groq HTTP \${r.status}\`);
+  const m = d?.choices?.[0]?.message || {};
+  const toolCalls = (m.tool_calls || []).map((tc: any, i: number) => ({ id: tc.id || \`g_\${i}\`, name: tc.function?.name || "", args: JSON.parse(tc.function?.arguments || "{}") })).filter((x: any) => x.name);
+  return { text: (m.content || "").trim(), toolCalls, usage: { promptTokens: d?.usage?.prompt_tokens || 0, completionTokens: d?.usage?.completion_tokens || 0, totalTokens: d?.usage?.total_tokens || 0 } };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const { provider = "gemini", model, systemPrompt, messages, tools, temperature = 0.2, maxTokens = 600 } = await req.json();
+    const { provider = "gemini", model, systemPrompt = "", messages = [], tools = [], temperature = 0.2, maxTokens = 700 } = await req.json();
     const cleanModel = String(model || "").trim().replace(/^models\\//i, "");
-    if (provider === "groq") {
-      const key = Deno.env.get("GROQ_API_KEY");
-      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": \`Bearer \${key}\` },
-        body: JSON.stringify({ model: cleanModel || "llama-3.3-70b-versatile", messages, tools, temperature, max_tokens: maxTokens })
-      });
-      const d = await r.json();
-      const m = d?.choices?.[0]?.message || {};
-      return new Response(JSON.stringify({ text: m.content || "", toolCalls: m.tool_calls || [], usage: d.usage }), { headers: { ...cors, "Content-Type": "application/json" } });
+    const gemKey = Deno.env.get("GEMINI_API_KEY") || "";
+    const groqKey = Deno.env.get("GROQ_API_KEY") || "";
+    try {
+      const out = provider === "groq"
+        ? await callGroq(groqKey, cleanModel, systemPrompt, messages, tools, temperature, maxTokens)
+        : await callGemini(gemKey, cleanModel, systemPrompt, messages, tools, temperature, maxTokens);
+      return new Response(JSON.stringify(out), { headers: { ...cors, "Content-Type": "application/json" } });
+    } catch (primaryErr) {
+      // Failover automático no servidor se a chave do provedor reserva estiver configurada
+      if (provider === "gemini" && groqKey) {
+        const out = await callGroq(groqKey, "llama-3.3-70b-versatile", systemPrompt, messages, tools, temperature, maxTokens);
+        return new Response(JSON.stringify({ ...out, failoverFrom: "Gemini" }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      if (provider === "groq" && gemKey) {
+        const out = await callGemini(gemKey, "gemini-flash-latest", systemPrompt, messages, tools, temperature, maxTokens);
+        return new Response(JSON.stringify({ ...out, failoverFrom: "Groq" }), { headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      throw primaryErr;
     }
-    const key = Deno.env.get("GEMINI_API_KEY");
-    const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(cleanModel || "gemini-flash-latest")}:generateContent\`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key || "" },
-      body: JSON.stringify({ contents: messages, systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined, tools, generationConfig: { temperature, maxOutputTokens: maxTokens } })
-    });
-    const d = await r.json();
-    const parts = d?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((p: any) => !p.thought && p.text).map((p: any) => p.text).join("\\n");
-    const toolCalls = parts.filter((p: any) => p.functionCall).map((p: any, i: number) => ({ id: \`c_\${i}\`, name: p.functionCall.name, args: p.functionCall.args || {} }));
-    return new Response(JSON.stringify({ text, toolCalls, usage: d.usageMetadata }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
   }
@@ -19285,6 +19466,9 @@ serve(async (req) => {
       const modelCustom = document.getElementById('mumu-llm-model-custom');
       const keyEl = document.getElementById('mumu-llm-apikey');
       const edgeEl = document.getElementById('mumu-llm-edge-fn');
+      const failoverEl = document.getElementById('mumu-llm-failover');
+      const confirmEl = document.getElementById('mumu-llm-confirm-write');
+      const styleEl = document.getElementById('mumu-llm-style');
 
       const provider = (provEl?.value === 'groq') ? 'groq' : 'gemini';
       const customVal = sanitizeMumuModelId(modelCustom?.value || '');
@@ -19296,6 +19480,9 @@ serve(async (req) => {
         provider,
         transport: (transEl?.value === 'supabase_edge') ? 'supabase_edge' : 'byok',
         edgeFunctionName: (edgeEl?.value || 'mumu-agent').trim() || 'mumu-agent',
+        autoFailover: failoverEl ? failoverEl.checked : base.autoFailover,
+        requireWriteConfirm: confirmEl ? confirmEl.checked : base.requireWriteConfirm,
+        responseStyle: styleEl && ['direto', 'detalhado', 'reuniao'].includes(styleEl.value) ? styleEl.value : base.responseStyle,
         models: { ...base.models, [provider]: chosenModel },
         apiKeys: { ...base.apiKeys }
       };
@@ -19520,11 +19707,11 @@ serve(async (req) => {
       const isListed = options.some(m => m.id === savedModel);
 
       openModal(
-        'Cérebro IA do Mumu · Agente Híbrido (Gemini / Groq)',
+        'Cérebro IA do Mumu · Produção (Gemini / Groq · Fase 4)',
         `<form id="mumu-llm-form" onsubmit="handleSaveMumuLlmConfig(event)" class="space-y-4">
           <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/90 text-xs text-stone-700 space-y-1.5">
             <div class="font-extrabold text-stone-900 flex items-center gap-1.5">
-              <span>Roteador Híbrido + Agente IA com 16 Ferramentas nas 9 Abas</span>
+              <span>Agente IA Completo (18 Ferramentas · Failover · Guardrail · PDF)</span>
               ${infoBtn('agente_ia_mumu')}
             </div>
             <p class="leading-relaxed">Comandos simples rodam <strong>100% local (0 tokens)</strong>. Perguntas abertas, cruzamentos entre abas ou frases que o motor local não entender escalam automaticamente para o <strong>Gemini</strong> ou <strong>Groq</strong> com <em>Tool Calling</em> real sobre os seus dados.</p>
@@ -19600,6 +19787,34 @@ serve(async (req) => {
               <button type="button" onclick="copyMumuEdgeTemplate()" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#1E4E68] hover:bg-[#163C52] rounded-lg">Copiar código Deno</button>
             </div>
           </div>
+
+          <!-- Controles de Produção (Fase 4: Failover, Guardrail & Estilo) -->
+          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-600 flex items-center gap-1">
+                <span>Produção, Segurança & Estilo (Fase 4)</span>
+                ${infoBtn('mumu_fase4_producao')}
+              </span>
+              <select id="mumu-llm-style" class="px-2.5 py-1 text-xs font-bold bg-white border border-stone-300 rounded-lg">
+                <option value="direto" ${cfg.responseStyle === 'direto' ? 'selected' : ''}>🎙️ Resposta Direta (Voz)</option>
+                <option value="detalhado" ${cfg.responseStyle === 'detalhado' ? 'selected' : ''}>📊 Análise Detalhada</option>
+                <option value="reuniao" ${cfg.responseStyle === 'reuniao' ? 'selected' : ''}>🏛️ Executivo (AMORCRUSP)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 cursor-pointer">
+                <input type="checkbox" id="mumu-llm-failover" ${cfg.autoFailover !== false ? 'checked' : ''} class="w-4 h-4 rounded accent-[#2F6F4E]" />
+                <span class="font-semibold text-stone-700">Failover automático (Gemini ⇄ Groq)</span>
+              </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-stone-200 cursor-pointer">
+                <input type="checkbox" id="mumu-llm-confirm-write" ${cfg.requireWriteConfirm !== false ? 'checked' : ''} class="w-4 h-4 rounded accent-[#C85A32]" />
+                <span class="font-semibold text-stone-700">Confirmar antes de alterar Estoque/CAPEX</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Painel de Telemetria & Economia de Cota (Fase 4 · Local) -->
+          ${typeof renderMumuTelemetryCardHTML === 'function' ? renderMumuTelemetryCardHTML() : ''}
 
           <!-- Resultado do Teste de Conexão -->
           <div id="mumu-llm-test-result" class="${mumuLlmRuntime.lastTest ? '' : 'hidden'} p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700">
@@ -20907,7 +21122,9 @@ serve(async (req) => {
       apply_planning_action: 'Ação de Planejamento',
       control_sunday_operation: 'Operação ao Vivo',
       mutate_inventory_or_capex: 'Gestão Estoque/CAPEX',
-      open_nfce_scanner: 'Leitor NFC-e'
+      open_nfce_scanner: 'Leitor NFC-e',
+      get_proactive_briefing: 'Briefing 9 Abas',
+      draft_whatsapp_post: 'Redator WhatsApp'
     };
 
     // -------------------------------------------------------------------------
@@ -21101,6 +21318,26 @@ serve(async (req) => {
           type: 'object',
           properties: {}
         }
+      },
+      {
+        name: 'get_proactive_briefing',
+        description: 'Faz uma varredura executiva instantânea nas 9 abas: última edição, previsão campeã, risco Monte Carlo, prato nº 1 da Panela Reversa, alertas de validade do Estoque (Aba 4), Top 1 gargalo CAPEX (Aba 5), desvio VOF Horngren (Aba 9) e status da Operação (Aba 8). Ideal para "briefing de hoje" ou "resumo pra reunião".',
+        parameters: {
+          type: 'object',
+          properties: {}
+        }
+      },
+      {
+        name: 'draft_whatsapp_post',
+        description: 'Coleta os números reais atualizados para redigir um comunicado pronto para copiar no WhatsApp do CRUSP, Instagram ou reunião da AMORCRUSP.',
+        parameters: {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: ['chamada_domingo', 'prestacao_contas', 'campanha_capex', 'ata_reuniao'], description: 'Finalidade do texto.' },
+            recipe_name: { type: 'string', description: 'Opcional: nome do prato para chamada de domingo.' }
+          },
+          required: ['kind']
+        }
       }
     ];
 
@@ -21244,7 +21481,7 @@ serve(async (req) => {
             list = list.filter(it => {
               if (!it.validade) return false;
               const info = getExpiryInfo(it.validade);
-              return info && (info.level === 'expired' || info.level === 'soon');
+              return info && (info.status === 'expired' || info.status === 'soon');
             });
           }
           if (a.search_term) {
@@ -21401,7 +21638,7 @@ serve(async (req) => {
           }
           const vm = computeVarianceModel();
           state.varParams.inflacao_fornecedores_pct = prevInf;
-          const g = vm.global;
+          const g = vm.totals;
           let singleRow = null;
           if (a.edition_query && vm.rows.length) {
             const hit = voiceFuzzyFind(vm.rows, normalizeVoiceText(a.edition_query), r => `${r.ed.cardapio} ${fmtDateBR(r.ed.data)}`, 0.42);
@@ -21410,32 +21647,37 @@ serve(async (req) => {
               singleRow = {
                 data: r.ed.data,
                 cardapio: r.ed.cardapio,
-                q_real: r.qReal,
-                q_budget: r.qStd,
+                q_real: r.qr,
+                q_budget: r.qo,
                 oe_static_brl: Number(r.oe.toFixed(2)),
                 of_flexible_brl: Number(r.of.toFixed(2)),
-                real_brl: Number(r.actual.toFixed(2)),
+                real_brl: Number(r.r.toFixed(2)),
                 vv_volume_brl: Number(r.vv.toFixed(2)),
                 vof_flexible_brl: Number(r.vof.toFixed(2)),
+                supplier_sim_brl: Number(r.vForn.toFixed(2)),
+                vof_operational_brl: Number(r.vGestaoOp.toFixed(2)),
                 voe_total_brl: Number(r.voe.toFixed(2))
               };
             }
           }
           return {
             ok: true,
-            budget_mode: state.varParams.budget_mode,
-            regime: state.varParams.regime_contabil,
+            budget_mode: vm.mode,
+            regime: vm.regime,
             closed_editions_count: vm.rows.length,
             global: {
               oe_static_brl: Number(g.oe.toFixed(2)),
               of_flexible_brl: Number(g.of.toFixed(2)),
-              real_brl: Number(g.actual.toFixed(2)),
+              real_brl: Number(g.r.toFixed(2)),
               vv_volume_brl: Number(g.vv.toFixed(2)),
               vof_flexible_brl: Number(g.vof.toFixed(2)),
               vof_status: g.vof <= 0 ? 'Favorável (economia operacional)' : 'Desfavorável (acima do padrão flexível)',
-              supplier_sim_brl: Number(g.vSup.toFixed(2)),
-              vof_operational_brl: Number(g.vOp.toFixed(2)),
-              voe_total_brl: Number(g.voe.toFixed(2))
+              supplier_sim_brl: Number(g.vForn.toFixed(2)),
+              vof_operational_brl: Number(g.vGestaoOp.toFixed(2)),
+              voe_total_brl: Number(g.voe.toFixed(2)),
+              gross_dispersion_vv_brl: Number(g.absVv.toFixed(2)),
+              gross_dispersion_vof_brl: Number(g.absVof.toFixed(2)),
+              forecast_mae_people: Number(g.maeQ.toFixed(2))
             },
             edition_detail: singleRow
           };
@@ -21579,12 +21821,23 @@ serve(async (req) => {
           if (!isGestao()) {
             return { ok: false, rbac: true, error: 'Bloqueado por RBAC: o usuário está em Transparência Pública (somente leitura). Peça para entrar na Área da Gestão antes de alterar Estoque ou CAPEX.' };
           }
+          const needConfirm = getMumuLlmConfig().requireWriteConfirm !== false;
           if (a.target === 'inventory') {
             const hit = voiceFuzzyFind(state.inventory || [], normalizeVoiceText(a.item_name || ''), it => it.item, 0.45);
             if (!hit) return { ok: false, error: `Item "${a.item_name}" não encontrado na Ficha de Estoque.` };
             const delta = parseInt(a.delta, 10) || 0;
             if (!delta) return { ok: false, error: 'Informe um delta diferente de zero.' };
-            const nextUnits = Math.max(0, (Number(hit.item.unidades) || 0) + delta);
+            const curUnits = Number(hit.item.unidades) || 0;
+            const nextUnits = Math.max(0, curUnits + delta);
+            if (needConfirm) {
+              queueMumuWriteAction({
+                kind: 'inventory',
+                id: hit.item.id,
+                delta,
+                summary: `Estoque: "${hit.item.item}" (${delta > 0 ? '+' : ''}${delta} un · de ${curUnits} → ${nextUnits})`
+              });
+              return { ok: true, pending_confirmation: true, item: hit.item.item, current_units: curUnits, delta, proposed_units: nextUnits, instruction: 'Peça ao usuário para clicar em Confirmar ou dizer "sim, confirmar" no painel.' };
+            }
             switchTab('estoque');
             stepStockUnits(hit.item.id, delta);
             return { ok: true, item: hit.item.item, delta, new_units: nextUnits };
@@ -21593,7 +21846,17 @@ serve(async (req) => {
             const hit = voiceFuzzyFind(state.capex || [], normalizeVoiceText(a.item_name || ''), c => `${c.item} ${c.categoria || ''}`, 0.36);
             if (!hit) return { ok: false, error: `Equipamento "${a.item_name}" não encontrado na Aba 5.` };
             const delta = Math.max(1, parseInt(a.delta, 10) || 1);
-            const nextScore = ((Number(hit.item.frequencia_requisicao) || 0) + delta) * (Number(hit.item.impacto) || 1);
+            const curFreq = Number(hit.item.frequencia_requisicao) || 0;
+            const nextScore = (curFreq + delta) * (Number(hit.item.impacto) || 1);
+            if (needConfirm) {
+              queueMumuWriteAction({
+                kind: 'capex_bottleneck',
+                id: hit.item.id,
+                delta,
+                summary: `CAPEX: "${hit.item.item}" (+${delta} gargalo · novo Score ${nextScore})`
+              });
+              return { ok: true, pending_confirmation: true, item: hit.item.item, added_bottlenecks: delta, proposed_score: nextScore, instruction: 'Peça ao usuário para confirmar no painel ou dizer "confirmar".' };
+            }
             switchTab('capex');
             bumpCapexFreq(hit.item.id, delta);
             return { ok: true, item: hit.item.item, added_bottlenecks: delta, new_score: nextScore };
@@ -21609,6 +21872,44 @@ serve(async (req) => {
           return { ok: true, opened: 'nfce_scanner' };
         }
 
+        if (name === 'get_proactive_briefing') {
+          const ov = executeMumuAgentTool('get_global_overview', { limit: 3 });
+          const cs = executeMumuAgentTool('get_cost_and_sroi', {});
+          const dm = executeMumuAgentTool('get_demand_forecast_and_risk', {});
+          const rp = executeMumuAgentTool('recommend_recipes_reverse_pot', {});
+          const expInv = executeMumuAgentTool('query_inventory', { expiring_only: true });
+          const cpx = executeMumuAgentTool('get_capex_priorities', {});
+          const vr = executeMumuAgentTool('get_variance_analysis', {});
+          const op = executeMumuAgentTool('get_operation_status', {});
+          return {
+            ok: true,
+            overview: { editions: ov.total_editions, total_meals: ov.total_meals_served, avg_cost_brl: ov.weighted_avg_cost_per_meal_brl, latest: ov.recent_editions?.[0] || null },
+            sroi_multiplier: cs.sroi?.cash_sroi_multiplier,
+            forecast_and_risk: { model: dm.champion_model, point: dm.champion_forecast_people, ic95: [dm.ic95_lower, dm.ic95_upper], mc_shortage_pct: dm.monte_carlo_5000_trials?.prob_shortage_any_pct, mc_safe_q: dm.monte_carlo_5000_trials?.safe_plan_people_under_10pct_risk },
+            reverse_pot_top1: rp.ranked_recipes?.[0] || null,
+            expiring_stock_count: expInv.total_matches || 0,
+            expiring_stock_sample: (expInv.items || []).slice(0, 4).map(x => `${x.item} (${x.validade})`),
+            capex_top1: cpx.items?.[0] || null,
+            capex_pending_budget_brl: cpx.total_pending_budget_brl,
+            variance_global: vr.global ? { vof_brl: vr.global.vof_flexible_brl, vof_status: vr.global.vof_status, voe_brl: vr.global.voe_total_brl } : null,
+            operation_today: { timer_min: op.timer_elapsed_min, bpmn_progress: `${op.bpmn_completed}/${op.bpmn_total}`, plates_served: op.expedition?.total_served || 0 }
+          };
+        }
+
+        if (name === 'draft_whatsapp_post') {
+          const br = executeMumuAgentTool('get_proactive_briefing', {});
+          const chosenRec = a.recipe_name
+            ? (findMumuRecipeInText(normalizeVoiceText(a.recipe_name))?.nome || a.recipe_name)
+            : (br.reverse_pot_top1?.recipe || 'Cardápio comunitário');
+          return {
+            ok: true,
+            kind: a.kind || 'prestacao_contas',
+            featured_recipe: chosenRec,
+            data_snapshot: br,
+            formatting_hint: 'Escreva um texto pronto para copiar no WhatsApp com emojis moderados, quebras de linha curtas e 100% fiel aos números fornecidos.'
+          };
+        }
+
         return { ok: false, error: `Ferramenta "${name}" não existe.` };
       } catch (err) {
         return { ok: false, error: `Erro ao executar ${name}: ${err?.message || String(err)}` };
@@ -21619,16 +21920,23 @@ serve(async (req) => {
     // C) SYSTEM PROMPT GROUNDED + LOOP AGÊNTICO MULTI-PASSO (ATÉ 4 RODADAS)
     // -------------------------------------------------------------------------
     function buildMumuAgentSystemPrompt() {
+      const cfg = getMumuLlmConfig();
       const roleLabel = isGestao() ? 'Área da Gestão (leitura e escrita liberadas)' : 'Transparência Pública (SOMENTE LEITURA · proibido alterar dados)';
+      const styleGuide = cfg.responseStyle === 'reuniao'
+        ? 'Tom executivo e claro para reunião da AMORCRUSP / prestação de contas comunitária, estruturado em tópicos objetivos com recomendações práticas.'
+        : (cfg.responseStyle === 'detalhado'
+          ? 'Explique o raciocínio analítico com clareza, trazendo comparações, margens e trade-offs em tópicos bem organizados.'
+          : 'Responda de forma acolhedora, direta e objetiva (máximo de 4 a 6 frases curtas ou 3 a 5 tópicos enxutos, ideal para leitura rápida e voz).');
       return [
         'Você é o Mumu, o assistente inteligente da Cozinha Solidária Rafael Kauan (AMORCRUSP · USP).',
-        `Estado atual do painel: Aba ativa = "${state.activeTab}" · Modo de acesso = ${roleLabel} · Edições cadastradas = ${(state.editions || []).length} · Itens no estoque = ${(state.inventory || []).length} · Receitas = ${(state.recipes || []).length}.`,
+        `Estado atual do painel: Aba ativa = "${state.activeTab}" · Modo de acesso = ${roleLabel} · Edições = ${(state.editions || []).length} · Estoque = ${(state.inventory || []).length} · Receitas = ${(state.recipes || []).length}.`,
         'REGRAS INEGOCIÁVEIS:',
-        '1. NUNCA invente números, preços, receitas, datas ou estoques. SEMPRE chame as ferramentas disponíveis para consultar dados reais antes de responder.',
-        '2. Responda em português brasileiro claro, acolhedor, direto e objetivo (máximo de 4 a 6 frases curtas ou 3 a 5 tópicos enxutos, ideal para leitura rápida e retorno por voz).',
-        '3. Cite sempre os valores exatos em R$, quantidades e percentuais retornados pelas ferramentas e indique de qual aba veio a informação quando ajudar.',
-        '4. Você pode combinar múltiplas ferramentas em sequência (ex.: Panela Reversa + Monte Carlo + Estoque) para responder perguntas compostas.',
-        '5. Se o usuário pedir alteração no Estoque/CAPEX em modo Transparência Pública, explique gentilmente que precisa entrar na Área da Gestão.'
+        '1. NUNCA invente números, preços, receitas, datas ou estoques. SEMPRE chame as ferramentas reais antes de responder.',
+        `2. Estilo: ${styleGuide}`,
+        '3. Cite sempre os valores exatos em R$, quantidades e percentuais retornados pelas ferramentas.',
+        '4. Combine ferramentas quando necessário (ex.: get_proactive_briefing, Panela Reversa + Monte Carlo, ou Custos + Variações).',
+        '5. Se uma ferramenta retornar pending_confirmation=true, informe ao usuário exatamente o que será alterado e peça para clicar em "Confirmar agora" ou dizer "confirmar".',
+        '6. Se o usuário pedir escrita em Transparência Pública, explique gentilmente que precisa entrar na Área da Gestão.'
       ].join('\n');
     }
 
@@ -21647,7 +21955,9 @@ serve(async (req) => {
       const toolsUsed = [];
       let totalTokens = 0;
       let totalLatencyMs = 0;
+      let usedProviderLabel = av.provider.shortLabel;
       let usedModel = av.model;
+      let failoverFrom = null;
       let anyRbac = false;
       const MAX_STEPS = 4;
 
@@ -21662,9 +21972,12 @@ serve(async (req) => {
 
         totalLatencyMs += resp.latencyMs || 0;
         if (resp.model) usedModel = resp.model;
+        if (resp.provider && MUMU_LLM_PROVIDERS[resp.provider]) usedProviderLabel = MUMU_LLM_PROVIDERS[resp.provider].shortLabel;
+        if (resp.failoverFrom) failoverFrom = resp.failoverFrom;
         if (resp.usage && resp.usage.totalTokens) totalTokens += resp.usage.totalTokens;
 
         if (!resp.ok) {
+          recordMumuTelemetry({ engine: 'error', provider: usedProviderLabel, model: usedModel, latencyMs: totalLatencyMs, prompt: userText, error: resp.error });
           return {
             ok: false,
             fallbackLocal: true,
@@ -21700,6 +22013,18 @@ serve(async (req) => {
         const finalText = (resp.text || '').trim();
         if (finalText) {
           pushMumuAgentMemory(userText, finalText);
+          mumuPhase4State.lastCopyableText = finalText;
+          recordMumuTelemetry({
+            engine: 'llm',
+            provider: usedProviderLabel,
+            model: usedModel,
+            failover: !!failoverFrom,
+            tokens: totalTokens,
+            latencyMs: totalLatencyMs,
+            tools: toolsUsed,
+            prompt: userText
+          });
+          const failTag = failoverFrom ? ` [Failover de ${failoverFrom}]` : '';
           const toolsTag = toolsUsed.length ? ` · ${toolsUsed.length} ferramenta(s): ${toolsUsed.join(', ')}` : '';
           const secStr = totalLatencyMs >= 1000 ? `${(totalLatencyMs / 1000).toFixed(1).replace('.', ',')}s` : `${totalLatencyMs}ms`;
           const tokStr = totalTokens > 0 ? ` · ${totalTokens} tok` : '';
@@ -21708,7 +22033,7 @@ serve(async (req) => {
             rbac: anyRbac,
             engine: 'llm',
             msg: finalText,
-            trace: `✨ ${av.provider.shortLabel} (${usedModel})${toolsTag} · ${secStr}${tokStr}`
+            trace: `✨ ${usedProviderLabel}${failTag} (${usedModel})${toolsTag} · ${secStr}${tokStr}`
           };
         }
         break;
@@ -21726,13 +22051,25 @@ serve(async (req) => {
 
       if (synth.ok && synth.text) {
         pushMumuAgentMemory(userText, synth.text);
+        mumuPhase4State.lastCopyableText = synth.text;
+        recordMumuTelemetry({
+          engine: 'llm',
+          provider: usedProviderLabel,
+          model: usedModel,
+          failover: !!failoverFrom,
+          tokens: totalTokens,
+          latencyMs: totalLatencyMs,
+          tools: toolsUsed,
+          prompt: userText
+        });
+        const failTag = failoverFrom ? ` [Failover de ${failoverFrom}]` : '';
         const toolsTag = toolsUsed.length ? ` · ${toolsUsed.join(', ')}` : '';
         return {
           ok: !anyRbac,
           rbac: anyRbac,
           engine: 'llm',
           msg: synth.text,
-          trace: `✨ ${av.provider.shortLabel} (${usedModel})${toolsTag} · ${(totalLatencyMs / 1000).toFixed(1).replace('.', ',')}s`
+          trace: `✨ ${usedProviderLabel}${failTag} (${usedModel})${toolsTag} · ${(totalLatencyMs / 1000).toFixed(1).replace('.', ',')}s`
         };
       }
 
@@ -21748,7 +22085,7 @@ serve(async (req) => {
       if (/^(?:ia|inteligencia\s+artificial|gemini|groq|pergunta\s+pra\s+ia|agente)\b|\bmumu\s+ia\b/.test(norm)) {
         return true;
       }
-      const hasDeepAnalysisVerb = /\b(?:analisa|analisar|analise|compara|comparar|comparacao|diagnostico|diagnosticar|estrategia|estrategico|parecer|conselho|explica\s+por\s+que|por\s+que\s+(?:o|a|os|as|esta|ta|gastamos|subiu|caiu)|cruza|cruzar|resumo\s+executivo|reuniao\s+da\s+amorcrusp|melhor\s+estrategia|o\s+que\s+voce\s+recomenda\s+fazer)\b/.test(norm);
+      const hasDeepAnalysisVerb = /\b(?:analisa|analisar|analise|compara|comparar|comparacao|diagnostico|diagnosticar|estrategia|estrategico|parecer|conselho|briefing|escreve\s+(?:um\s+)?(?:texto|comunicado|post|mensagem)|redige|redigir|ata\s+de\s+reuniao|explica\s+por\s+que|por\s+que\s+(?:o|a|os|as|esta|ta|gastamos|subiu|caiu)|cruza|cruzar|resumo\s+executivo|reuniao\s+da\s+amorcrusp|melhor\s+estrategia|o\s+que\s+voce\s+recomenda\s+fazer)\b/.test(norm);
       if (hasDeepAnalysisVerb) return true;
 
       const wordCount = norm.split(/\s+/).filter(Boolean).length;
@@ -21764,14 +22101,30 @@ serve(async (req) => {
 
       const wake = parseMumuWakeCall(clean);
       const effectiveRaw = wake.woke ? wake.remainderRaw : clean;
-      const av = getMumuLlmAvailability();
 
+      // Fase 4: Se há uma alteração da IA aguardando confirmação, aceita "confirmar"/"sim" ou "cancelar"/"não" por voz ou texto
+      if (mumuPhase4State.pendingActions.length > 0) {
+        const confNorm = normalizeVoiceText(effectiveRaw || clean);
+        if (/^(?:sim|s|confirmar|confirma|pode\s+fazer|pode\s+aplicar|ok|okay|beleza|manda\s+bala|aprovar|aprova|confirmo)$/.test(confNorm)) {
+          const msg = confirmPendingMumuActions();
+          renderVoiceResult(clean, { ok: true, engine: 'local', msg, trace: '🛡️ Guardrail confirmado · 0 tokens' });
+          return;
+        }
+        if (/^(?:nao|n|cancelar|cancela|descartar|descarta|deixa\s+pra\s+la|esqueca|esquece|negar)$/.test(confNorm)) {
+          discardPendingMumuActions(true);
+          renderVoiceResult(clean, { ok: true, engine: 'local', msg: 'Alteração pendente descartada. Nenhum dado foi modificado.', trace: '🛡️ Guardrail cancelado · 0 tokens' });
+          return;
+        }
+      }
+
+      const av = getMumuLlmAvailability();
       const forceAi = av.ready && effectiveRaw && !mumuDialogState.activeFlow && shouldForceMumuAgentFirst(effectiveRaw);
 
       if (!forceAi) {
         const localRes = executeVoiceCommand(clean);
 
         if (localRes.ok || localRes.dismissed || localRes.rbac || mumuDialogState.activeFlow) {
+          recordMumuTelemetry({ engine: localRes.engine === 'flow' ? 'flow' : 'local', prompt: clean });
           localRes.trace = localRes.engine === 'flow'
             ? `🧭 Fluxo Guiado (${getMumuFlowLabel(mumuDialogState.activeFlow || '')}) · 0 tokens`
             : '⚡ Motor Local · 0 tokens';
@@ -21838,6 +22191,377 @@ serve(async (req) => {
       route: routeMumuCommandHybrid,
       clearMemory: clearMumuAgentMemory,
       getMemory: () => [...mumuAgentMemory.turns]
+    };
+
+
+
+    // =========================================================================
+    // 20. FASE 4 — PRODUÇÃO, GUARDRAIL DE ESCRITA, REDATOR IA DE PDF/WHATSAPP
+    //     E TELEMETRIA LOCAL DE COTA & ECONOMIA DE TOKENS (CONCLUSÃO DO LLM)
+    // =========================================================================
+    const MUMU_TELEMETRY_KEY = 'cozinha_solidaria_mumu_llm_stats_v1';
+
+    const mumuPhase4State = {
+      pendingActions: [], // [{ kind: 'inventory'|'capex_bottleneck', id, delta, summary }]
+      lastCopyableText: ''
+    };
+
+    function getMumuTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getMumuTelemetry() {
+      const today = getMumuTodayIso();
+      const base = {
+        localHits: 0,
+        flowHits: 0,
+        llmCalls: 0,
+        failoverHits: 0,
+        errors: 0,
+        totalTokens: 0,
+        totalLatencyMs: 0,
+        todayDate: today,
+        todayCalls: 0,
+        todayTokens: 0,
+        recentEvents: []
+      };
+      try {
+        const raw = localStorage.getItem(MUMU_TELEMETRY_KEY);
+        if (!raw) return base;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return base;
+        const sameDay = p.todayDate === today;
+        return {
+          ...base,
+          ...p,
+          todayDate: today,
+          todayCalls: sameDay ? (Number(p.todayCalls) || 0) : 0,
+          todayTokens: sameDay ? (Number(p.todayTokens) || 0) : 0,
+          recentEvents: Array.isArray(p.recentEvents) ? p.recentEvents.slice(0, 12) : []
+        };
+      } catch (e) {
+        return base;
+      }
+    }
+
+    function recordMumuTelemetry({ engine = 'local', provider = '', model = '', failover = false, tokens = 0, latencyMs = 0, tools = [], prompt = '', error = '' } = {}) {
+      const st = getMumuTelemetry();
+      if (engine === 'local') st.localHits++;
+      else if (engine === 'flow') st.flowHits++;
+      else if (engine === 'llm') {
+        st.llmCalls++;
+        st.todayCalls++;
+        st.totalTokens += Number(tokens) || 0;
+        st.todayTokens += Number(tokens) || 0;
+        st.totalLatencyMs += Number(latencyMs) || 0;
+        if (failover) st.failoverHits++;
+        st.recentEvents.unshift({
+          at: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          provider,
+          model,
+          failover,
+          tokens: Number(tokens) || 0,
+          latencyMs: Number(latencyMs) || 0,
+          tools: Array.isArray(tools) ? tools.slice(0, 4) : [],
+          prompt: String(prompt || '').slice(0, 72)
+        });
+        st.recentEvents = st.recentEvents.slice(0, 12);
+      } else if (engine === 'error') {
+        st.errors++;
+        st.recentEvents.unshift({
+          at: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          provider,
+          model,
+          error: String(error || 'Erro').slice(0, 72),
+          prompt: String(prompt || '').slice(0, 60)
+        });
+        st.recentEvents = st.recentEvents.slice(0, 12);
+      }
+      try { localStorage.setItem(MUMU_TELEMETRY_KEY, JSON.stringify(st)); } catch (e) {}
+    }
+
+    function resetMumuTelemetry() {
+      try { localStorage.removeItem(MUMU_TELEMETRY_KEY); } catch (e) {}
+      showToast('Telemetria local do Mumu zerada.', 'info');
+      openMumuLlmConfigModal();
+    }
+
+    function renderMumuTelemetryCardHTML() {
+      const st = getMumuTelemetry();
+      const totalCmds = st.localHits + st.flowHits + st.llmCalls;
+      const savedPct = totalCmds > 0 ? Math.round(((st.localHits + st.flowHits) / totalCmds) * 100) : 100;
+      const avgLat = st.llmCalls > 0 ? `${(st.totalLatencyMs / st.llmCalls / 1000).toFixed(1).replace('.', ',')}s` : '—';
+      const eventsHtml = st.recentEvents.length
+        ? st.recentEvents.slice(0, 5).map(ev => `
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-stone-200/70 text-[10px]">
+              <span class="truncate text-stone-700"><strong>${escHTML(ev.at)}</strong> · ${ev.error ? `<span class="text-red-700">⚠ ${escHTML(ev.error)}</span>` : `${escHTML(ev.provider)}${ev.failover ? ' (Failover)' : ''}: "${escHTML(ev.prompt)}"`}</span>
+              <span class="shrink-0 font-mono text-stone-500">${ev.error ? '' : `${ev.tokens} tok`}</span>
+            </div>
+          `).join('')
+        : '<div class="text-[11px] text-stone-500">Nenhuma chamada externa à IA registrada ainda — 100% resolvido localmente até agora.</div>';
+
+      return `
+        <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/90 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-600">📈 Telemetria & Economia de Cota (Local)</span>
+            <button type="button" onclick="resetMumuTelemetry()" class="text-[11px] font-bold text-stone-500 hover:text-red-700 hover:underline">Zerar</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-500">Economia Local</div>
+              <div class="text-sm font-extrabold text-[#2F6F4E]">${savedPct}%</div>
+              <div class="text-[10px] text-stone-500">${st.localHits + st.flowHits} de ${totalCmds}</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-500">Chamadas IA Hoje</div>
+              <div class="text-sm font-extrabold text-[#C85A32]">${st.todayCalls}</div>
+              <div class="text-[10px] text-stone-500">${st.todayTokens} tokens</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-500">Latência Média</div>
+              <div class="text-sm font-extrabold text-[#1E4E68]">${avgLat}</div>
+              <div class="text-[10px] text-stone-500">${st.llmCalls} total</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-stone-200">
+              <div class="text-[10px] font-bold uppercase text-stone-500">Failovers</div>
+              <div class="text-sm font-extrabold text-amber-700">${st.failoverHits}</div>
+              <div class="text-[10px] text-stone-500">${st.errors} erros</div>
+            </div>
+          </div>
+          <div class="pt-1">${eventsHtml}</div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // GUARDRAIL HUMAN-IN-THE-LOOP PARA ALTERAÇÕES DA IA NO ESTOQUE / CAPEX
+    // -------------------------------------------------------------------------
+    function renderMumuConfirmBanner() {
+      const box = document.getElementById('mumu-confirm-banner');
+      const listEl = document.getElementById('mumu-confirm-list');
+      if (!box || !listEl) return;
+      if (!mumuPhase4State.pendingActions.length) {
+        box.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      listEl.innerHTML = mumuPhase4State.pendingActions
+        .map(a => `<div class="font-semibold">• ${escHTML(a.summary)}</div>`)
+        .join('');
+    }
+
+    function queueMumuWriteAction(actionObj) {
+      mumuPhase4State.pendingActions.push(actionObj);
+      renderMumuConfirmBanner();
+    }
+
+    function confirmPendingMumuActions() {
+      if (!mumuPhase4State.pendingActions.length) return 'Nenhuma ação pendente para confirmar.';
+      if (!isGestao()) {
+        discardPendingMumuActions(true);
+        showToast('Entre na Área da Gestão para confirmar alterações.', 'warning');
+        return 'Bloqueado: entre na Área da Gestão.';
+      }
+      const actions = [...mumuPhase4State.pendingActions];
+      mumuPhase4State.pendingActions = [];
+      renderMumuConfirmBanner();
+
+      const applied = [];
+      for (const act of actions) {
+        if (act.kind === 'inventory') {
+          switchTab('estoque');
+          stepStockUnits(act.id, act.delta);
+          applied.push(act.summary);
+        } else if (act.kind === 'capex_bottleneck') {
+          switchTab('capex');
+          bumpCapexFreq(act.id, act.delta);
+          applied.push(act.summary);
+        }
+      }
+      const msg = `Alteração confirmada e aplicada: ${applied.join(' · ')}.`;
+      showToast(msg, 'success');
+      speakVoiceFeedback(msg);
+      return msg;
+    }
+
+    function discardPendingMumuActions(silent = false) {
+      mumuPhase4State.pendingActions = [];
+      renderMumuConfirmBanner();
+      if (!silent) showToast('Alteração pendente da IA descartada.', 'info');
+    }
+
+    function copyMumuTextToClipboard(text, successMsg) {
+      const done = () => showToast(successMsg || 'Texto copiado!', 'success');
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        } catch (e) {
+          showToast('Não foi possível copiar automaticamente. Selecione o texto no painel.', 'warning');
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function copyLastMumuResponse() {
+      const text = (mumuPhase4State.lastCopyableText || '').trim();
+      if (!text) { showToast('Nenhuma resposta da IA para copiar.', 'info'); return; }
+      copyMumuTextToClipboard(text, 'Resposta do Mumu IA copiada! Cole no WhatsApp ou documento.');
+    }
+
+    // -------------------------------------------------------------------------
+    // REDATOR IA DE PRESTAÇÃO DE CONTAS NO MODAL DE RELATÓRIO PDF (GROUNDED)
+    // -------------------------------------------------------------------------
+    async function generatePdfNarrativeWithAI() {
+      const av = getMumuLlmAvailability();
+      if (!av.ready) {
+        showToast(`IA do Mumu indisponível (${av.label}). Clique na estrelinha ✨ do Mumu para ativar.`, 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('pdf-ai-write-btn');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Redigindo 8 seções...';
+      }
+
+      try {
+        const scope = resolvePdfScope();
+        const { selected, isSingle, primaryEd, primaryEdNum, scopeTitle, dateRangeStr } = scope;
+        const totalDem = selected.reduce((s, e) => s + getDemanda(e), 0);
+        const totalExt = selected.reduce((s, e) => s + (Number(e.externos) || 0), 0);
+        const totalEq = selected.reduce((s, e) => s + (Number(e.equipe) || 0), 0);
+        const validCost = selected.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+        const sumCash = validCost.reduce((s, e) => s + Number(e.custo_total), 0);
+        const sumMealsCost = validCost.reduce((s, e) => s + getDemanda(e), 0);
+        const unitCash = sumMealsCost > 0 ? sumCash / sumMealsCost : 0;
+        const avgMin = selected.length ? selected.reduce((s, e) => s + (Number(e.tempo_operacao_min) || 180), 0) / selected.length : 180;
+        const reg = computeCostRegression(validCost);
+        const champ = getChampionForecast();
+        const varM = computeVarianceModel(selected);
+        const vt = varM.totals;
+        const topCapex = [...(state.capex || [])].filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a)).slice(0, 3);
+        const expiringCount = (state.inventory || []).filter(it => {
+          const info = it.validade ? getExpiryInfo(it.validade) : null;
+          return info && (info.status === 'expired' || info.status === 'soon');
+        }).length;
+
+        const modRate = state.sroiParams.taxa_hora_mod || 15;
+        const mealVal = state.sroiParams.valor_refeicao_mercado || 20;
+        const totalHours = selected.reduce((s, e) => s + (Number(e.equipe) || 0) * ((Number(e.tempo_operacao_min) || 180) / 60), 0);
+        const sroiCash = sumCash > 0 ? (sumMealsCost * mealVal) / sumCash : 0;
+
+        const factsPayload = {
+          recorte: scopeTitle,
+          periodo: dateRangeStr,
+          modo_individual: isSingle,
+          edicao_destaque: isSingle ? { numero: primaryEdNum, data: primaryEd.data, cardapio: primaryEd.cardapio, local: primaryEd.local, equipe: primaryEd.equipe, externos: primaryEd.externos, demanda: getDemanda(primaryEd), custo_total: primaryEd.custo_total, duracao_min: primaryEd.tempo_operacao_min || 180 } : null,
+          totais: { edicoes: selected.length, fechadas_com_custo: validCost.length, refeicoes: totalDem, externos: totalExt, equipe_participacoes: totalEq, media_pessoas: Number((totalDem / Math.max(1, selected.length)).toFixed(1)), tempo_medio_min: Math.round(avgMin), gasto_total_brl: Number(sumCash.toFixed(2)), custo_medio_prato_brl: Number(unitCash.toFixed(2)) },
+          custos_e_sroi: { cf_brl: Number(reg.cf.toFixed(2)), cvu_brl: Number(reg.cvu.toFixed(2)), horas_voluntarias: Number(totalHours.toFixed(1)), taxa_mod_brl_h: modRate, refeicao_mercado_brl: mealVal, sroi_caixa_x: Number(sroiCash.toFixed(2)) },
+          preditivo: { modelo_campeao: champ.name, previsao_proxima: champ.point, ic95: [champ.lower, champ.upper] },
+          variacoes_horngren: varM.rows.length ? { oe_brl: Number(vt.oe.toFixed(2)), of_brl: Number(vt.of.toFixed(2)), real_brl: Number(vt.r.toFixed(2)), vv_brl: Number(vt.vv.toFixed(2)), vof_brl: Number(vt.vof.toFixed(2)), voe_brl: Number(vt.voe.toFixed(2)), abs_vv_brl: Number(vt.absVv.toFixed(2)), abs_vof_brl: Number(vt.absVof.toFixed(2)) } : null,
+          capex_top3: topCapex.map(c => ({ item: c.item, score: getCapexScore(c), custo_brl: Number(c.custo_estimado) || 0 })),
+          estoque_alertas_validade: expiringCount
+        };
+
+        const sysPrompt = [
+          'Você é o redator técnico-institucional da Cozinha Solidária Rafael Kauan (AMORCRUSP · USP).',
+          'Escreva em português brasileiro claro, acessível a moradores e rigoroso em contabilidade gerencial.',
+          'REGRAS RÍGIDAS:',
+          '1. Use EXCLUSIVAMENTE os números presentes no JSON fornecido. NUNCA invente valores, datas ou nomes.',
+          '2. Retorne APENAS um objeto JSON válido (sem markdown, sem crases) contendo exatamente estas 8 chaves de texto corrido (2 a 4 frases cada):',
+          '   "resumo", "mise", "expedicao", "custos_sroi", "preditivo", "variacoes", "gargalos", "conclusao".'
+        ].join('\n');
+
+        const resp = await callMumuLLM({
+          systemPrompt: sysPrompt,
+          messages: [{ role: 'user', content: `Redija as 8 seções narrativas para o Relatório Executivo PDF com base nestes dados reais:\n${JSON.stringify(factsPayload)}` }],
+          tools: [],
+          temperature: 0.25,
+          maxTokens: 1600,
+          timeoutMs: 32000
+        });
+
+        if (!resp.ok || !resp.text) {
+          recordMumuTelemetry({ engine: 'error', provider: av.provider.shortLabel, model: av.model, latencyMs: resp.latencyMs || 0, prompt: 'Redigir PDF IA', error: resp.error });
+          showToast(resp.error || 'Falha ao redigir narrativa com a IA.', 'error');
+          return;
+        }
+
+        const rawJson = resp.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const firstBrace = rawJson.indexOf('{');
+        const lastBrace = rawJson.lastIndexOf('}');
+        const parsed = JSON.parse(firstBrace !== -1 && lastBrace > firstBrace ? rawJson.slice(firstBrace, lastBrace + 1) : rawJson);
+
+        const fieldMap = {
+          resumo: 'pdf-resumo',
+          mise: 'pdf-mise',
+          expedicao: 'pdf-exp',
+          custos_sroi: 'pdf-custos',
+          preditivo: 'pdf-pred',
+          variacoes: 'pdf-var',
+          gargalos: 'pdf-garg',
+          conclusao: 'pdf-conc'
+        };
+
+        let filled = 0;
+        Object.entries(fieldMap).forEach(([k, elId]) => {
+          if (typeof parsed[k] === 'string' && parsed[k].trim()) {
+            const el = document.getElementById(elId);
+            if (el) {
+              el.value = parsed[k].trim();
+              filled++;
+            }
+          }
+        });
+
+        updatePdfNarrativeStats();
+        const usedProv = MUMU_LLM_PROVIDERS[resp.provider]?.shortLabel || av.provider.shortLabel;
+        recordMumuTelemetry({
+          engine: 'llm',
+          provider: usedProv,
+          model: resp.model || av.model,
+          failover: !!resp.failoverFrom,
+          tokens: resp.usage?.totalTokens || 0,
+          latencyMs: resp.latencyMs || 0,
+          tools: ['Redator PDF'],
+          prompt: `PDF: ${scopeTitle}`
+        });
+        showToast(`✨ ${filled} seções redigidas por ${usedProv} (${resp.model})${resp.failoverFrom ? ` via failover` : ''}! Revise e salve.`, 'success');
+      } catch (err) {
+        showToast(`Não foi possível interpretar o retorno da IA para o PDF: ${err?.message || 'formato inválido'}.`, 'warning');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+          lucide.createIcons();
+        }
+      }
+    }
+
+    window.MumuPhase4 = {
+      getTelemetry: getMumuTelemetry,
+      resetTelemetry: resetMumuTelemetry,
+      confirmPending: confirmPendingMumuActions,
+      discardPending: discardPendingMumuActions,
+      getPending: () => [...mumuPhase4State.pendingActions],
+      writePdfWithAI: generatePdfNarrativeWithAI,
+      copyLastResponse: copyLastMumuResponse
     };
 
 
