@@ -1391,6 +1391,18 @@
       background-color: #1C1813 !important;
       border-color: #2E271E !important;
     }
+    html[data-theme="dark"] #voice-panel #mumu-flow-banner {
+      background-color: rgba(52, 211, 153, 0.12) !important;
+      border-color: rgba(52, 211, 153, 0.34) !important;
+    }
+    html[data-theme="dark"] #voice-panel #mumu-flow-title {
+      color: #6EE7B7 !important;
+    }
+    html[data-theme="dark"] #voice-panel #mumu-flow-banner .text-red-700 {
+      background-color: rgba(248, 113, 113, 0.16) !important;
+      border-color: rgba(248, 113, 113, 0.35) !important;
+      color: #FCA5A5 !important;
+    }
     html[data-theme="dark"] #voice-panel .voice-chip {
       background-color: #221D16 !important;
       border-color: #3A3124 !important;
@@ -3357,23 +3369,43 @@
           <button type="submit" class="min-h-[42px] px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shrink-0">Enviar</button>
         </form>
 
+        <!-- Faixa de Fluxo Guiado Multi-Turno (Fase 2 · aparece quando um roteiro está ativo) -->
+        <div id="mumu-flow-banner" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs font-extrabold text-[#2F6F4E] truncate" id="mumu-flow-title">🧭 Fluxo Guiado</span>
+              <button type="button" class="info-i-btn" onclick="openGlossaryTerm('fluxo_guiado_mumu', event)" title="Como funcionam os Fluxos Guiados do Mumu?">i</button>
+            </div>
+            <button type="button" onclick="cancelMumuFlow(false)" class="px-2 py-0.5 rounded-lg text-[11px] font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 shrink-0">Cancelar</button>
+          </div>
+          <div id="mumu-flow-chips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <!-- Exemplos Clicáveis Maiores (Touch-Friendly) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Toque ou fale naturalmente</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Toque ou fale do seu jeito</span>
             <button type="button" onclick="toggleVoiceCheatsheet()" id="voice-cheat-toggle" class="text-xs font-bold text-[#C85A32] hover:underline py-1">Ver guia completo</button>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="runVoiceCommandText('Usar modelo campeão')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Modelo campeão"</button>
-            <button type="button" onclick="runVoiceCommandText('Ativar o cronômetro')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Ativar cronômetro"</button>
-            <button type="button" onclick="runVoiceCommandText('Ir para a última aba')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Última aba"</button>
-            <button type="button" onclick="runVoiceCommandText('Qual a previsão da próxima semana?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Qual a previsão?"</button>
-            <button type="button" onclick="runVoiceCommandText('Mumu, vai embora')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-red-50 border border-stone-200 text-stone-700">"Mumu, vai embora"</button>
+            <button type="button" onclick="runVoiceCommandText('Vamos abrir a cozinha')" class="voice-chip px-3 py-2 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#C85A32]">🧭 "Abrir a cozinha"</button>
+            <button type="button" onclick="runVoiceCommandText('Planejar compras')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Planejar compras"</button>
+            <button type="button" onclick="runVoiceCommandText('Fechar o domingo')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Fechar domingo"</button>
+            <button type="button" onclick="runVoiceCommandText('Vai vir muita gente domingo?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Vai vir muita gente?"</button>
+            <button type="button" onclick="runVoiceCommandText('Quais panelas tão faltando?')" class="voice-chip px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-orange-50 border border-stone-200 text-stone-700">"Panelas faltando?"</button>
           </div>
         </div>
 
         <!-- Guia Completo Colapsável -->
         <div id="voice-cheatsheet" class="hidden max-h-56 overflow-y-auto p-3 rounded-xl voice-panel-sub bg-stone-50 border border-stone-200/80 text-xs text-stone-600 space-y-2.5 leading-relaxed">
+          <div>
+            <strong class="text-stone-900 block">🧭 Fluxos Guiados (Conversa Passo a Passo · 0 tokens):</strong>
+            <strong>"Vamos abrir a cozinha"</strong> (escolhe prato via Panela Reversa, prevê público/Monte Carlo, monta lista e liga cronômetro) · <strong>"Planejar compras"</strong> / <strong>"Só temos 180 reais no caixa"</strong> · <strong>"Fechar o domingo"</strong> (envia expedição p/ Aba 1 e anota equipamento que faltou). Durante o fluxo, responda <strong>"não sei"</strong>, <strong>"opção 1"</strong>, <strong>"voltar"</strong> ou <strong>"cancelar"</strong>.
+          </div>
+          <div>
+            <strong class="text-stone-900 block">💬 Fale do Seu Jeito (Sem Termos Técnicos):</strong>
+            "Vai vir muita gente domingo?" · "Vai faltar comida?" · "Quais panelas tão faltando?" · "O que tá quase estragando na geladeira?" · "Qual prato compensa fazer hoje?" · "Estamos no azul ou no vermelho?" · "Vale a pena o trabalho voluntário?" · "O que significa SROI?"
+          </div>
           <div>
             <strong class="text-stone-900 block">Chamar e Dispensar o Mumu:</strong>
             Chame <strong>"Mumu"</strong>, <strong>"Ei Mumu"</strong> ou <strong>"Mumu, ativar o cronômetro"</strong>. Para ele sumir da tela até você chamar de novo, diga <strong>"Mumu, vai embora"</strong>, <strong>"Some da tela"</strong> ou <strong>"Tchau Mumu"</strong> (atalho teclado: <kbd class="px-1 rounded bg-stone-200 font-mono">Alt+V</kbd>).
@@ -5153,6 +5185,15 @@
         example: 'Você pode começar testando com uma chave gratuita do Google AI Studio (Gemini Flash) salva só no seu navegador (BYOK) e, no futuro, trocar para Groq ou migrar para uma Supabase Edge Function sem reescrever o sistema.',
         note: 'Segurança: no modo BYOK, a chave fica exclusivamente no localStorage deste aparelho, nunca é enviada ao Supabase e nunca entra no arquivo de Backup .JSON.',
         related: ['web_speech_api', 'panela_reversa', 'monte_carlo']
+      },
+      fluxo_guiado_mumu: {
+        term: 'Fluxos Guiados & Árvore Informal do Mumu',
+        full: 'Máquina de Estados Multi-Turno + Compreensão Coloquial 100% Local (Nível 2)',
+        category: 'operacao',
+        summary: 'Permite que o Mumu conduza rotinas completas em vários passos (Abrir a Cozinha, Planejar Compras e Fechar o Domingo) e entenda perguntas em português informal do dia a dia (sem precisar dizer "CAPEX", "SROI", "VOF" ou "previsão de demanda"), rodando direto no navegador sem gastar cota de IA.',
+        formula: 'Fala Informal → Extrator de Sinais + Árvore if/else → Fluxo Multi-Turno (Aba 7 → Aba 3 → Aba 7 → Aba 8)',
+        example: 'Ao dizer "vamos abrir a cozinha" e responder "não sei" quando ele perguntar o prato e o público, o Mumu consulta sozinho a Panela Reversa (Aba 7) e o Modelo Campeão + Monte Carlo (Aba 3) para montar sua lista líquida de compras.',
+        related: ['web_speech_api', 'mumu_llm_bridge', 'panela_reversa', 'monte_carlo']
       }
     };
 
@@ -16494,6 +16535,12 @@
       }
 
       // ---------------------------------------------------------------------
+      // 2B. ÁRVORE INFORMAL PRIORITÁRIA (GLOSSÁRIO, GÍRIAS E INTENÇÕES COLOQUIAIS)
+      // ---------------------------------------------------------------------
+      const priorityInformalRes = resolveMumuInformalTree(original, norm, { priorityOnly: true });
+      if (priorityInformalRes) return priorityInformalRes;
+
+      // ---------------------------------------------------------------------
       // 3. CONSULTAS FALADAS AO VIVO (PERGUNTAS NATURAIS SOBRE OS DADOS)
       // ---------------------------------------------------------------------
       const queryRes = tryVoiceLiveQuery(norm);
@@ -17363,6 +17410,13 @@
       }
 
       // ---------------------------------------------------------------------
+      // 13B. ÁRVORE COMPLEXA DE IF / ELSE PARA LINGUAGEM INFORMAL (FASE 2)
+      //      Entende gírias e pedidos do dia a dia sem termos técnicos formais
+      // ---------------------------------------------------------------------
+      const informalRes = resolveMumuInformalTree(original, norm);
+      if (informalRes) return informalRes;
+
+      // ---------------------------------------------------------------------
       // 14. FALLBACK UNIVERSAL DE INTERFACE (BOTÕES, CHECKBOXES E SELECTS VISÍVEIS)
       // ---------------------------------------------------------------------
       const domRes = tryVoiceDomAction(original, norm);
@@ -17406,11 +17460,27 @@
       // Se disse apenas "Mumu" (sem comando junto), desperta/atende com alegria
       if (wake.woke && !effectiveRaw) {
         summonMumu(false);
-        return { ok: true, msg: 'Oi! Mumu na escuta — pode falar!' };
+        if (mumuDialogState.activeFlow) {
+          return { ok: true, engine: 'flow', msg: `Oi! Seguimos no fluxo "${getMumuFlowLabel(mumuDialogState.activeFlow)}". ${mumuDialogState.lastPrompt || 'Pode responder!'}` };
+        }
+        return { ok: true, engine: 'local', msg: 'Oi! Mumu na escuta — pode falar do seu jeito ou dizer "vamos abrir a cozinha"!' };
       }
 
+      const cleanEffective = stripVoiceFillers(effectiveRaw);
+      const normEffective = normalizeVoiceText(cleanEffective || effectiveRaw);
+
+      // 1) Se já existe um Fluxo Guiado Multi-Turno ativo (Nível 2), tenta avançar o diálogo primeiro
+      if (mumuDialogState.activeFlow) {
+        const flowTurn = handleMumuDialogTurn(effectiveRaw, normEffective);
+        if (flowTurn) return flowTurn;
+      }
+
+      // 2) Detecta gatilhos diretos de início de Fluxo Guiado (ex.: "vamos abrir a cozinha", "planejar compras", "fechar o domingo")
+      const flowStart = tryStartMumuGuidedFlow(effectiveRaw, normEffective);
+      if (flowStart) return flowStart;
+
       const parts = splitCompoundVoiceCommands(effectiveRaw);
-      if (!parts.length) return { ok: false, msg: 'Nenhum comando reconhecido.' };
+      if (!parts.length) return { ok: false, engine: 'local', msg: 'Nenhum comando reconhecido.' };
       if (parts.length === 1) return executeSingleVoiceCommand(parts[0]);
 
       const msgs = [];
@@ -17424,7 +17494,7 @@
         if (res.dismissed) dismissed = true;
         msgs.push(res.msg);
       }
-      return { ok: anyOk, rbac: anyRbac, dismissed, msg: msgs.join(' · ') };
+      return { ok: anyOk, rbac: anyRbac, dismissed, engine: 'local', msg: msgs.join(' · ') };
     }
 
     function updateVoiceUI() {
@@ -17664,8 +17734,10 @@
         fBox.className = result.ok
           ? 'text-xs font-bold pt-1.5 border-t border-stone-200/60 text-[#2F6F4E]'
           : 'text-xs font-bold pt-1.5 border-t border-stone-200/60 text-amber-700';
-        fBox.textContent = (result.ok ? '✓ ' : '⚠ ') + result.msg;
+        const enginePrefix = result.engine === 'flow' ? '🧭 ' : (result.ok ? '✓ ' : '⚠ ');
+        fBox.textContent = enginePrefix + result.msg;
       }
+      renderMumuFlowUI();
       if (!result.dismissed) {
         playVoiceTone(result.ok ? 'ok' : 'err');
       }
@@ -18100,6 +18172,10 @@
         if (mumuLlmRuntime.busy) {
           badge.textContent = `✨ ${av.provider.shortLabel}...`;
           badge.className = 'px-2 py-0.5 rounded-md bg-orange-100 text-[#C85A32] transition-colors normal-case tracking-normal font-bold';
+        } else if (typeof mumuDialogState !== 'undefined' && mumuDialogState.activeFlow) {
+          badge.textContent = '🧭 Fluxo Guiado';
+          badge.className = 'px-2 py-0.5 rounded-md bg-emerald-100 text-[#2F6F4E] hover:bg-emerald-200 transition-colors normal-case tracking-normal font-bold';
+          badge.title = `Fluxo local ativo (0 tokens): ${getMumuFlowLabel(mumuDialogState.activeFlow)}`;
         } else if (av.ready) {
           badge.textContent = `✨ ${av.provider.shortLabel}`;
           badge.className = 'px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200 transition-colors normal-case tracking-normal font-bold';
@@ -19082,6 +19158,1234 @@ serve(async (req) => {
       testConnection: testMumuLLMConnection,
       openConfig: openMumuLlmConfigModal
     };
+
+
+    // =========================================================================
+    // 18. FASE 2 — FLUXOS GUIADOS MULTI-TURNO (NÍVEL 2) + ÁRVORE COMPLEXA
+    //     DE IF / ELSE PARA LINGUAGEM INFORMAL E COLOQUIAL (0 TOKENS · LOCAL)
+    // =========================================================================
+    const mumuDialogState = {
+      activeFlow: null,    // 'abrir_cozinha' | 'planejar_compras' | 'fechar_domingo' | null
+      step: null,
+      stepIndex: 0,
+      totalSteps: 0,
+      data: {},
+      quickChips: [],
+      lastPrompt: '',
+      updatedAt: 0
+    };
+
+    function getMumuFlowLabel(flowId) {
+      if (flowId === 'abrir_cozinha') return 'Abrir a Cozinha';
+      if (flowId === 'planejar_compras') return 'Planejar Compras com Caixa';
+      if (flowId === 'fechar_domingo') return 'Fechar o Domingo';
+      return 'Fluxo Guiado';
+    }
+
+    function setMumuFlowState({ flow, step, stepIndex = 1, totalSteps = 3, data = {}, chips = [], prompt = '' }) {
+      mumuDialogState.activeFlow = flow;
+      mumuDialogState.step = step;
+      mumuDialogState.stepIndex = stepIndex;
+      mumuDialogState.totalSteps = totalSteps;
+      mumuDialogState.data = data;
+      mumuDialogState.quickChips = chips;
+      mumuDialogState.lastPrompt = prompt;
+      mumuDialogState.updatedAt = Date.now();
+      renderMumuFlowUI();
+      updateMumuLlmStatusBadge();
+    }
+
+    function cancelMumuFlow(silent = false) {
+      const was = mumuDialogState.activeFlow;
+      mumuDialogState.activeFlow = null;
+      mumuDialogState.step = null;
+      mumuDialogState.stepIndex = 0;
+      mumuDialogState.totalSteps = 0;
+      mumuDialogState.data = {};
+      mumuDialogState.quickChips = [];
+      mumuDialogState.lastPrompt = '';
+      renderMumuFlowUI();
+      updateMumuLlmStatusBadge();
+      if (!silent && was) {
+        showToast(`Fluxo "${getMumuFlowLabel(was)}" encerrado.`, 'info');
+      }
+    }
+
+    function renderMumuFlowUI() {
+      const banner = document.getElementById('mumu-flow-banner');
+      const titleEl = document.getElementById('mumu-flow-title');
+      const chipsEl = document.getElementById('mumu-flow-chips');
+      if (!banner || !titleEl || !chipsEl) return;
+
+      if (!mumuDialogState.activeFlow) {
+        banner.classList.add('hidden');
+        chipsEl.innerHTML = '';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const stepTag = mumuDialogState.totalSteps > 0
+        ? ` · Etapa ${mumuDialogState.stepIndex}/${mumuDialogState.totalSteps}`
+        : '';
+      titleEl.textContent = `🧭 ${getMumuFlowLabel(mumuDialogState.activeFlow)}${stepTag}`;
+
+      chipsEl.innerHTML = (mumuDialogState.quickChips || []).map(ch => {
+        const sendText = typeof ch === 'string' ? ch : ch.send;
+        const label = typeof ch === 'string' ? ch : ch.label;
+        const safeSend = String(sendText || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<button type="button" onclick="runVoiceCommandText('${safeSend}')" class="voice-chip px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 transition-colors">${escHTML(label)}</button>`;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers de linguagem informal para extrair intenção, escolhas e entidades
+    // -------------------------------------------------------------------------
+    function isMumuDontKnow(norm) {
+      return /\b(?:nao\s+sei|num\s+sei|sei\s+la|tanto\s+faz|qualquer\s+um|qualquer\s+coisa|voce\s+escolhe|escolhe\s+ai|escolhe\s+pra\s+mim|decide\s+ai|decide\s+voce|me\s+sugere|sugere\s+ai|sugere\s+voce|calcula\s+ai|calcula\s+pra\s+mim|faz\s+a\s+conta|faz\s+a\s+previsao|chuta\s+ai|ver\s+o\s+melhor|qual\s+compensa|o\s+que\s+compensa|ajuda\s+a\s+escolher|nao\s+tenho\s+ideia|sem\s+ideia|descobre\s+ai|ve\s+ai)\b/.test(norm);
+    }
+
+    function isMumuAffirmative(norm) {
+      return /^(?:sim|s|claro|com\s+certeza|pode\s+ser|pode|bora|vamos|fechou|beleza|blz|manda\s+bala|manda\s+ver|isso|isso\s+mesmo|exato|perfeito|confirma|confirmar|ok|okay|ta\s+bom|tudo\s+bem|quero|sim\s+por\s+favor|fazer|faz\s+isso|envia|enviar|pode\s+mandar|essa\s+mesmo|esse\s+mesmo|pode\s+colocar|aplica|aplicar)\b/.test(norm);
+    }
+
+    function isMumuNegative(norm) {
+      return /^(?:nao|n|agora\s+nao|deixa|pula|pular|nao\s+precisa|sem\s+precisar|nao\s+faltou\s+nada|nada|nenhum|nenhuma|tudo\s+certo|encerrar|finalizar|so\s+isso|por\s+enquanto\s+nao)\b/.test(norm);
+    }
+
+    function isMumuFlowCancel(norm) {
+      return /\b(?:cancelar|cancela|esquece|deixa\s+pra\s+la|parar\s+fluxo|sair\s+do\s+fluxo|encerrar\s+fluxo|aborta|abortar|desisto|desistir|nao\s+quero\s+mais)\b/.test(norm);
+    }
+
+    function parseMumuOptionIndex(norm, maxOptions = 4) {
+      if (/\b(?:primeir[ao]|opcao\s+1|numero\s+1|o\s+1|a\s+1|top\s+1|melhor\s+opcao|mais\s+barat[ao]|essa\s+mesmo|pode\s+ser\s+essa)\b|^1$/.test(norm)) return 0;
+      if (maxOptions >= 2 && (/\b(?:segund[ao]|opcao\s+2|numero\s+2|o\s+2|a\s+2|outra\s+opcao|ver\s+outra)\b|^2$/.test(norm))) return 1;
+      if (maxOptions >= 3 && (/\b(?:terceir[ao]|opcao\s+3|numero\s+3|o\s+3|a\s+3)\b|^3$/.test(norm))) return 2;
+      if (maxOptions >= 4 && (/\b(?:quart[ao]|opcao\s+4|numero\s+4|o\s+4|a\s+4)\b|^4$/.test(norm))) return 3;
+      return -1;
+    }
+
+    function extractMumuMoneyBRL(norm) {
+      const explicit = norm.match(/(?:r\$\s*|com\s+|so\s+temos\s+|temos\s+|caixa\s+(?:de\s+)?|orcamento\s+(?:de\s+)?|teto\s+(?:de\s+)?)(\d+(?:[.,]\d+)?)/);
+      if (explicit) {
+        const v = parseFloat(explicit[1].replace(',', '.'));
+        if (Number.isFinite(v) && v >= 15) return v;
+      }
+      const reaisMatch = norm.match(/(\d+(?:[.,]\d+)?)\s*(?:reais|real|conto|contos|pila|pilas|mangos?)/);
+      if (reaisMatch) {
+        const v = parseFloat(reaisMatch[1].replace(',', '.'));
+        if (Number.isFinite(v) && v >= 15) return v;
+      }
+      if (/\b(?:reais|real|conto|pila|caixa|orcamento|teto|dinheiro|grana)\b/.test(norm)) {
+        const n = extractNumberFromText(norm);
+        if (n !== null && n >= 15) return n;
+      }
+      return null;
+    }
+
+    function findMumuRecipeInText(norm) {
+      if (!norm || !state.recipes || !state.recipes.length) return null;
+      const aliasMap = [
+        { re: /\b(?:feijoada|feijao\s+preto)\b/, hint: 'feijoada' },
+        { re: /\b(?:tropeiro|feijao\s+tropeiro)\b/, hint: 'tropeiro' },
+        { re: /\b(?:estrogonofe|strogonoff|frango)\b/, hint: 'strogonoff' },
+        { re: /\b(?:macarrao|bolonhesa|macarronada|espaguete|massa)\b/, hint: 'macarrao' },
+        { re: /\b(?:pernil|porco|lombo)\b/, hint: 'pernil' },
+        { re: /\b(?:yakisoba|yakissoba)\b/, hint: 'yakisoba' },
+        { re: /\b(?:cachorro\s+quente|hot\s+dog|dogao|salsicha)\b/, hint: 'cachorro' },
+        { re: /\b(?:calabresa|linguica)\b/, hint: 'calabresa' },
+        { re: /\b(?:galinhada)\b/, hint: 'galinhada' }
+      ];
+      for (const al of aliasMap) {
+        if (al.re.test(norm)) {
+          const hit = state.recipes.find(r => normalizeVoiceText(r.nome).includes(al.hint));
+          if (hit) return hit;
+        }
+      }
+      const best = voiceFuzzyFind(state.recipes, norm, r => r.nome, 0.42);
+      return best ? best.item : null;
+    }
+
+    function getMumuReversePotRanked(qTargetArg = null, budgetArg = null) {
+      const rp = state.reversePot;
+      const champ = getChampionForecast();
+      const qTarget = Math.max(5, Math.round(qTargetArg || state.bomTargetQ || champ.point || 40));
+      const budget = Math.max(20, Number(budgetArg !== null ? budgetArg : rp.budget) || 220);
+      const simInv = buildSimInventorySnapshot();
+      const recent = getRecentRecipeHistory(rp.recurrenceWindow);
+      const ranked = evaluateAllRecipesLinear(qTarget, budget, simInv, recent, rp.expiryDays, rp.weights, 0);
+      return { ranked, qTarget, budget, champ };
+    }
+
+    // -------------------------------------------------------------------------
+    // A) GATILHOS DOS 3 FLUXOS GUIADOS LOCAIS (NÍVEL 2)
+    // -------------------------------------------------------------------------
+    function tryStartMumuGuidedFlow(rawText, norm) {
+      if (!norm) return null;
+
+      // Não confundir pergunta de custo ("quanto custa abrir a cozinha?") com o fluxo de abrir a cozinha
+      const isCostQuestion = /\b(?:quanto\s+custa|qual\s+o?\s*custo|custo\s+fixo|valor\s+para)\b/.test(norm);
+
+      // FLUXO 1: ABRIR A COZINHA
+      const triggerOpenKitchen = !isCostQuestion && (
+        /\b(?:abrir\s+a\s+cozinha|abre\s+a\s+cozinha|vamos\s+abrir\s+a?\s*cozinha|bora\s+abrir\s+a?\s*cozinha|comecar\s+a\s+cozinha|iniciar\s+a\s+cozinha|preparar\s+a\s+cozinha|hoje\s+tem\s+cozinha|montar\s+o\s+domingo|preparar\s+o\s+domingo|organizar\s+a\s+cozinha\s+de\s+hoje|roteiro\s+de\s+abertura)\b/.test(norm)
+      );
+      if (triggerOpenKitchen) {
+        const directRecipe = findMumuRecipeInText(norm);
+        const directPeople = /\b(?:pessoas|pratos|bocas|moradores)\b/.test(norm) ? extractNumberFromText(norm) : null;
+
+        if (directRecipe && directPeople && directPeople >= 5) {
+          return finishMumuOpenKitchenPlan(directRecipe, Math.round(directPeople));
+        }
+        if (directRecipe) {
+          switchTab('receitas');
+          selectRecipe(directRecipe.id);
+          state.mcRecipeId = directRecipe.id;
+          const prompt = `Show! Já abri "${directRecipe.nome}" na Aba 7. Para quantas pessoas vamos cozinhar hoje? Se não souber, diga "não sei" que eu faço a previsão e checo o risco de faltar comida.`;
+          setMumuFlowState({
+            flow: 'abrir_cozinha',
+            step: 'choose_people',
+            stepIndex: 2,
+            totalSteps: 4,
+            data: { recipeId: directRecipe.id, recipeName: directRecipe.nome },
+            chips: [
+              { label: 'Não sei, calcula pra mim', send: 'não sei' },
+              { label: '35 pessoas', send: '35 pessoas' },
+              { label: '45 pessoas', send: '45 pessoas' }
+            ],
+            prompt
+          });
+          return { ok: true, engine: 'flow', msg: prompt };
+        }
+
+        const prompt = 'Beleza, vamos abrir a cozinha! O que vamos cozinhar hoje? Se ainda não decidiu, diga "não sei" que eu consulto a Panela Reversa com o estoque atual.';
+        setMumuFlowState({
+          flow: 'abrir_cozinha',
+          step: 'choose_recipe',
+          stepIndex: 1,
+          totalSteps: 4,
+          data: {},
+          chips: [
+            { label: 'Não sei, sugere pra mim', send: 'não sei' },
+            ...(state.recipes || []).slice(0, 2).map(r => ({ label: r.nome.split('+')[0].trim(), send: r.nome.split('+')[0].trim() }))
+          ],
+          prompt
+        });
+        return { ok: true, engine: 'flow', msg: prompt };
+      }
+
+      // FLUXO 2: PLANEJAR COMPRAS COM TETO DE CAIXA
+      const budgetInPhrase = extractMumuMoneyBRL(norm);
+      const triggerBudgetFlow = (
+        /\b(?:planejar\s+compras|planejamento\s+de\s+compras|fluxo\s+de\s+compras|ir\s+(?:no|ao)\s+mercado|fazer\s+feira|montar\s+compras|compras\s+com\s+teto)\b/.test(norm) ||
+        (budgetInPhrase !== null && /\b(?:caixa|grana|dinheiro|orcamento|teto|reais|conto|pila)\b/.test(norm) && /\b(?:fazer|cozinhar|prato|cardapio|comprar|mercado|compensa|da\s+pra)\b/.test(norm))
+      );
+      if (triggerBudgetFlow) {
+        if (budgetInPhrase !== null) {
+          return runMumuBudgetRankingStep(budgetInPhrase);
+        }
+        const prompt = 'Bora planejar as compras! Quanto de dinheiro (em R$) temos disponível no caixa para hoje? Você também pode dizer "média histórica".';
+        setMumuFlowState({
+          flow: 'planejar_compras',
+          step: 'choose_budget',
+          stepIndex: 1,
+          totalSteps: 3,
+          data: {},
+          chips: [
+            { label: 'R$ 180', send: '180 reais' },
+            { label: 'R$ 220', send: '220 reais' },
+            { label: 'Usar média histórica', send: 'média histórica' }
+          ],
+          prompt
+        });
+        return { ok: true, engine: 'flow', msg: prompt };
+      }
+
+      // FLUXO 3: FECHAR O DOMINGO
+      const triggerCloseSunday = /\b(?:fechar\s+o\s+domingo|fechar\s+domingo|fechar\s+a\s+cozinha|encerrar\s+o\s+domingo|encerrar\s+a\s+cozinha|encerrar\s+o\s+servico|acabou\s+a\s+cozinha|terminamos\s+a\s+cozinha|fechamento\s+do\s+domingo)\b/.test(norm);
+      if (triggerCloseSunday) {
+        switchTab('operacao');
+        if (opSession.timerRunning) toggleTimer();
+        const mins = Math.round(getTimerTotalSec() / 60);
+        const exp = computeExpeditionStats();
+        const summaryParts = [];
+        summaryParts.push(`Cronômetro: ${mins} min`);
+        summaryParts.push(`Expedição: ${exp.total} prato(s) (${exp.padrao} padrão, ${exp.veg} veg)`);
+        if (exp.peakCount) summaryParts.push(`Pico: ${exp.peakCount} em 10 min (${exp.peakTime})`);
+
+        const prompt = `Fechamento do domingo na Aba 8! ${summaryParts.join(' · ')}. Quer que eu já transfira esses dados para a ficha da Aba 1 (Controle Global)?`;
+        setMumuFlowState({
+          flow: 'fechar_domingo',
+          step: 'review_op',
+          stepIndex: 1,
+          totalSteps: 2,
+          data: { mins, expTotal: exp.total },
+          chips: [
+            { label: 'Sim, enviar p/ Aba 1', send: 'sim, enviar' },
+            { label: 'Pular e ir p/ equipamentos', send: 'pular' },
+            { label: 'Cancelar', send: 'cancelar' }
+          ],
+          prompt
+        });
+        return { ok: true, engine: 'flow', msg: prompt };
+      }
+
+      return null;
+    }
+
+    function runMumuBudgetRankingStep(budgetVal) {
+      const budget = Math.max(20, Math.round(budgetVal));
+      state.reversePot.budget = budget;
+      saveReversePotPrefsLocal();
+      switchTab('receitas');
+      const { ranked, qTarget } = getMumuReversePotRanked(null, budget);
+      renderReversePotPanel();
+
+      const feasible = ranked.filter(r => r.feasible);
+      const top3 = (feasible.length ? feasible : ranked).slice(0, 3);
+      const fefoItems = [];
+      top3.forEach(r => (r.rescuedItems || []).forEach(it => {
+        if (!fefoItems.some(x => x.item === it.item)) fefoItems.push(it);
+      }));
+
+      const listTxt = top3.map((r, i) =>
+        `${i + 1}º ${r.recipe.nome.split('+')[0].trim()} (líq. ${fmtBRL(r.netCost)}${r.feasible ? ' · cabe' : ' · estoura ' + fmtBRL(Math.abs(r.surplus))})`
+      ).join(' | ');
+      const fefoNote = fefoItems.length
+        ? ` Alerta FEFO: aproveita ${fefoItems.slice(0, 2).map(x => `${x.item} (${x.days}d)`).join(', ')}.`
+        : '';
+
+      const prompt = `Com caixa de ${fmtBRL(budget)} para ${qTarget} pessoas na Aba 7: ${listTxt}.${fefoNote} Qual opção você quer abrir na lista de compras?`;
+      setMumuFlowState({
+        flow: 'planejar_compras',
+        step: 'pick_budget_recipe',
+        stepIndex: 2,
+        totalSteps: 3,
+        data: { budget, qTarget, candidates: top3.map(r => ({ id: r.recipe.id, nome: r.recipe.nome, netCost: r.netCost })) },
+        chips: [
+          ...top3.map((r, i) => ({ label: `${i + 1}º ${r.recipe.nome.split('+')[0].trim()}`, send: `opção ${i + 1}` })),
+          { label: 'Copiar enquete Top 4', send: 'copiar enquete' }
+        ],
+        prompt
+      });
+      return { ok: true, engine: 'flow', msg: prompt };
+    }
+
+    function finishMumuOpenKitchenPlan(recipe, chosenQ) {
+      const q = Math.max(5, Math.min(200, Math.round(chosenQ)));
+      state.selectedRecipeId = recipe.id;
+      state.mcRecipeId = recipe.id;
+      state.bomTargetQ = q;
+      switchTab('receitas');
+      const bom = computeScaledBom(recipe, q);
+      const toBuy = bom.items.filter(i => i.netBuy > 0);
+      const covered = bom.items.length - toBuy.length;
+      const netCost = bom.items.reduce((s, i) => s + i.estCostNet, 0);
+
+      const prompt = `Lista pronta na Aba 7 para "${recipe.nome.split('+')[0].trim()}" (${q} pessoas · ${bom.vegQ} veg): faltam ${toBuy.length} item(ns) no mercado (${covered} já cobertos pelo estoque) · Custo líquido estimado ${fmtBRL(netCost)}. Quer copiar para o WhatsApp, iniciar o cronômetro na Aba 8, ou fazer os dois?`;
+      setMumuFlowState({
+        flow: 'abrir_cozinha',
+        step: 'confirm_actions',
+        stepIndex: 4,
+        totalSteps: 4,
+        data: { recipeId: recipe.id, recipeName: recipe.nome, chosenQ: q, netCost, toBuyCount: toBuy.length },
+        chips: [
+          { label: 'Copiar WhatsApp + Cronômetro', send: 'fazer os dois' },
+          { label: 'Só copiar p/ WhatsApp', send: 'copiar whatsapp' },
+          { label: 'Só iniciar cronômetro', send: 'iniciar cronômetro' },
+          { label: 'Tudo certo, encerrar', send: 'encerrar' }
+        ],
+        prompt
+      });
+      return { ok: true, engine: 'flow', msg: prompt };
+    }
+
+    // -------------------------------------------------------------------------
+    // B) MÁQUINA DE ESTADOS DOS FLUXOS GUIADOS (RESPOSTAS MULTI-TURNO)
+    // -------------------------------------------------------------------------
+    function handleMumuDialogTurn(rawText, norm) {
+      if (!mumuDialogState.activeFlow || !norm) return null;
+
+      // Comandos universais de controle do fluxo
+      if (isDismissMumuPhrase(norm)) {
+        cancelMumuFlow(true);
+        dismissMumu(true);
+        return { ok: true, dismissed: true, engine: 'flow', msg: 'Fluxo encerrado e até já! É só chamar "Mumu" quando precisar.' };
+      }
+      if (isMumuFlowCancel(norm)) {
+        const label = getMumuFlowLabel(mumuDialogState.activeFlow);
+        cancelMumuFlow(true);
+        return { ok: true, engine: 'flow', msg: `Beleza! Cancelei o fluxo "${label}". Pode mandar outro pedido quando quiser.` };
+      }
+      if (/^(?:repetir|repete|o\s+que\s+voce\s+perguntou|nao\s+ouvi|qual\s+etapa)$/.test(norm)) {
+        return { ok: true, engine: 'flow', msg: mumuDialogState.lastPrompt || 'Pode responder a etapa atual ou dizer "cancelar".' };
+      }
+
+      const flow = mumuDialogState.activeFlow;
+      const step = mumuDialogState.step;
+      const data = mumuDialogState.data || {};
+
+      // =======================================================================
+      // FLUXO 1: ABRIR A COZINHA
+      // =======================================================================
+      if (flow === 'abrir_cozinha') {
+        if (step === 'choose_recipe') {
+          if (isMumuDontKnow(norm) || /\b(?:panela\s+reversa|barato|economico|opcoes|cardapio|ranking)\b/.test(norm)) {
+            switchTab('receitas');
+            const { ranked, qTarget, budget } = getMumuReversePotRanked();
+            renderReversePotPanel();
+            const top3 = ranked.slice(0, 3);
+            if (!top3.length) {
+              cancelMumuFlow(true);
+              return { ok: false, engine: 'flow', msg: 'Não encontrei receitas cadastradas na Aba 7.' };
+            }
+            const desc = top3.map((r, i) =>
+              `${i + 1}º ${r.recipe.nome.split('+')[0].trim()} (líq. ${fmtBRL(r.netCost)}${r.stockSavings > 5 ? `, economiza ${fmtBRL(r.stockSavings)} do estoque` : ''})`
+            ).join(' | ');
+            const prompt = `Consultei a Panela Reversa na Aba 7 (caixa ${fmtBRL(budget)} · ${qTarget} pess.): ${desc}. Quer fechar na opção 1, escolher outra, ou falar o nome de um prato?`;
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'pick_recommended_recipe',
+              stepIndex: 1,
+              totalSteps: 4,
+              data: { ...data, candidates: top3.map(r => ({ id: r.recipe.id, nome: r.recipe.nome })) },
+              chips: top3.map((r, i) => ({ label: `${i + 1}º ${r.recipe.nome.split('+')[0].trim()}`, send: `opção ${i + 1}` })),
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+
+          const rec = findMumuRecipeInText(norm);
+          if (rec) {
+            switchTab('receitas');
+            selectRecipe(rec.id);
+            state.mcRecipeId = rec.id;
+            const prompt = `Fechado em "${rec.nome.split('+')[0].trim()}"! Agora: para quantas pessoas vamos cozinhar? Se não souber, diga "não sei" que eu faço a previsão e simulo o risco de faltar comida.`;
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'choose_people',
+              stepIndex: 2,
+              totalSteps: 4,
+              data: { ...data, recipeId: rec.id, recipeName: rec.nome },
+              chips: [
+                { label: 'Não sei, calcula pra mim', send: 'não sei' },
+                { label: '35 pessoas', send: '35 pessoas' },
+                { label: '45 pessoas', send: '45 pessoas' }
+              ],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+          // Comandos laterais rápidos (tema, backup, pdf) passam sem destruir o fluxo
+          if (/\b(?:apaga|acende|tema|escuro|claro|noite|dia|backup|pdf)\b/.test(norm)) return null;
+          return { ok: false, engine: 'flow', msg: 'Não reconheci esse prato no catálogo. Diga o nome de uma receita (ex.: Feijoada, Tropeiro, Strogonoff) ou diga "não sei" que eu consulto a Panela Reversa.' };
+        }
+
+        if (step === 'pick_recommended_recipe') {
+          const cands = data.candidates || [];
+          let chosen = null;
+          const idx = parseMumuOptionIndex(norm, cands.length);
+          if (idx >= 0 && cands[idx]) {
+            chosen = state.recipes.find(r => r.id === cands[idx].id);
+          } else if (isMumuAffirmative(norm) && cands[0]) {
+            chosen = state.recipes.find(r => r.id === cands[0].id);
+          } else {
+            chosen = findMumuRecipeInText(norm);
+          }
+
+          if (chosen) {
+            switchTab('receitas');
+            selectRecipe(chosen.id);
+            state.mcRecipeId = chosen.id;
+            const prompt = `Perfeito! Selecionei "${chosen.nome.split('+')[0].trim()}". Para quantas pessoas vamos cozinhar? Se não souber, diga "não sei" que eu calculo a previsão na Aba 3.`;
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'choose_people',
+              stepIndex: 2,
+              totalSteps: 4,
+              data: { ...data, recipeId: chosen.id, recipeName: chosen.nome },
+              chips: [
+                { label: 'Não sei, calcula pra mim', send: 'não sei' },
+                { label: '35 pessoas', send: '35 pessoas' },
+                { label: '45 pessoas', send: '45 pessoas' }
+              ],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+          return { ok: false, engine: 'flow', msg: 'Diga "opção 1", "opção 2", "opção 3" ou o nome do prato — ou "cancelar" para sair.' };
+        }
+
+        if (step === 'choose_people') {
+          if (/\b(?:voltar|trocar\s+prato|outro\s+prato)\b/.test(norm)) {
+            const prompt = 'Voltando! Qual prato vamos cozinhar hoje? Diga o nome ou "não sei" para ver a Panela Reversa.';
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'choose_recipe',
+              stepIndex: 1,
+              totalSteps: 4,
+              data: {},
+              chips: [{ label: 'Não sei, sugere pra mim', send: 'não sei' }],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+
+          const rec = state.recipes.find(r => r.id === data.recipeId) || state.recipes[0];
+          if (isMumuDontKnow(norm) || /\b(?:previsao|modelo|monte\s+carlo|seguro|risco|faltar)\b/.test(norm)) {
+            if (rec) state.mcRecipeId = rec.id;
+            switchTab('preditivo');
+            const { activeRes, champ } = getActiveModelResultForMC();
+            const mc = runMonteCarloRupture(activeRes, champ);
+            renderMonteCarloPanel(activeRes, champ);
+
+            const prompt = `Consultei a Aba 3 (${champ.name}): a previsão central é ${champ.point} pessoas (IC 95%: ${champ.lower} a ${champ.upper}). Pelo Monte Carlo (5.000 cenários), para ter menos de 10% de chance de faltar comida, o Plano Seguro é ${mc.safeQ} pessoas (${fmtBRL(mc.safeBudget)}). Quer usar o Plano Seguro (${mc.safeQ}), a Previsão (${champ.point}), ou outro número?`;
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'confirm_people_plan',
+              stepIndex: 3,
+              totalSteps: 4,
+              data: { ...data, forecastQ: champ.point, safeQ: mc.safeQ, safeBudget: mc.safeBudget },
+              chips: [
+                { label: `Usar Plano Seguro (${mc.safeQ} pess.)`, send: 'plano seguro' },
+                { label: `Usar Previsão (${champ.point} pess.)`, send: 'usar previsão' },
+                { label: '40 pessoas', send: '40 pessoas' }
+              ],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+
+          const qVal = extractNumberFromText(norm);
+          if (qVal !== null && qVal >= 5 && qVal <= 250 && rec) {
+            return finishMumuOpenKitchenPlan(rec, qVal);
+          }
+          return { ok: false, engine: 'flow', msg: 'Me diga um número de pessoas (ex.: "40 pessoas") ou diga "não sei" para eu calcular pela Aba 3.' };
+        }
+
+        if (step === 'confirm_people_plan') {
+          const rec = state.recipes.find(r => r.id === data.recipeId) || state.recipes[0];
+          let chosenQ = null;
+          if (/\b(?:segur[ao]|monte\s+carlo|garantir|nao\s+faltar|opcao\s+1|primeir[ao])\b/.test(norm) || isMumuAffirmative(norm)) {
+            chosenQ = data.safeQ || data.forecastQ || 40;
+          } else if (/\b(?:previsao|campea|campeao|central|media|opcao\s+2|segund[ao])\b/.test(norm)) {
+            chosenQ = data.forecastQ || 40;
+          } else {
+            const num = extractNumberFromText(norm);
+            if (num !== null && num >= 5 && num <= 250) chosenQ = num;
+          }
+          if (chosenQ && rec) {
+            return finishMumuOpenKitchenPlan(rec, chosenQ);
+          }
+          return { ok: false, engine: 'flow', msg: `Diga "plano seguro" (${data.safeQ}), "previsão" (${data.forecastQ}) ou informe outro número de pessoas.` };
+        }
+
+        if (step === 'confirm_actions') {
+          const wantsBoth = /\b(?:os\s+dois|ambos|tudo|whatsapp\s+e\s+cronometro|copiar\s+e\s+iniciar|lista\s+e\s+cronometro)\b/.test(norm);
+          const wantsWa = wantsBoth || /\b(?:whatsapp|zap|copiar|lista|mandar|enviar\s+lista)\b/.test(norm);
+          const wantsTimer = wantsBoth || /\b(?:cronometro|relogio|iniciar|ligar\s+tempo|comecar\s+a\s+cozinhar|cozinhar)\b/.test(norm);
+
+          if (isMumuNegative(norm) || /\b(?:so\s+isso|terminar|fim|valeu|obrigado|beleza|pronto)\b/.test(norm)) {
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: 'Combinado! Cozinha aberta e lista pronta na Aba 7. Bom domingo de cozinha!' };
+          }
+          if (wantsWa || wantsTimer || isMumuAffirmative(norm)) {
+            const doWa = wantsWa || (!wantsTimer && isMumuAffirmative(norm));
+            const doTimer = wantsTimer;
+            const actionsDone = [];
+            if (doWa) {
+              copyShoppingListWhatsApp();
+              actionsDone.push('Lista de compras copiada para o WhatsApp');
+            }
+            if (doTimer) {
+              switchTab('operacao');
+              switchOpSubTab('bpmn');
+              if (!opSession.timerRunning) toggleTimer();
+              actionsDone.push('Cronômetro de cocção iniciado na Aba 8');
+            }
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: `Pronto! ${actionsDone.join(' e ')}. Bom trabalho na cozinha!` };
+          }
+          return { ok: false, engine: 'flow', msg: 'Diga "os dois", "copiar WhatsApp", "iniciar cronômetro" ou "encerrar".' };
+        }
+      }
+
+      // =======================================================================
+      // FLUXO 2: PLANEJAR COMPRAS COM CAIXA
+      // =======================================================================
+      if (flow === 'planejar_compras') {
+        if (step === 'choose_budget') {
+          if (/\b(?:media|historico|historica|normal)\b/.test(norm) || isMumuDontKnow(norm)) {
+            const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0);
+            const avg = closed.length ? Math.round(closed.reduce((s, e) => s + Number(e.custo_total), 0) / closed.length) : 220;
+            return runMumuBudgetRankingStep(avg);
+          }
+          const b = extractMumuMoneyBRL(norm) || extractNumberFromText(norm);
+          if (b !== null && b >= 20) {
+            return runMumuBudgetRankingStep(b);
+          }
+          return { ok: false, engine: 'flow', msg: 'Me diga o valor disponível em reais (ex.: "180 reais") ou diga "média histórica".' };
+        }
+
+        if (step === 'pick_budget_recipe') {
+          if (/\b(?:enquete|votacao|grupo|top\s*4)\b/.test(norm)) {
+            copyReversePotWhatsApp();
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: 'Enquete Top 4 da Panela Reversa copiada para o WhatsApp! Fluxo finalizado.' };
+          }
+          const cands = data.candidates || [];
+          let chosen = null;
+          const idx = parseMumuOptionIndex(norm, cands.length);
+          if (idx >= 0 && cands[idx]) {
+            chosen = state.recipes.find(r => r.id === cands[idx].id);
+          } else if (isMumuAffirmative(norm) && cands[0]) {
+            chosen = state.recipes.find(r => r.id === cands[0].id);
+          } else {
+            chosen = findMumuRecipeInText(norm);
+          }
+
+          if (chosen) {
+            applyReversePotRecipe(chosen.id);
+            const q = data.qTarget || state.bomTargetQ || 40;
+            const bom = computeScaledBom(chosen, q);
+            const toBuy = bom.items.filter(i => i.netBuy > 0);
+            const netCost = bom.items.reduce((s, i) => s + i.estCostNet, 0);
+            const prompt = `"${chosen.nome.split('+')[0].trim()}" carregada para ${q} pessoas (${toBuy.length} itens a comprar · ${fmtBRL(netCost)} líquidos). Quer copiar a lista para o WhatsApp, ajustar o número de pessoas, ou encerrar?`;
+            setMumuFlowState({
+              flow: 'planejar_compras',
+              step: 'budget_finish',
+              stepIndex: 3,
+              totalSteps: 3,
+              data: { ...data, recipeId: chosen.id, recipeName: chosen.nome },
+              chips: [
+                { label: 'Copiar lista p/ WhatsApp', send: 'copiar lista' },
+                { label: 'Ajustar nº de pessoas', send: 'mudar pessoas' },
+                { label: 'Encerrar', send: 'encerrar' }
+              ],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+          return { ok: false, engine: 'flow', msg: 'Escolha "opção 1", "opção 2", "opção 3", diga "copiar enquete" ou o nome da receita.' };
+        }
+
+        if (step === 'budget_finish') {
+          if (/\b(?:copiar|whatsapp|zap|lista)\b/.test(norm) || isMumuAffirmative(norm)) {
+            copyShoppingListWhatsApp();
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: 'Lista de compras copiada para o WhatsApp! Boas compras no mercado.' };
+          }
+          if (/\b(?:pessoas|publico|previsao|ajustar|mudar)\b/.test(norm)) {
+            const prompt = 'Para quantas pessoas você quer recalcular a lista? Se não souber, diga "não sei" que eu checo a previsão e o Monte Carlo.';
+            setMumuFlowState({
+              flow: 'abrir_cozinha',
+              step: 'choose_people',
+              stepIndex: 2,
+              totalSteps: 4,
+              data: { recipeId: data.recipeId, recipeName: data.recipeName },
+              chips: [
+                { label: 'Não sei, calcula pra mim', send: 'não sei' },
+                { label: '35 pessoas', send: '35 pessoas' },
+                { label: '50 pessoas', send: '50 pessoas' }
+              ],
+              prompt
+            });
+            return { ok: true, engine: 'flow', msg: prompt };
+          }
+          if (isMumuNegative(norm) || /\b(?:encerrar|fim|pronto)\b/.test(norm)) {
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: 'Planejamento concluído na Aba 7!' };
+          }
+          return { ok: false, engine: 'flow', msg: 'Diga "copiar lista", "mudar pessoas" ou "encerrar".' };
+        }
+      }
+
+      // =======================================================================
+      // FLUXO 3: FECHAR O DOMINGO
+      // =======================================================================
+      if (flow === 'fechar_domingo') {
+        if (step === 'review_op') {
+          let transferMsg = 'Pulei o envio para a Aba 1.';
+          if (isMumuAffirmative(norm) || /\b(?:enviar|transferir|mandar|aba\s*1|controle\s+global|preencher)\b/.test(norm)) {
+            if (!isGestao()) {
+              transferMsg = 'Para preencher a ficha da Aba 1 é preciso entrar na Área da Gestão (mantive os dados salvos no dispositivo).';
+            } else if ((data.expTotal || 0) > 0) {
+              sendExpeditionToGlobal();
+              transferMsg = `Enviei os ${data.expTotal} pratos e o tempo (${data.mins} min) para a ficha da Aba 1.`;
+            } else if ((data.mins || 0) >= 15) {
+              sendTimerToGlobal();
+              transferMsg = `Enviei a duração de ${data.mins} min para a ficha da Aba 1.`;
+            } else {
+              switchTab('global');
+              transferMsg = 'Abri a Aba 1 para lançamento manual (expedição e cronômetro estavam zerados).';
+            }
+          }
+
+          const prompt = `${transferMsg} Agora última pergunta: faltou algum equipamento ou utensílio hoje (ex.: faca, panela, esmeril) para eu somar +1 Gargalo na Aba 5?`;
+          setMumuFlowState({
+            flow: 'fechar_domingo',
+            step: 'ask_bottleneck',
+            stepIndex: 2,
+            totalSteps: 2,
+            data,
+            chips: [
+              { label: 'Não faltou nada', send: 'não faltou nada' },
+              ...(state.capex || []).filter(c => c.status !== 'Adquirido').slice(0, 2).map(c => ({ label: `Faltou ${c.item}`, send: `faltou ${c.item}` })),
+              { label: 'Ver prioridades (Aba 5)', send: 'ver prioridades' }
+            ],
+            prompt
+          });
+          return { ok: true, engine: 'flow', msg: prompt };
+        }
+
+        if (step === 'ask_bottleneck') {
+          if (isMumuNegative(norm) || /\b(?:nao\s+faltou|tudo\s+ok|tudo\s+certo|nenhum|nada)\b/.test(norm)) {
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: 'Domingo fechado com sucesso! Nenhum gargalo extra registrado. Bom descanso pra equipe!' };
+          }
+          if (/\b(?:prioridade|prioridades|ranking|ver\s+equipamentos|top\s*3)\b/.test(norm)) {
+            switchTab('capex');
+            const top = [...state.capex].filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a)).slice(0, 3);
+            cancelMumuFlow(true);
+            return { ok: true, engine: 'flow', msg: `Abri a Aba 5. Top 3 prioridades de compra: ${top.map((c, i) => `${i + 1}º ${c.item} (Score ${getCapexScore(c)})`).join(' · ')}.` };
+          }
+          const cleanItem = norm.replace(/^(?:sim\s+)?(?:faltou|fez\s+falta|precisamos\s+de|precisou\s+de|gargalo\s+(?:de|no|na)?)\s+/i, '').trim();
+          const hit = voiceFuzzyFind(state.capex || [], cleanItem || norm, c => `${c.item} ${c.categoria || ''} ${c.justificativa || ''}`, 0.36);
+          if (hit) {
+            switchTab('capex');
+            cancelMumuFlow(true);
+            if (!isGestao()) {
+              return { ok: false, rbac: true, engine: 'flow', msg: `Achei "${hit.item.item}" na Aba 5, mas entre na Área da Gestão para somar +1 Gargalo.` };
+            }
+            const nextScore = ((Number(hit.item.frequencia_requisicao) || 0) + 1) * (Number(hit.item.impacto) || 1);
+            bumpCapexFreq(hit.item.id, 1);
+            return { ok: true, engine: 'flow', msg: `Registrado +1 Gargalo em "${hit.item.item}" na Aba 5 (novo Score: ${nextScore}). Fechamento do domingo concluído!` };
+          }
+          return { ok: false, engine: 'flow', msg: 'Não encontrei esse utensílio na lista da Aba 5. Diga o nome de um item cadastrado, "ver prioridades" ou "não faltou nada".' };
+        }
+      }
+
+      return null;
+    }
+
+    // -------------------------------------------------------------------------
+    // C) EXTRATOR DE SINAIS SEMÂNTICOS + ÁRVORE COMPLEXA DE IF / ELSE (INFORMAL)
+    //    Traduz fala coloquial do dia a dia para todas as 9 abas sem termos técnicos
+    // -------------------------------------------------------------------------
+    const MUMU_GLOSSARY_INFORMAL_ALIASES = [
+      { key: 'capex', re: /\b(?:capex|equipamentos\s+capex|matriz\s+capex)\b/ },
+      { key: 'score_capex', re: /\b(?:score\s+capex|score\s+de\s+prioridade|pontuacao\s+dos?\s+equipamentos?)\b/ },
+      { key: 'sroi', re: /\b(?:sroi|retorno\s+social)\b/ },
+      { key: 'mod_voluntaria', re: /\b(?:mod|mao\s+de\s+obra\s+direta|hora\s+voluntaria)\b/ },
+      { key: 'custo_economico', re: /\b(?:custo\s+economico)\b/ },
+      { key: 'curva_diluicao', re: /\b(?:curva\s+de\s+diluicao|ganho\s+de\s+escala|diluicao\s+de\s+custos?)\b/ },
+      { key: 'bom', re: /\b(?:bom|ficha\s+tecnica|bill\s+of\s+materials)\b/ },
+      { key: 'proporcao_aurea', re: /\b(?:proporcao\s+aurea|cota\s+veg|regra\s+do\s+arroz)\b/ },
+      { key: 'panela_reversa', re: /\b(?:panela\s+reversa|recomendador\s+linear|otimizacao\s+linear)\b/ },
+      { key: 'anti_recorrencia', re: /\b(?:anti\s*recorrencia|penalidade\s+de\s+repeticao)\b/ },
+      { key: 'monte_carlo', re: /\b(?:monte\s+carlo|5\s*mil\s+cenarios|risco\s+de\s+ruptura)\b/ },
+      { key: 'ic95', re: /\b(?:ic\s*95|intervalo\s+de\s+confianca|margem\s+estatistica)\b/ },
+      { key: 'burn_in', re: /\b(?:burn\s*in|descartar\s+inicio)\b/ },
+      { key: 'quebra_estrutural', re: /\b(?:quebra\s+estrutural|dummy)\b/ },
+      { key: 'bpmn', re: /\b(?:bpmn|rotina\s+de\s+domingo)\b/ },
+      { key: 'mise_en_place', re: /\b(?:mise\s+en\s+place|mizenplas|pre\s+preparo)\b/ },
+      { key: 'pts', re: /\b(?:pts|proteina\s+de\s+soja|carne\s+de\s+soja)\b/ },
+      { key: 'variacao_estatica', re: /\b(?:voe|variacao\s+estatica|horngren|cma|nivel\s+1)\b/ },
+      { key: 'variacao_flexivel', re: /\b(?:vof|variacao\s+flexivel|orcamento\s+flexivel)\b/ },
+      { key: 'variacao_volume', re: /\b(?:vv|variacao\s+de\s+volume)\b/ },
+      { key: 'variacao_capacidade_ociosa', re: /\b(?:capacidade\s+ociosa|absorcao)\b/ },
+      { key: 'caixa_vs_competencia', re: /\b(?:regime\s+de\s+competencia|regime\s+de\s+caixa|cmv)\b/ },
+      { key: 'auditoria', re: /\b(?:auditoria|audit\s+trail|trilha\s+de\s+auditoria)\b/ },
+      { key: 'web_speech_api', re: /\b(?:web\s+speech|como\s+o\s+mumu\s+funciona)\b/ },
+      { key: 'mumu_llm_bridge', re: /\b(?:ponte\s+ia|llm|byok|tool\s+calling)\b/ },
+      { key: 'fluxo_guiado_mumu', re: /\b(?:fluxo\s+guiado|fluxos\s+guiados)\b/ }
+    ];
+
+    function extractMumuSignals(norm) {
+      return {
+        norm,
+        num: extractNumberFromText(norm),
+        money: extractMumuMoneyBRL(norm),
+        hasQuestionWord: /\b(?:qual|quais|quanto|quantos|quantas|quem|onde|cade|como|sera|vai|tem|temos|esta|ta|estao|tao|vale|compensa|da\s+pra|o\s+que)\b/.test(norm),
+        asksDefinition: /\b(?:o\s+que\s+e|o\s+que\s+significa|que\s+negocio\s+e\s+esse|que\s+sigla\s+e|significado\s+de|explica|explicar|traduz|nao\s+sei\s+o\s+que\s+e)\b/.test(norm),
+
+        crowd: /\b(?:gente|pessoas|povo|galera|moradores|bocas|boca|pratos|publico|lotar|lotado|aparecer|colar|chegar|comer|fome)\b/.test(norm),
+        future: /\b(?:domingo\s+que\s+vem|domingo|proximo|proxima|amanha|semana\s+que\s+vem|vai\s+vir|vao\s+vir|quantos\s+vem|quantas\s+vem|chuta|estima|esperar|prever|previsao|achometro|conta\s+que\s+erra\s+menos|modelo\s+que\s+acerta)\b/.test(norm),
+        shortageRisk: /\b(?:faltar\s+comida|acabar\s+a\s+comida|nao\s+dar\s+comida|passar\s+aperto|vai\s+dar\s+comida|risco\s+de\s+faltar|sobrar\s+comida|desperdicio|plano\s+seguro|garantir\s+que\s+nao\s+falte|5\s*mil|cinco\s+mil|monte\s+carlo|ruptura)\b/.test(norm),
+        equipment: /\b(?:panela|panelas|faca|facas|tabua|tabuas|fogao|utensilio|utensilios|aparelho|aparelhos|ferramenta|ferramentas|equipamento|equipamentos|esmeril|balanca|colher|concha|travessa|gargalo|trava\s+a\s+cozinha|atrapalha\s+a\s+cozinha|fazendo\s+falta|fez\s+falta|capex)\b/.test(norm),
+        stock: /\b(?:estoque|dispensa|despensa|geladeira|armario|copa|guardado|sobrando|estragando|estragar|passando\s+da\s+data|vencendo|vence|vencido|podre|validade|acabou|zerou|doacao)\b/.test(norm),
+        menuCooking: /\b(?:cozinhar|fazer\s+de\s+comida|fazer\s+de\s+rango|rango|janta|almoco|cardapio|prato\s+mais\s+barato|prato\s+compensa|o\s+que\s+fazer\s+hoje|enquete|votacao|panela\s+reversa|receita|receitas|lista\s+de\s+mercado|mercado|feira|whatsapp|zap)\b/.test(norm),
+        goldenRatio: /\b(?:agua\s+pro\s+arroz|agua\s+no\s+arroz|quanto\s+de\s+agua|arroz\s+e\s+feijao|proporcao|medida\s+da\s+panela|cota\s+veg|para\s+os\s+vegetarianos|quantos\s+vegetarianos|soja|pts)\b/.test(norm),
+        costsScale: /\b(?:custo|custos|custa|sai\s+cada\s+prato|por\s+cabeca|cada\s+prato|caro|barato|gasto|gastamos|abrir\s+a\s+cozinha|escala|diluir|pouca\s+gente|baixa\s+escala)\b/.test(norm),
+        socialVolunteer: /\b(?:voluntario|voluntarios|trabalho\s+voluntario|horas?\s+doadas?|vale\s+a\s+pena|retorno\s+social|impacto\s+social|comunidade|bandejao|restaurante|fora\s+do\s+crusp|sroi|multiplicador|mod)\b/.test(norm),
+        operationSunday: /\b(?:cronometro|relogio|tempo\s+de\s+cozinha|solta\s+o\s+tempo|comecamos\s+a\s+cozinhar|pausa\s+o\s+tempo|pausar\s+tempo|rotina|etapa|etapas|passo|passos|o\s+que\s+fazer\s+agora|fila|balcao|hora\s+que\s+lotou|muvuca|pico|divulgamos|avisamos\s+no\s+grupo|tela\s+cheia|servimos|saiu\s+\d+|sairam\s+\d+|tira\s+\d+\s+prato|errei\s+.*prato)\b/.test(norm),
+        varianceBudget: /\b(?:no\s+azul|no\s+vermelho|estouramos|estourou\s+o\s+orcamento|gastamos\s+a\s+mais|acima\s+do\s+orcamento|abaixo\s+do\s+orcamento|economizamos|culpa\s+do\s+mercado|mercado\s+caro|inflacao|subiu\s+o\s+preco|desvio|variacao|competencia|absorcao|vof|voe)\b/.test(norm),
+        auditWho: /\b(?:quem\s+mexeu|quem\s+apagou|quem\s+editou|quem\s+mudou|baguncou|alterou|ultima\s+mudanca|rastro|auditoria)\b/.test(norm),
+        historyGlobal: /\b(?:ultima\s+cozinha|ultimo\s+domingo|ultima\s+comida|domingo\s+que\s+mais\s+lotou|recorde\s+de\s+publico|mais\s+lotou|cozinha\s+mais\s+barata|cozinha\s+mais\s+cara|quantas\s+cozinhas|quantos\s+domingos|total\s+de\s+refeicoes|total\s+gasto|quanto\s+ja\s+gastamos|nota\s+fiscal|cupom\s+fiscal|qr\s*code)\b/.test(norm),
+        appearance: /\b(?:apaga\s+a\s+luz|muito\s+claro|claro\s+demais|machucando\s+o\s+olho|modo\s+escuro|escurece|acende\s+a\s+luz|muito\s+escuro|clareia|modo\s+claro)\b/.test(norm),
+        exportDocs: /\b(?:relatorio|gerar\s+pdf|baixar\s+pdf|imprimir\s+relatorio|backup|baixar\s+dados|exportar\s+tudo|planilha\s+excel)\b/.test(norm)
+      };
+    }
+
+    function resolveMumuInformalTree(original, norm, { priorityOnly = false } = {}) {
+      if (!norm) return null;
+      const sig = extractMumuSignals(norm);
+
+      // =======================================================================
+      // RAMO 1 (PRIORITÁRIO): DICIONÁRIO / TRADUTOR DE SIGLAS & TERMOS TÉCNICOS
+      // Ex.: "o que é capex?", "que negócio é esse de SROI?", "explica VOF"
+      // =======================================================================
+      if (sig.asksDefinition) {
+        for (const entry of MUMU_GLOSSARY_INFORMAL_ALIASES) {
+          if (entry.re.test(norm) && GLOSSARY_TERMS[entry.key]) {
+            const g = GLOSSARY_TERMS[entry.key];
+            openGlossaryTerm(entry.key);
+            return { ok: true, engine: 'local', msg: `${g.term}: ${g.summary}` };
+          }
+        }
+        const cleanedQuery = norm.replace(/^(?:o\s+que\s+e|o\s+que\s+significa|significado\s+de|explica|explicar|traduz|nao\s+sei\s+o\s+que\s+e|que\s+negocio\s+e\s+esse\s+de)\s+/i, '').trim();
+        if (cleanedQuery.length >= 2) {
+          const allTerms = Object.entries(GLOSSARY_TERMS).map(([k, v]) => ({ key: k, ...v }));
+          const hit = voiceFuzzyFind(allTerms, cleanedQuery, t => `${t.term} ${t.full || ''}`, 0.48);
+          if (hit) {
+            openGlossaryTerm(hit.item.key);
+            return { ok: true, engine: 'local', msg: `${hit.item.term}: ${hit.item.summary}` };
+          }
+        }
+      }
+
+      // =======================================================================
+      // RAMO 2 (PRIORITÁRIO): EXPRESSÕES COLOQUIAIS DE ALTO VALOR
+      // =======================================================================
+
+      // 2.1 Equipamentos / Panelas faltando (sem precisar dizer "CAPEX")
+      if (sig.equipment && !sig.menuCooking) {
+        if (/\b(?:hoje\s+fez\s+falta|fez\s+falta|faltou|travou\s+por\s+falta|precisamos\s+muito\s+de)\b/.test(norm) && !sig.hasQuestionWord) {
+          const targetTxt = norm.replace(/.*?(?:fez\s+falta|faltou|falta\s+de|precisamos\s+(?:muito\s+)?de)\s+/, '').trim();
+          const hit = voiceFuzzyFind(state.capex || [], targetTxt || norm, c => `${c.item} ${c.categoria || ''}`, 0.36);
+          if (hit) {
+            switchTab('capex');
+            if (!isGestao()) {
+              return { ok: false, rbac: true, engine: 'local', msg: `Encontrei "${hit.item.item}" na Aba 5, mas entre na Área da Gestão para somar +1 Gargalo.` };
+            }
+            const nextScore = ((Number(hit.item.frequencia_requisicao) || 0) + 1) * (Number(hit.item.impacto) || 1);
+            bumpCapexFreq(hit.item.id, 1);
+            return { ok: true, engine: 'local', msg: `Anotado! +1 Gargalo em "${hit.item.item}" na Aba 5 (Score agora é ${nextScore}).` };
+          }
+        } else if (sig.hasQuestionWord || /\b(?:o\s+que\s+comprar|lista\s+de\s+utensilios|o\s+que\s+trava|atrapalha|prioridade|faltando)\b/.test(norm)) {
+          switchTab('capex');
+          const pending = [...(state.capex || [])].filter(c => c.status !== 'Adquirido').sort((a, b) => getCapexScore(b) - getCapexScore(a));
+          const totalEst = pending.reduce((s, c) => s + (Number(c.custo_estimado) || 0), 0);
+          if (!pending.length) {
+            return { ok: true, engine: 'local', msg: 'Todos os equipamentos cadastrados na Aba 5 já constam como adquiridos!' };
+          }
+          const top3 = pending.slice(0, 3).map((c, i) => `${i + 1}º ${c.item} (Score ${getCapexScore(c)} · ${fmtBRL(c.custo_estimado || 0)})`).join(' | ');
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Prioridades de compra na Aba 5 (${pending.length} pendentes · total ${fmtBRL(totalEst)}): ${top3}.`
+          };
+        }
+      }
+
+      // 2.2 O que fazer de comida hoje / qual prato compensa (Panela Reversa sem jargão)
+      if (sig.menuCooking && /\b(?:sugere|sugestao|recomenda|o\s+que\s+(?:da\s+pra|vamos|posso|devo|fazer)|qual\s+(?:prato|cardapio|comida)|mais\s+barat[ao]|compensa\s+fazer|melhor\s+prato|panela\s+reversa)\b/.test(norm)) {
+        switchTab('receitas');
+        const budget = sig.money || state.reversePot.budget || 220;
+        if (sig.money) {
+          state.reversePot.budget = budget;
+          saveReversePotPrefsLocal();
+        }
+        const { ranked, qTarget } = getMumuReversePotRanked(null, budget);
+        renderReversePotPanel();
+        const top3 = ranked.slice(0, 3);
+        if (top3.length) {
+          const txt = top3.map((r, i) => `${i + 1}º ${r.recipe.nome.split('+')[0].trim()} (líq. ${fmtBRL(r.netCost)})`).join(' | ');
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Sugestão da Panela Reversa (Aba 7 · ${qTarget} pess. · caixa ${fmtBRL(budget)}): ${txt}. Diga "vamos abrir a cozinha" se quiser montar a lista passo a passo!`
+          };
+        }
+      }
+
+      // 2.3 Enquete / votação pro grupo (sem dizer "Panela Reversa")
+      if (/\b(?:enquete|votacao|votar\s+cardapio|mandar\s+opcoes\s+no\s+grupo|top\s*4\s+pro?\s*(?:zap|whatsapp|grupo))\b/.test(norm)) {
+        switchTab('receitas');
+        copyReversePotWhatsApp();
+        return { ok: true, engine: 'local', msg: 'Enquete com o Top 4 de cardápios copiada! É só colar no grupo do WhatsApp.' };
+      }
+
+      // 2.4 Proporção da panela / água no arroz / cota vegetariana
+      if (sig.goldenRatio) {
+        switchTab('receitas');
+        const q = (sig.num && sig.num >= 5 && sig.num <= 250) ? Math.round(sig.num) : (state.bomTargetQ || getChampionForecast().point || 40);
+        const gr = state.goldenRatio;
+        const arrozKg = (q * (gr.arroz_g_pessoa || 80) * (1 + (gr.margem_seguranca_pct || 10) / 100)) / 1000;
+        const aguaL = arrozKg * (gr.agua_por_arroz || 2.2);
+        const feijaoKg = arrozKg / Math.max(0.5, gr.arroz_por_feijao || 2.0);
+        const vegQ = Math.max(gr.cota_veg_min || 5, Math.ceil(q * ((gr.cota_veg_pct || 15) / 100)));
+        return {
+          ok: true,
+          engine: 'local',
+          msg: `Medidas da panela p/ ${q} pessoas (Aba 7): ${fmtNum(arrozKg, 2)} kg de arroz · ${fmtNum(aguaL, 1)} L de água (${gr.agua_por_arroz}:1) · ${fmtNum(feijaoKg, 2)} kg de feijão · reserva de ${vegQ} pratos vegetarianos (${gr.cota_veg_pct}%).`
+        };
+      }
+
+      // 2.5 Risco de faltar comida / Plano Seguro (sem dizer "Monte Carlo")
+      if (sig.shortageRisk) {
+        switchTab('preditivo');
+        const { activeRes, champ } = getActiveModelResultForMC();
+        if (/\b(?:aplica|aplicar|coloca|colocar|garantir|garante|usa|usar)\b/.test(norm) && /\b(?:plano\s+seguro|seguro|nao\s+falte|nao\s+faltar)\b/.test(norm)) {
+          applyMonteCarloSafePlan();
+          const mc = state.mcLastResult || runMonteCarloRupture(activeRes, champ);
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Plano Seguro aplicado na Aba 3: preparar para ${mc.safeQ} pessoas com caixa de ${fmtBRL(mc.safeBudget)} (risco de falta ≤ 10%).`
+          };
+        } else {
+          const mc = runMonteCarloRupture(activeRes, champ);
+          renderMonteCarloPanel(activeRes, champ);
+          const recName = mc.recipe ? mc.recipe.nome.split('+')[0].trim() : 'receita atual';
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Simulei 5.000 domingos na Aba 3 (${recName} · ${mc.planQ} pess.): ${fmtNum(mc.probShortAny, 0)}% de chance de faltar comida, ${fmtNum(mc.probSurplusAny, 0)}% de sobrar (~${fmtBRL(mc.medianSurplusValue)}) e ${fmtNum(mc.probOverBudget, 0)}% de estourar o caixa. Plano Seguro: ${mc.safeQ} pessoas.`
+          };
+        }
+      }
+
+      // 2.6 "Vai vir muita gente domingo?" / "Quantas bocas vêm?" (sem dizer "previsão de demanda")
+      if ((sig.crowd && sig.future) || /\b(?:vai\s+vir\s+muita\s+gente|quantas?\s+(?:bocas|pessoas|galera|moradores)\s+(?:vem|vao\s+vir|aparecem|devem\s+vir)|chuta\s+quantos|conta\s+que\s+erra\s+menos|qual\s+modelo\s+acerta\s+mais)\b/.test(norm)) {
+        const champ = getChampionForecast();
+        if (/\b(?:usa|usar|coloca|ativa|escolhe)\b/.test(norm) && /\b(?:erra\s+menos|acerta\s+mais|melhor)\b/.test(norm)) {
+          switchTab('preditivo');
+          state.activeModel = champ.key;
+          renderPreditivoTab();
+          return { ok: true, engine: 'local', msg: `Ativei o modelo que menos erra (${champ.name} · RMSE ${fmtNum(champ.rmse, 2)}): previsão de ${champ.point} pessoas.` };
+        }
+        return {
+          ok: true,
+          engine: 'local',
+          msg: `Pelo modelo mais preciso (${champ.name}, Aba 3), devem vir cerca de ${champ.point} pessoas (faixa provável de ${champ.lower} a ${champ.upper}).`
+        };
+      }
+
+      // 2.7 "Estamos no azul ou no vermelho?" / "Estouramos o orçamento?" (Aba 9 sem dizer "VOF/Horngren")
+      if (sig.varianceBudget) {
+        if (/\b(?:inflacao|subiu|mercado\s+caro|mercado\s+subisse|aumento\s+de\s+preco)\b/.test(norm) && sig.num !== null) {
+          switchTab('variacoes');
+          state.varParams.inflacao_fornecedores_pct = sig.num;
+          renderVariacoesTab();
+          return { ok: true, engine: 'local', msg: `Simulador de mercado na Aba 9 ajustado para ${sig.num >= 0 ? '+' : ''}${sig.num}%.` };
+        } else {
+          switchTab('variacoes');
+          const vm = computeVarianceModel();
+          const g = vm.global;
+          const statusTxt = g.vof <= 0
+            ? `no azul (economia operacional de ${fmtBRL(Math.abs(g.vof))} frente ao orçamento flexível)`
+            : `no vermelho (gasto ${fmtBRL(g.vof)} acima do orçamento flexível)`;
+          const volTxt = g.vv >= 0
+            ? `atendemos mais gente que o previsto (${fmtSignedBRL(g.vv)} em volume)`
+            : `veio menos gente que o previsto (${fmtSignedBRL(g.vv)} em volume)`;
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Na Aba 9, no acumulado de ${vm.rows.length} edições fechadas estamos ${statusTxt}. No total gastamos ${fmtBRL(g.actual)} e ${volTxt}.`
+          };
+        }
+      }
+
+      // 2.8 "Vale a pena o trabalho voluntário?" / "Quanto economiza pro CRUSP?" (Aba 2 sem dizer "SROI/MOD")
+      if (sig.socialVolunteer && !/\b(?:mudar|colocar|alterar|ajustar|definir)\s+(?:a\s+)?(?:hora|refeicao)\b/.test(norm)) {
+        switchTab('custos');
+        const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+        const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
+        const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
+        const totH = state.editions.reduce((s, e) => s + (Number(e.equipe) || 0) * ((Number(e.tempo_operacao_min) || 180) / 60), 0);
+        const mealVal = state.sroiParams.valor_refeicao_mercado || 20;
+        const sroi = totCost > 0 ? (totQ * mealVal) / totCost : 0;
+        const valueGen = totQ * mealVal;
+        return {
+          ok: true,
+          engine: 'local',
+          msg: `Vale muito! Cada R$ 1,00 gasto gera ${fmtBRL(sroi)} em refeições (${fmtNum(sroi, 2)}x na Aba 2). Já foram ${fmtNum(totH, 1)} horas voluntárias e ${fmtBRL(valueGen)} em valor alimentar para o CRUSP.`
+        };
+      }
+
+      // 2.9 Histórico informal das edições ("qual foi a última comida?", "qual domingo lotou mais?", "cozinha mais barata")
+      if (sig.historyGlobal) {
+        if (/\b(?:nota\s+fiscal|cupom\s+fiscal|qr\s*code|foto\s+da\s+nota|ler\s+nota)\b/.test(norm)) {
+          if (!isGestao()) return { ok: false, rbac: true, engine: 'local', msg: 'Entre na Área da Gestão para ler cupons fiscais por foto ou QR Code.' };
+          openNfceScannerModal(null);
+          return { ok: true, engine: 'local', msg: 'Abri o leitor de Cupom Fiscal (Foto / QR Code).' };
+        }
+        const sorted = [...(state.editions || [])].sort((a, b) => b.data.localeCompare(a.data));
+        if (/\b(?:ultima\s+cozinha|ultimo\s+domingo|ultima\s+comida|ultimo\s+cardapio)\b/.test(norm) && sorted.length) {
+          const last = sorted[0];
+          const q = getDemanda(last);
+          const cTxt = last.custo_total !== null ? fmtBRL(last.custo_total) : 'custo pendente';
+          return { ok: true, engine: 'local', msg: `Última cozinha (${fmtDateBR(last.data)}): ${last.cardapio} — ${q} pessoas (${last.externos} externos + ${last.equipe} equipe) · ${cTxt}.` };
+        }
+        if (/\b(?:mais\s+lotou|recorde|maior\s+publico|mais\s+gente|mais\s+cheio)\b/.test(norm) && sorted.length) {
+          const top = [...sorted].sort((a, b) => getDemanda(b) - getDemanda(a))[0];
+          return { ok: true, engine: 'local', msg: `Recorde de público: ${getDemanda(top)} pessoas em ${fmtDateBR(top.data)} com "${top.cardapio}".` };
+        }
+        if (/\b(?:mais\s+barat[ao]|menor\s+custo)\b/.test(norm)) {
+          const closed = sorted.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+          if (closed.length) {
+            const best = closed.sort((a, b) => (a.custo_total / getDemanda(a)) - (b.custo_total / getDemanda(b)))[0];
+            return { ok: true, engine: 'local', msg: `Cozinha mais econômica por prato: ${fmtDateBR(best.data)} (${best.cardapio}) a ${fmtBRL(best.custo_total / getDemanda(best))}/pessoa (${fmtBRL(best.custo_total)} total).` };
+          }
+        }
+        if (/\b(?:mais\s+car[ao]|maior\s+custo|gastou\s+mais)\b/.test(norm)) {
+          const closed = sorted.filter(e => e.custo_total !== null && Number(e.custo_total) > 0);
+          if (closed.length) {
+            const top = closed.sort((a, b) => Number(b.custo_total) - Number(a.custo_total))[0];
+            return { ok: true, engine: 'local', msg: `Maior gasto total registrado: ${fmtBRL(top.custo_total)} em ${fmtDateBR(top.data)} (${top.cardapio}, ${getDemanda(top)} pessoas).` };
+          }
+        }
+        const totQ = sorted.reduce((s, e) => s + getDemanda(e), 0);
+        const totCost = sorted.reduce((s, e) => s + (Number(e.custo_total) || 0), 0);
+        return { ok: true, engine: 'local', msg: `Histórico geral (Aba 1): ${sorted.length} edições, ${totQ} pratos servidos e ${fmtBRL(totCost)} gastos no total.` };
+      }
+
+      if (priorityOnly) return null;
+
+      // =======================================================================
+      // RAMOS 3 a 10 (ÁRVORE COMPLETA DE FALLBACK INFORMAL PARA TODAS AS 9 ABAS)
+      // =======================================================================
+
+      // RAMO 3: Estoque, Dispensa, Geladeira e Coisas Estragando (Aba 4)
+      if (sig.stock) {
+        if (/\b(?:estragando|estragar|passando\s+da\s+data|vencendo|vencido|podre|validade)\b/.test(norm)) {
+          switchTab('estoque');
+          state.stockFilters.expiryOnly = true;
+          renderEstoqueTab();
+          const urgent = state.inventory.filter(it => {
+            if (!it.validade) return false;
+            const info = getExpiryInfo(it.validade);
+            return info && (info.level === 'expired' || info.level === 'soon');
+          });
+          if (!urgent.length) {
+            return { ok: true, engine: 'local', msg: 'Boa notícia! Nenhum item vencido ou perto de vencer na Aba 4 agora.' };
+          }
+          const names = urgent.slice(0, 4).map(u => `${u.item} (${fmtDateBR(u.validade)})`).join(', ');
+          return { ok: true, engine: 'local', msg: `Atenção na Aba 4: ${urgent.length} item(ns) vencido(s) ou vencendo logo — ${names}.` };
+        } else if (/\b(?:geladeira)\b/.test(norm) && !/\b(?:acabou|zerou|usamos|compramos|chegou)\b/.test(norm)) {
+          switchTab('estoque');
+          state.stockFilters.local = 'Geladeira';
+          state.stockFilters.expiryOnly = false;
+          renderEstoqueTab();
+          const count = state.inventory.filter(it => it.local === 'Geladeira' && Number(it.unidades) > 0).length;
+          return { ok: true, engine: 'local', msg: `Abri a Geladeira na Aba 4: ${count} itens disponíveis.` };
+        } else if (/\b(?:dispensa|despensa|armario|copa)\b/.test(norm) && !/\b(?:acabou|zerou|usamos|compramos|chegou)\b/.test(norm)) {
+          switchTab('estoque');
+          state.stockFilters.local = 'Dispensa';
+          state.stockFilters.expiryOnly = false;
+          renderEstoqueTab();
+          const count = state.inventory.filter(it => it.local === 'Dispensa' && Number(it.unidades) > 0).length;
+          return { ok: true, engine: 'local', msg: `Abri a Dispensa na Aba 4: ${count} itens disponíveis.` };
+        } else if (/\b(?:chegou\s+doacao|ganhamos|recebemos\s+doacao|entrou)\b/.test(norm)) {
+          const qty = sig.num !== null && sig.num > 0 ? Math.round(sig.num) : 1;
+          const cleanItem = norm.replace(/.*?(?:doacao\s+de|ganhamos|recebemos|entrou)\s*(?:\d+\s*(?:unidades?|pacotes?|kg|quilos?|litros?|caixas?)?\s*(?:de\s+)?)?/, '').trim();
+          const hit = voiceFuzzyFind(state.inventory, cleanItem || norm, it => it.item, 0.45);
+          if (hit) {
+            switchTab('estoque');
+            if (!isGestao()) return { ok: false, rbac: true, engine: 'local', msg: `Achei "${hit.item.item}" na Aba 4, mas entre na Área da Gestão para somar +${qty}.` };
+            const nextUnits = Math.max(0, (Number(hit.item.unidades) || 0) + qty);
+            stepStockUnits(hit.item.id, qty);
+            return { ok: true, engine: 'local', msg: `Doação registrada! +${qty} em "${hit.item.item}" (agora ${nextUnits} un. na Aba 4).` };
+          }
+        } else {
+          const cleaned = norm.replace(/\b(?:ainda|tem|temos|sobra|sobrou|quanto|quantos|quantas|de|do|da|na|no|estoque|geladeira|dispensa|despensa|ai|aqui)\b/g, ' ').replace(/\s+/g, ' ').trim();
+          if (cleaned.length >= 2) {
+            const matches = state.inventory.filter(it => voiceSimilarity(cleaned, it.item) >= 0.52);
+            if (matches.length) {
+              const desc = matches.slice(0, 3).map(m => `${m.item}: ${m.unidades} un.${m.quantidade ? ` (${m.quantidade})` : ''} na ${m.local}`).join(' | ');
+              return { ok: true, engine: 'local', msg: `No estoque (Aba 4): ${desc}.` };
+            }
+          }
+        }
+      }
+
+      // RAMO 4: Custos e Simulador de Escala (Aba 2)
+      if (sig.costsScale) {
+        if (sig.num !== null && sig.num >= 10 && sig.num <= 120 && /\b(?:pessoas|pratos|bocas|escala|se\s+vier|se\s+viesse|para)\b/.test(norm)) {
+          switchTab('custos');
+          state.costSimQ = Math.round(sig.num);
+          const slider = document.getElementById('sim-scale-slider');
+          if (slider) slider.value = Math.min(70, Math.max(10, state.costSimQ));
+          updateScaleSimulator();
+          const valid = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && (!state.costExcludeLowScale || getDemanda(e) >= 20));
+          const reg = computeCostRegression(valid);
+          const ct = reg.cf + reg.cvu * state.costSimQ;
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Simulador de Escala (Aba 2) p/ ${state.costSimQ} pessoas: custo total estimado de ${fmtBRL(ct)} (${fmtBRL(ct / state.costSimQ)} por prato).`
+          };
+        } else if (/\b(?:pouca\s+gente|baixa\s+escala|tira\s+os\s+dias\s+vazios)\b/.test(norm)) {
+          switchTab('custos');
+          state.costExcludeLowScale = !state.costExcludeLowScale;
+          const chk = document.getElementById('chk-exclude-low');
+          if (chk) chk.checked = state.costExcludeLowScale;
+          renderCustosTab();
+          return { ok: true, engine: 'local', msg: `Filtro de baixa escala (< 20 pessoas) ${state.costExcludeLowScale ? 'ativado' : 'desativado'} na Aba 2.` };
+        } else {
+          const closed = state.editions.filter(e => e.custo_total !== null && Number(e.custo_total) > 0 && getDemanda(e) > 0);
+          const totCost = closed.reduce((s, e) => s + Number(e.custo_total), 0);
+          const totQ = closed.reduce((s, e) => s + getDemanda(e), 0);
+          const avg = totQ ? totCost / totQ : 0;
+          const reg = computeCostRegression(closed);
+          return {
+            ok: true,
+            engine: 'local',
+            msg: `Custos (Aba 2): média real de ${fmtBRL(avg)}/prato · Custo fixo de abrir a cozinha ≈ ${fmtBRL(reg.cf)} + ${fmtBRL(reg.cvu)} por pessoa extra.`
+          };
+        }
+      }
+
+      // RAMO 5: Operação de Domingo, Cronômetro, Etapas & Expedição (Aba 8)
+      if (sig.operationSunday) {
+        if (/\b(?:solta\s+o\s+tempo|comecamos\s+a\s+cozinhar|largada|liga\s+o\s+relogio)\b/.test(norm)) {
+          switchTab('operacao');
+          switchOpSubTab('bpmn');
+          if (!opSession.timerRunning) toggleTimer();
+          return { ok: true, engine: 'local', msg: 'Cronômetro de cocção ligado na Aba 8 (meta: 180 min)!' };
+        } else if (/\b(?:pausa\s+o\s+tempo|pausar\s+tempo|para\s+o\s+relogio|congela\s+o\s+tempo)\b/.test(norm)) {
+          switchTab('operacao');
+          switchOpSubTab('bpmn');
+          if (opSession.timerRunning) toggleTimer();
+          return { ok: true, engine: 'local', msg: `Cronômetro pausado em ${Math.floor(getTimerTotalSec() / 60)} min na Aba 8.` };
+        } else if (/\b(?:tela\s+cheia|modo\s+celular|botao\s+grande)\b/.test(norm)) {
+          switchTab('operacao');
+          switchOpSubTab('expedicao');
+          openExpeditionFullscreen();
+          return { ok: true, engine: 'local', msg: 'Modo Tela Cheia do Contador de Expedição aberto!' };
+        } else if (/\b(?:avisamos\s+no\s+grupo|divulgamos|ja\s+mandei\s+no\s+grupo|avisar\s+grupo)\b/.test(norm)) {
+          switchTab('operacao');
+          switchOpSubTab('expedicao');
+          markAnnouncementNow();
+          return { ok: true, engine: 'local', msg: 'Horário da divulgação nos grupos marcado no Contador de Expedição!' };
+        } else if (/\b(?:muvuca|hora\s+que\s+lotou|horario\s+de\s+pico|pico\s+da\s+fila)\b/.test(norm)) {
+          const st = computeExpeditionStats();
+          return {
+            ok: true,
+            engine: 'local',
+            msg: st.peakCount
+              ? `Maior movimento (pico de 10 min): ${st.peakCount} pratos às ${st.peakTime} (total de ${st.total} servidos).`
+              : `Ainda não há fluxo suficiente para pico (${st.total} prato(s) contado(s) na Aba 8).`
+          };
+        } else if (/\b(?:errei|desfaz|tira|remove)\b/.test(norm) && /\b(?:prato|pratos|veg|vegetariano)\b/.test(norm)) {
+          const n = sig.num !== null && sig.num > 0 ? Math.round(sig.num) : 1;
+          const tipo = /\b(?:veg|vegetariano)\b/.test(norm) ? 'veg' : null;
+          return voiceUndoPlatesBatch(n, tipo);
+        } else if (/\b(?:saiu|sairam|servi|servimos|passou|passaram)\b/.test(norm) && /\b(?:prato|pratos|veg|vegetariano)\b/.test(norm)) {
+          const n = sig.num !== null && sig.num > 0 ? Math.round(sig.num) : 1;
+          const tipo = /\b(?:veg|vegetariano)\b/.test(norm) ? 'veg' : 'padrao';
+          return voiceAddPlatesBatch(n, tipo);
+        } else if (/\b(?:o\s+que\s+fazer\s+agora|proximo\s+passo|etapa|etapas|rotina)\b/.test(norm)) {
+          switchTab('operacao');
+          switchOpSubTab('bpmn');
+          const allTasks = BPMN_LANES.flatMap(l => l.tasks.map(t => ({ ...t, lane: l.name })));
+          const pending = allTasks.filter(t => !opSession.bpmnChecked[t.id]);
+          if (!pending.length) return { ok: true, engine: 'local', msg: 'Todas as 19 etapas da rotina de domingo estão concluídas!' };
+          return { ok: true, engine: 'local', msg: `Próximo passo (${allTasks.length - pending.length}/${allTasks.length}): "${pending[0].label}" (${pending[0].lane}).` };
+        }
+      }
+
+      // RAMO 6: Auditoria / Quem mexeu (Aba 6 sem dizer "Audit Trail")
+      if (sig.auditWho) {
+        switchTab('auditoria');
+        if (!state.auditLogs.length) {
+          return { ok: true, engine: 'local', msg: 'Abri a Aba 6 (Auditoria). Ainda não há alterações registradas nesta sessão.' };
+        }
+        const last = state.auditLogs[0];
+        return {
+          ok: true,
+          engine: 'local',
+          msg: `Última mudança na Aba 6: ${last.acao} em ${last.tabela} ("${last.resumo || last.registro_id}") por ${last.usuario_email || 'Gestão'}.`
+        };
+      }
+
+      // RAMO 7: Lista de compras / WhatsApp / Receitas (Aba 7)
+      if (sig.menuCooking) {
+        if (/\b(?:whatsapp|zap|copiar\s+lista|mandar\s+lista)\b/.test(norm)) {
+          switchTab('receitas');
+          copyShoppingListWhatsApp();
+          return { ok: true, engine: 'local', msg: 'Lista de compras líquida copiada para o WhatsApp!' };
+        }
+        const rec = findMumuRecipeInText(norm);
+        if (rec) {
+          switchTab('receitas');
+          selectRecipe(rec.id);
+          if (sig.num !== null && sig.num >= 5 && sig.num <= 200) {
+            state.bomTargetQ = Math.round(sig.num);
+            renderReceitasTab();
+          }
+          const q = state.bomTargetQ || 40;
+          const bom = computeScaledBom(rec, q);
+          const toBuy = bom.items.filter(i => i.netBuy > 0).length;
+          const netCost = bom.items.reduce((s, i) => s + i.estCostNet, 0);
+          return { ok: true, engine: 'local', msg: `Receita "${rec.nome.split('+')[0].trim()}" aberta na Aba 7 p/ ${q} pessoas: ${toBuy} itens a comprar (${fmtBRL(netCost)} líquidos).` };
+        }
+        switchTab('receitas');
+        return { ok: true, engine: 'local', msg: 'Abri Receitas & Compras (Aba 7) com a Panela Reversa e a lista descontando o estoque.' };
+      }
+
+      // RAMO 8: Tema Dia / Noite coloquial
+      if (sig.appearance) {
+        if (/\b(?:apaga|claro\s+demais|muito\s+claro|machucando|escuro|escurece)\b/.test(norm)) {
+          applyTheme('dark');
+          return { ok: true, engine: 'local', msg: 'Modo Noite ativado (preto obsidiana e amarelo ouro)!' };
+        } else {
+          applyTheme('light');
+          return { ok: true, engine: 'local', msg: 'Modo Dia ativado!' };
+        }
+      }
+
+      // RAMO 9: Relatório PDF & Backup coloquial
+      if (sig.exportDocs) {
+        if (/\b(?:pdf|relatorio|imprimir)\b/.test(norm)) {
+          openReportModal();
+          return { ok: true, engine: 'local', msg: 'Abri o gerador de Relatório Executivo em PDF!' };
+        } else {
+          openBackupModal();
+          return { ok: true, engine: 'local', msg: 'Abri o modal de Backup Completo (.JSON e .CSV)!' };
+        }
+      }
+
+      // RAMO 10: Navegação informal por apelidos das 9 abas
+      const informalTabRoutes = [
+        { id: 'global', label: 'Controle Global (Aba 1)', re: /\b(?:inicio|home|tela\s+inicial|historico|edicoes|lancar\s+cozinha)\b/ },
+        { id: 'custos', label: 'Custos & SROI (Aba 2)', re: /\b(?:custos|escala|voluntarios|sroi|dinheiro\s+por\s+prato)\b/ },
+        { id: 'preditivo', label: 'Modelos Preditivos (Aba 3)', re: /\b(?:previsao|estatistica|modelos|monte\s+carlo|futuro)\b/ },
+        { id: 'estoque', label: 'Ficha de Estoque (Aba 4)', re: /\b(?:estoque|dispensa|despensa|geladeira|copa|validade)\b/ },
+        { id: 'capex', label: 'Equipamentos & CAPEX (Aba 5)', re: /\b(?:panelas|utensilios|equipamentos|gargalos|capex)\b/ },
+        { id: 'auditoria', label: 'Auditoria (Aba 6)', re: /\b(?:auditoria|logs|rastro|alteracoes)\b/ },
+        { id: 'receitas', label: 'Receitas & Compras (Aba 7)', re: /\b(?:receitas|mercado|compras|cardapio|panela\s+reversa)\b/ },
+        { id: 'operacao', label: 'Operação & BPMN (Aba 8)', re: /\b(?:operacao|domingo|rotina|cronometro|expedicao|fila)\b/ },
+        { id: 'variacoes', label: 'Variações & Desvios (Aba 9)', re: /\b(?:variacoes|desvios|orcamento|horngren|cma)\b/ }
+      ];
+      for (const rt of informalTabRoutes) {
+        if (rt.re.test(norm)) {
+          switchTab(rt.id);
+          return { ok: true, engine: 'local', msg: `Abri ${rt.label}.` };
+        }
+      }
+
+      return null;
+    }
+
+    // Expõe helpers da Fase 2 no objeto global para inspeção/testes rápidos
+    window.MumuPhase2 = {
+      getDialogState: () => ({ ...mumuDialogState }),
+      cancelFlow: cancelMumuFlow,
+      extractSignals: extractMumuSignals,
+      testInformal: (txt) => resolveMumuInformalTree(txt, normalizeVoiceText(stripVoiceFillers(txt)))
+    };
+
 
     window.addEventListener('DOMContentLoaded', () => {
       initInteractivePolish();
