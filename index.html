@@ -17921,6 +17921,8 @@
     // 17. FASE 1 — INFRAESTRUTURA & PONTE LLM MULTI-PROVEDOR (GEMINI + GROQ)
     //     Arquitetura agnóstica pronta para Tool Calling (Fases 2, 3 e 4)
     //     • Suporte nativo: Google Gemini (AI Studio) e Groq (OpenAI-compat)
+    //     • Descoberta dinâmica de modelos (/v1beta/models e /openai/v1/models)
+    //       com auto-recuperação em HTTP 404 (nunca quebra por descontinuação)
     //     • Transportes seguros: BYOK (localStorage local, nunca vai p/ nuvem
     //       nem Backup JSON) ou Supabase Edge Function (chave nos Secrets)
     // =========================================================================
@@ -17931,11 +17933,13 @@
         id: 'gemini',
         label: 'Google Gemini (AI Studio)',
         shortLabel: 'Gemini',
-        defaultModel: 'gemini-2.5-flash',
+        defaultModel: 'gemini-flash-latest',
         models: [
-          { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash (Recomendado · Rápido e inteligente)' },
-          { id: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite (Ultra leve · Maior cota grátis)' },
-          { id: 'gemini-2.0-flash', label: 'gemini-2.0-flash (Fallback estável)' }
+          { id: 'gemini-flash-latest', label: 'gemini-flash-latest (Auto-atualizado · Recomendado)' },
+          { id: 'gemini-flash-lite-latest', label: 'gemini-flash-lite-latest (Ultra leve · Maior cota grátis)' },
+          { id: 'gemini-3-flash-preview', label: 'gemini-3-flash-preview (Nova geração · Preview)' },
+          { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash (Legado / se ativo na chave)' },
+          { id: 'gemini-2.0-flash', label: 'gemini-2.0-flash (Legado / se ativo na chave)' }
         ],
         keyPlaceholder: 'AIzaSy...',
         keyUrl: 'https://aistudio.google.com/apikey',
@@ -17961,8 +17965,14 @@
       busy: false,
       cooldownUntil: 0,
       lastTest: null,
-      lastError: null
+      lastError: null,
+      discoveredModels: { gemini: [], groq: [] }
     };
+
+    function sanitizeMumuModelId(raw, fallback = '') {
+      const cleaned = String(raw || '').trim().replace(/^models\//i, '');
+      return cleaned || fallback;
+    }
 
     function getDefaultMumuLlmConfig() {
       const ext = (window.COZINHA_CONFIG && window.COZINHA_CONFIG.MUMU_LLM) || {};
@@ -17973,15 +17983,15 @@
         transport: ext.transport === 'supabase_edge' ? 'supabase_edge' : 'byok',
         edgeFunctionName: (typeof ext.edgeFunctionName === 'string' && ext.edgeFunctionName.trim()) ? ext.edgeFunctionName.trim() : 'mumu-agent',
         models: {
-          gemini: (ext.models && ext.models.gemini) || MUMU_LLM_PROVIDERS.gemini.defaultModel,
-          groq: (ext.models && ext.models.groq) || MUMU_LLM_PROVIDERS.groq.defaultModel
+          gemini: sanitizeMumuModelId(ext.models && ext.models.gemini, MUMU_LLM_PROVIDERS.gemini.defaultModel),
+          groq: sanitizeMumuModelId(ext.models && ext.models.groq, MUMU_LLM_PROVIDERS.groq.defaultModel)
         },
         apiKeys: {
           gemini: '',
           groq: ''
         },
         temperature: 0.2,
-        timeoutMs: 18000
+        timeoutMs: 20000
       };
     }
 
@@ -17998,8 +18008,8 @@
           transport: parsed.transport === 'supabase_edge' ? 'supabase_edge' : 'byok',
           edgeFunctionName: (typeof parsed.edgeFunctionName === 'string' && parsed.edgeFunctionName.trim()) ? parsed.edgeFunctionName.trim() : def.edgeFunctionName,
           models: {
-            gemini: (parsed.models && typeof parsed.models.gemini === 'string' && parsed.models.gemini.trim()) ? parsed.models.gemini.trim() : def.models.gemini,
-            groq: (parsed.models && typeof parsed.models.groq === 'string' && parsed.models.groq.trim()) ? parsed.models.groq.trim() : def.models.groq
+            gemini: sanitizeMumuModelId(parsed.models && parsed.models.gemini, def.models.gemini),
+            groq: sanitizeMumuModelId(parsed.models && parsed.models.groq, def.models.groq)
           },
           apiKeys: {
             gemini: (parsed.apiKeys && typeof parsed.apiKeys.gemini === 'string') ? parsed.apiKeys.gemini.trim() : '',
@@ -18020,15 +18030,15 @@
         transport: nextCfg.transport === 'supabase_edge' ? 'supabase_edge' : 'byok',
         edgeFunctionName: (nextCfg.edgeFunctionName || 'mumu-agent').trim() || 'mumu-agent',
         models: {
-          gemini: (nextCfg.models?.gemini || MUMU_LLM_PROVIDERS.gemini.defaultModel).trim(),
-          groq: (nextCfg.models?.groq || MUMU_LLM_PROVIDERS.groq.defaultModel).trim()
+          gemini: sanitizeMumuModelId(nextCfg.models?.gemini, MUMU_LLM_PROVIDERS.gemini.defaultModel),
+          groq: sanitizeMumuModelId(nextCfg.models?.groq, MUMU_LLM_PROVIDERS.groq.defaultModel)
         },
         apiKeys: {
           gemini: (nextCfg.apiKeys?.gemini || '').trim(),
           groq: (nextCfg.apiKeys?.groq || '').trim()
         },
         temperature: Number.isFinite(Number(nextCfg.temperature)) ? Math.max(0, Math.min(1, Number(nextCfg.temperature))) : 0.2,
-        timeoutMs: Number.isFinite(Number(nextCfg.timeoutMs)) ? Math.max(5000, Math.min(45000, Number(nextCfg.timeoutMs))) : 18000
+        timeoutMs: Number.isFinite(Number(nextCfg.timeoutMs)) ? Math.max(5000, Math.min(45000, Number(nextCfg.timeoutMs))) : 20000
       };
       try {
         localStorage.setItem(MUMU_LLM_STORAGE_KEY, JSON.stringify(safe));
@@ -18042,7 +18052,7 @@
     function getMumuLlmAvailability(cfgArg = null) {
       const cfg = cfgArg || getMumuLlmConfig();
       const prov = MUMU_LLM_PROVIDERS[cfg.provider] || MUMU_LLM_PROVIDERS.gemini;
-      const model = cfg.models[cfg.provider] || prov.defaultModel;
+      const model = sanitizeMumuModelId(cfg.models[cfg.provider], prov.defaultModel);
 
       if (!cfg.enabled) {
         return { ready: false, reason: 'disabled', label: 'Desligada (100% Local)', provider: prov, model, cfg };
@@ -18114,6 +18124,130 @@
       showToast(`Provedor IA alterado para ${MUMU_LLM_PROVIDERS[providerId].label}.`, 'info');
     }
 
+    function isMumuModelNotFoundError(err) {
+      const st = Number(err?.status || 0);
+      const msg = String(err?.message || '');
+      if (st === 404) return true;
+      if (st === 400 && /(?:not\s+found|not\s+supported|deprecated|decommissioned|does\s+not\s+exist|invalid\s+model)/i.test(msg)) {
+        return true;
+      }
+      return false;
+    }
+
+    function rankGeminiModelId(id) {
+      const s = String(id || '').toLowerCase();
+      if (s === 'gemini-flash-latest') return 1000;
+      if (s === 'gemini-flash-lite-latest') return 940;
+      let score = 100;
+      const verMatch = s.match(/gemini-(\d+)(?:\.(\d+))?/);
+      if (verMatch) {
+        score += (parseInt(verMatch[1], 10) || 0) * 120 + (parseInt(verMatch[2] || '0', 10) || 0) * 15;
+      }
+      if (s.includes('flash-lite')) score += 55;
+      else if (s.includes('flash')) score += 80;
+      else if (s.includes('pro')) score += 35;
+      if (s.includes('latest')) score += 30;
+      if (s.includes('preview')) score -= 12;
+      if (s.includes('exp') || s.includes('experimental')) score -= 45;
+      if (s.includes('thinking')) score -= 35;
+      if (/\d{3}$/.test(s) || /\d{2}-\d{2}/.test(s)) score -= 18; // snapshots datados ficam abaixo do alias principal
+      return score;
+    }
+
+    function rankGroqModelId(id) {
+      const s = String(id || '').toLowerCase();
+      if (s === 'llama-3.3-70b-versatile') return 1000;
+      if (s === 'llama-3.1-8b-instant') return 920;
+      let score = 100;
+      if (s.includes('llama-3.3')) score += 250;
+      else if (s.includes('llama-4')) score += 260;
+      else if (s.includes('llama-3.1')) score += 200;
+      else if (s.includes('qwen')) score += 180;
+      else if (s.includes('gpt-oss')) score += 170;
+      if (s.includes('70b') || s.includes('versatile')) score += 60;
+      if (s.includes('instant') || s.includes('8b')) score += 40;
+      return score;
+    }
+
+    // Descoberta em tempo real dos modelos realmente ativos para a chave informada (evita HTTP 404 por descontinuação)
+    async function discoverMumuProviderModels(provider, apiKey, signal = null) {
+      const key = String(apiKey || '').trim();
+      if (key.length < 10) return [];
+
+      if (provider === 'groq') {
+        const resp = await fetch('https://api.groq.com/openai/v1/models', {
+          method: 'GET',
+          headers: { 'Authorization': `Bearer ${key}` },
+          signal
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          const err = new Error(data?.error?.message || `HTTP ${resp.status}`);
+          err.status = resp.status;
+          throw err;
+        }
+        const excludeRe = /(?:whisper|tts|orpheus|guard|safeguard|embed|vision-preview|distil-whisper|playai)/i;
+        const list = (data?.data || [])
+          .map(m => ({ id: sanitizeMumuModelId(m.id), active: m.active !== false }))
+          .filter(m => m.id && m.active && !excludeRe.test(m.id))
+          .sort((a, b) => rankGroqModelId(b.id) - rankGroqModelId(a.id))
+          .map(m => ({ id: m.id, label: `${m.id} (Ativo na chave)` }));
+        mumuLlmRuntime.discoveredModels.groq = list;
+        return list;
+      }
+
+      // Google Gemini: consulta /v1beta/models (com fallback /v1/models)
+      let data = null;
+      let lastErr = null;
+      for (const apiVer of ['v1beta', 'v1']) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/${apiVer}/models?pageSize=100`, {
+            method: 'GET',
+            headers: { 'x-goog-api-key': key },
+            signal
+          });
+          const body = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            const err = new Error(body?.error?.message || `HTTP ${resp.status}`);
+            err.status = resp.status;
+            throw err;
+          }
+          data = body;
+          break;
+        } catch (e) {
+          lastErr = e;
+          if (Number(e?.status) === 401 || Number(e?.status) === 403) throw e;
+        }
+      }
+      if (!data) throw (lastErr || new Error('Não foi possível listar modelos do Gemini.'));
+
+      const excludeRe = /(?:embedding|aqa|imagen|veo|tts|audio|live|robotics|computer-use|deep-research|lyria|gemma|learnlm|nano-banana|image-generation|image-preview|-image$)/i;
+      const list = (data?.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => ({
+          id: sanitizeMumuModelId(m.name),
+          displayName: m.displayName || ''
+        }))
+        .filter(m => m.id && /^gemini-/i.test(m.id) && !excludeRe.test(m.id))
+        .sort((a, b) => rankGeminiModelId(b.id) - rankGeminiModelId(a.id))
+        .map(m => ({
+          id: m.id,
+          label: `${m.id}${m.displayName ? ` · ${m.displayName}` : ' (Ativo na chave)'}`
+        }));
+
+      mumuLlmRuntime.discoveredModels.gemini = list;
+      return list;
+    }
+
+    function getMumuMergedModelOptions(provider) {
+      const spec = MUMU_LLM_PROVIDERS[provider] || MUMU_LLM_PROVIDERS.gemini;
+      const discovered = mumuLlmRuntime.discoveredModels[provider] || [];
+      if (discovered.length) {
+        return discovered;
+      }
+      return spec.models;
+    }
+
     // Conversor de JSON Schema padrão (OpenAI/JSON Schema) para o formato do Gemini v1beta
     function toGeminiSchema(schema) {
       if (!schema || typeof schema !== 'object') return { type: 'OBJECT', properties: {} };
@@ -18146,7 +18280,8 @@
 
     // Adaptador 1: Google Gemini REST API (v1beta · generateContent · Function Calling nativo)
     async function invokeGeminiDirect({ apiKey, model, systemPrompt, messages, tools, temperature, maxTokens, signal }) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const cleanModel = sanitizeMumuModelId(model, MUMU_LLM_PROVIDERS.gemini.defaultModel);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
       const contents = [];
 
       for (const msg of (messages || [])) {
@@ -18228,7 +18363,7 @@
       const toolCalls = [];
 
       parts.forEach((p, idx) => {
-        if (typeof p.text === 'string' && p.text.trim()) textParts.push(p.text);
+        if (!p.thought && typeof p.text === 'string' && p.text.trim()) textParts.push(p.text);
         if (p.functionCall && p.functionCall.name) {
           toolCalls.push({
             id: `gem_call_${Date.now()}_${idx}`,
@@ -18252,6 +18387,7 @@
 
     // Adaptador 2: Groq Cloud API (OpenAI-compatible · Tool Calling nativo)
     async function invokeGroqDirect({ apiKey, model, systemPrompt, messages, tools, temperature, maxTokens, signal }) {
+      const cleanModel = sanitizeMumuModelId(model, MUMU_LLM_PROVIDERS.groq.defaultModel);
       const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
       const oaiMessages = [];
 
@@ -18289,7 +18425,7 @@
       }
 
       const body = {
-        model,
+        model: cleanModel,
         messages: oaiMessages,
         temperature: Number.isFinite(temperature) ? temperature : 0.2,
         max_tokens: maxTokens || 600
@@ -18385,7 +18521,7 @@
         return { code: 'auth', msg: `Chave API recusada pelo ${providerLabel} (HTTP ${st}). Confira a chave na configuração da IA.` };
       }
       if (st === 404) {
-        return { code: 'model', msg: `Modelo não encontrado no ${providerLabel} (HTTP 404). Tente selecionar outro modelo da lista.` };
+        return { code: 'model', msg: `Modelo não encontrado no ${providerLabel} (HTTP 404): ${err?.message || 'clique em "Detectar Modelos" para listar os modelos ativos da sua chave.'}` };
       }
       if (st === 429) {
         mumuLlmRuntime.cooldownUntil = Date.now() + 60000;
@@ -18394,11 +18530,35 @@
       return { code: 'network', msg: `Falha ao conectar ao ${providerLabel}: ${err?.message || 'erro de rede'}.` };
     }
 
+    async function invokeMumuProviderOnce(cfg, modelId, params, signal) {
+      if (cfg.transport === 'supabase_edge') {
+        return invokeMumuSupabaseEdge({
+          edgeFunctionName: cfg.edgeFunctionName,
+          provider: cfg.provider,
+          model: modelId,
+          ...params
+        });
+      }
+      if (cfg.provider === 'groq') {
+        return invokeGroqDirect({
+          apiKey: cfg.apiKeys.groq,
+          model: modelId,
+          ...params,
+          signal
+        });
+      }
+      return invokeGeminiDirect({
+        apiKey: cfg.apiKeys.gemini,
+        model: modelId,
+        ...params,
+        signal
+      });
+    }
+
     /**
      * Ponte Unificada do Mumu (Fase 1)
      * Aceita qualquer provedor (Gemini ou Groq) e transporte (BYOK ou Supabase Edge)
-     * retornando sempre o mesmo contrato normalizado:
-     * { ok, provider, model, transport, text, toolCalls, usage, latencyMs, fallbackLocal, error, errorCode }
+     * com auto-recuperação contra HTTP 404 via descoberta ao vivo de modelos ativos.
      */
     async function callMumuLLM({
       systemPrompt = '',
@@ -18427,49 +18587,56 @@
       }
 
       const t0 = performance.now();
-      const effTimeout = timeoutMs || cfg.timeoutMs || 18000;
+      const effTimeout = timeoutMs || cfg.timeoutMs || 20000;
       const effTemp = temperature !== null && temperature !== undefined ? temperature : cfg.temperature;
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), effTimeout);
+      const reqParams = { systemPrompt, messages, tools, temperature: effTemp, maxTokens };
 
       mumuLlmRuntime.busy = true;
       updateMumuLlmStatusBadge();
 
+      let usedModel = av.model;
+      let autoSwitchedFrom = null;
+
       try {
         let out;
-        if (cfg.transport === 'supabase_edge') {
-          out = await invokeMumuSupabaseEdge({
-            edgeFunctionName: cfg.edgeFunctionName,
-            provider: cfg.provider,
-            model: av.model,
-            systemPrompt,
-            messages,
-            tools,
-            temperature: effTemp,
-            maxTokens
-          });
-        } else if (cfg.provider === 'groq') {
-          out = await invokeGroqDirect({
-            apiKey: cfg.apiKeys.groq,
-            model: av.model,
-            systemPrompt,
-            messages,
-            tools,
-            temperature: effTemp,
-            maxTokens,
-            signal: controller.signal
-          });
-        } else {
-          out = await invokeGeminiDirect({
-            apiKey: cfg.apiKeys.gemini,
-            model: av.model,
-            systemPrompt,
-            messages,
-            tools,
-            temperature: effTemp,
-            maxTokens,
-            signal: controller.signal
-          });
+        try {
+          out = await invokeMumuProviderOnce(cfg, usedModel, reqParams, controller.signal);
+        } catch (firstErr) {
+          // Auto-recuperação: se o modelo salvo/escolhido foi descontinuado (HTTP 404), descobre modelos ativos na chave e tenta automaticamente
+          if (cfg.transport === 'byok' && isMumuModelNotFoundError(firstErr)) {
+            const apiKey = cfg.apiKeys[cfg.provider];
+            const discovered = await discoverMumuProviderModels(cfg.provider, apiKey, controller.signal).catch(() => []);
+            const fallbackIds = [
+              ...discovered.map(d => d.id),
+              ...(MUMU_LLM_PROVIDERS[cfg.provider]?.models || []).map(m => m.id)
+            ].filter((id, i, arr) => id && id !== usedModel && arr.indexOf(id) === i).slice(0, 4);
+
+            let recoveredOut = null;
+            let lastRetryErr = firstErr;
+            for (const candId of fallbackIds) {
+              try {
+                recoveredOut = await invokeMumuProviderOnce(cfg, candId, reqParams, controller.signal);
+                autoSwitchedFrom = usedModel;
+                usedModel = candId;
+                break;
+              } catch (retryErr) {
+                lastRetryErr = retryErr;
+                if (!isMumuModelNotFoundError(retryErr)) break;
+              }
+            }
+
+            if (!recoveredOut) throw lastRetryErr;
+            out = recoveredOut;
+
+            // Persiste automaticamente o modelo funcional encontrado para não dar 404 nas próximas chamadas
+            const stored = getMumuLlmConfig();
+            stored.models[cfg.provider] = usedModel;
+            if (!overrideConfig) saveMumuLlmConfig(stored);
+          } else {
+            throw firstErr;
+          }
         }
 
         const latencyMs = Math.round(performance.now() - t0);
@@ -18479,7 +18646,8 @@
           fallbackLocal: false,
           provider: cfg.provider,
           providerLabel: av.provider.label,
-          model: av.model,
+          model: usedModel,
+          autoSwitchedFrom,
           transport: cfg.transport,
           text: out.text,
           toolCalls: out.toolCalls,
@@ -18496,7 +18664,7 @@
           fallbackLocal: true,
           provider: cfg.provider,
           providerLabel: av.provider.label,
-          model: av.model,
+          model: usedModel,
           transport: cfg.transport,
           text: '',
           toolCalls: [],
@@ -18525,26 +18693,27 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const { provider = "gemini", model, systemPrompt, messages, tools, temperature = 0.2, maxTokens = 600 } = await req.json();
+    const cleanModel = String(model || "").trim().replace(/^models\\//i, "");
     if (provider === "groq") {
       const key = Deno.env.get("GROQ_API_KEY");
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": \`Bearer \${key}\` },
-        body: JSON.stringify({ model: model || "llama-3.3-70b-versatile", messages, tools, temperature, max_tokens: maxTokens })
+        body: JSON.stringify({ model: cleanModel || "llama-3.3-70b-versatile", messages, tools, temperature, max_tokens: maxTokens })
       });
       const d = await r.json();
       const m = d?.choices?.[0]?.message || {};
       return new Response(JSON.stringify({ text: m.content || "", toolCalls: m.tool_calls || [], usage: d.usage }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
     const key = Deno.env.get("GEMINI_API_KEY");
-    const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${model || "gemini-2.5-flash"}:generateContent\`, {
+    const r = await fetch(\`https://generativelanguage.googleapis.com/v1beta/models/\${encodeURIComponent(cleanModel || "gemini-flash-latest")}:generateContent\`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key || "" },
       body: JSON.stringify({ contents: messages, systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined, tools, generationConfig: { temperature, maxOutputTokens: maxTokens } })
     });
     const d = await r.json();
     const parts = d?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((p: any) => p.text).map((p: any) => p.text).join("\\n");
+    const text = parts.filter((p: any) => !p.thought && p.text).map((p: any) => p.text).join("\\n");
     const toolCalls = parts.filter((p: any) => p.functionCall).map((p: any, i: number) => ({ id: \`c_\${i}\`, name: p.functionCall.name, args: p.functionCall.args || {} }));
     return new Response(JSON.stringify({ text, toolCalls, usage: d.usageMetadata }), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
@@ -18564,8 +18733,8 @@ serve(async (req) => {
       const edgeEl = document.getElementById('mumu-llm-edge-fn');
 
       const provider = (provEl?.value === 'groq') ? 'groq' : 'gemini';
-      const customVal = (modelCustom?.value || '').trim();
-      const chosenModel = customVal || modelSel?.value || MUMU_LLM_PROVIDERS[provider].defaultModel;
+      const customVal = sanitizeMumuModelId(modelCustom?.value || '');
+      const chosenModel = customVal || sanitizeMumuModelId(modelSel?.value, MUMU_LLM_PROVIDERS[provider].defaultModel);
 
       const next = {
         ...base,
@@ -18582,11 +18751,12 @@ serve(async (req) => {
       return next;
     }
 
-    function syncMumuLlmModalProviderUI(selectedProvider = null) {
+    function syncMumuLlmModalProviderUI(selectedProvider = null, preferredModel = null) {
       const cfg = getMumuLlmConfig();
       const provEl = document.getElementById('mumu-llm-provider');
       const provider = selectedProvider || (provEl?.value === 'groq' ? 'groq' : 'gemini');
       const spec = MUMU_LLM_PROVIDERS[provider] || MUMU_LLM_PROVIDERS.gemini;
+      const options = getMumuMergedModelOptions(provider);
 
       const modelSel = document.getElementById('mumu-llm-model-select');
       const modelCustom = document.getElementById('mumu-llm-model-custom');
@@ -18594,19 +18764,19 @@ serve(async (req) => {
       const keyLbl = document.getElementById('mumu-llm-key-label');
       const keyLink = document.getElementById('mumu-llm-key-link');
 
-      const savedModel = cfg.models[provider] || spec.defaultModel;
-      const isPreset = spec.models.some(m => m.id === savedModel);
+      const savedModel = sanitizeMumuModelId(preferredModel || cfg.models[provider], options[0]?.id || spec.defaultModel);
+      const isListed = options.some(m => m.id === savedModel);
 
       if (modelSel) {
-        modelSel.innerHTML = spec.models.map(m =>
+        modelSel.innerHTML = options.map(m =>
           `<option value="${escHTML(m.id)}" ${savedModel === m.id ? 'selected' : ''}>${escHTML(m.label)}</option>`
         ).join('');
       }
       if (modelCustom) {
-        modelCustom.value = isPreset ? '' : savedModel;
-        modelCustom.placeholder = `Opcional (padrão: ${spec.defaultModel})`;
+        modelCustom.value = isListed ? '' : savedModel;
+        modelCustom.placeholder = `Opcional (padrão: ${options[0]?.id || spec.defaultModel})`;
       }
-      if (keyEl) {
+      if (keyEl && !preferredModel) {
         keyEl.value = cfg.apiKeys[provider] || '';
         keyEl.placeholder = spec.keyPlaceholder;
       }
@@ -18616,6 +18786,51 @@ serve(async (req) => {
         keyLink.textContent = spec.keyUrlLabel;
       }
       syncMumuLlmTransportUI();
+    }
+
+    async function detectMumuModelsInModal() {
+      const draft = readMumuLlmFormDraft();
+      const provider = draft.provider;
+      const spec = MUMU_LLM_PROVIDERS[provider] || MUMU_LLM_PROVIDERS.gemini;
+      const apiKey = (draft.apiKeys[provider] || '').trim();
+      const resBox = document.getElementById('mumu-llm-test-result');
+      const btn = document.getElementById('mumu-llm-detect-btn');
+
+      if (apiKey.length < 10) {
+        showToast(`Cole sua chave do ${spec.shortLabel} primeiro para detectar os modelos ativos.`, 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (resBox) {
+        resBox.className = 'p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 font-semibold';
+        resBox.textContent = `Consultando modelos ativos na sua chave ${spec.shortLabel}...`;
+      }
+
+      try {
+        const list = await discoverMumuProviderModels(provider, apiKey);
+        if (!list.length) {
+          throw new Error(`Nenhum modelo de geração de texto retornado pela chave ${spec.shortLabel}.`);
+        }
+        const bestId = list[0].id;
+        syncMumuLlmModalProviderUI(provider, bestId);
+        if (resBox) {
+          resBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1';
+          resBox.innerHTML = `
+            <div class="font-extrabold text-[#2F6F4E]">✓ ${list.length} modelo(s) ativo(s) encontrado(s) na sua chave!</div>
+            <div>Selecionado automaticamente: <code>${escHTML(bestId)}</code>. Clique em <strong>Testar Conexão</strong> para validar e salvar.</div>
+          `;
+        }
+        showToast(`${list.length} modelos ${spec.shortLabel} detectados! Melhor opção: ${bestId}`, 'success');
+      } catch (err) {
+        const info = formatMumuLlmError(err, spec.label);
+        if (resBox) {
+          resBox.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-950';
+          resBox.textContent = info.msg;
+        }
+        showToast(info.msg, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function syncMumuLlmTransportUI() {
@@ -18676,7 +18891,7 @@ serve(async (req) => {
 
       if (resBox) {
         resBox.className = 'p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 font-semibold';
-        resBox.textContent = `Testando conexão com ${MUMU_LLM_PROVIDERS[draft.provider].label} (${draft.models[draft.provider]})...`;
+        resBox.textContent = `Testando conexão com ${MUMU_LLM_PROVIDERS[draft.provider].label} (${draft.models[draft.provider]})... Se houver 404, busco automaticamente um modelo ativo na sua chave.`;
       }
       if (testBtn) testBtn.disabled = true;
 
@@ -18684,8 +18899,8 @@ serve(async (req) => {
         systemPrompt: 'Você é o Mumu, assistente da Cozinha Solidária AMORCRUSP. Responda em português de forma curtíssima.',
         messages: [{ role: 'user', content: 'Responda apenas: OK, Mumu conectado.' }],
         temperature: 0,
-        maxTokens: 32,
-        timeoutMs: 15000,
+        maxTokens: 256,
+        timeoutMs: 22000,
         overrideConfig: draft,
         bypassEnabledCheck: true
       });
@@ -18694,17 +18909,29 @@ serve(async (req) => {
       mumuLlmRuntime.lastTest = { ...res, testedAt: new Date().toISOString() };
 
       if (res.ok) {
-        // Salva automaticamente se o teste passou dentro do modal
-        if (inModal) saveMumuLlmConfig({ ...draft, enabled: true });
-        const enabledChk = document.getElementById('mumu-llm-enabled');
-        if (enabledChk) enabledChk.checked = true;
+        const finalCfg = {
+          ...draft,
+          enabled: true,
+          models: { ...draft.models, [res.provider]: res.model }
+        };
+        saveMumuLlmConfig(finalCfg);
 
+        if (inModal) {
+          syncMumuLlmModalProviderUI(res.provider, res.model);
+          const enabledChk = document.getElementById('mumu-llm-enabled');
+          if (enabledChk) enabledChk.checked = true;
+        }
+
+        const switchedNote = res.autoSwitchedFrom
+          ? `<div class="text-amber-800 font-semibold">🔄 Modelo <code>${escHTML(res.autoSwitchedFrom)}</code> retornou 404 e foi trocado automaticamente pelo modelo ativo <code>${escHTML(res.model)}</code>.</div>`
+          : '';
         const msg = `Conexão OK com ${res.providerLabel} (${res.model}) em ${res.latencyMs} ms · Resposta: "${res.text || 'OK'}"`;
         if (resBox) {
           resBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1';
           resBox.innerHTML = `
             <div class="font-extrabold text-[#2F6F4E]">✓ Conexão verificada com sucesso!</div>
-            <div><strong>Provedor:</strong> ${escHTML(res.providerLabel)} · <strong>Modelo:</strong> <code>${escHTML(res.model)}</code></div>
+            ${switchedNote}
+            <div><strong>Provedor:</strong> ${escHTML(res.providerLabel)} · <strong>Modelo ativo:</strong> <code>${escHTML(res.model)}</code></div>
             <div><strong>Latência:</strong> ${res.latencyMs} ms · <strong>Tokens:</strong> ${res.usage?.totalTokens || '–'} · <strong>Eco:</strong> "${escHTML(res.text || 'OK')}"</div>
           `;
         }
@@ -18734,18 +18961,19 @@ serve(async (req) => {
     function openMumuLlmConfigModal() {
       const cfg = getMumuLlmConfig();
       const spec = MUMU_LLM_PROVIDERS[cfg.provider] || MUMU_LLM_PROVIDERS.gemini;
-      const savedModel = cfg.models[cfg.provider] || spec.defaultModel;
-      const isPreset = spec.models.some(m => m.id === savedModel);
+      const options = getMumuMergedModelOptions(cfg.provider);
+      const savedModel = sanitizeMumuModelId(cfg.models[cfg.provider], options[0]?.id || spec.defaultModel);
+      const isListed = options.some(m => m.id === savedModel);
 
       openModal(
         'Cérebro IA do Mumu · Fase 1 (Gemini / Groq)',
         `<form id="mumu-llm-form" onsubmit="handleSaveMumuLlmConfig(event)" class="space-y-4">
           <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/90 text-xs text-stone-700 space-y-1.5">
             <div class="font-extrabold text-stone-900 flex items-center gap-1.5">
-              <span>Infraestrutura Multi-Provedor (Pronta para Tool Calling)</span>
+              <span>Infraestrutura Multi-Provedor (Com Auto-Detecção de Modelos)</span>
               ${infoBtn('mumu_llm_bridge')}
             </div>
-            <p class="leading-relaxed">Comece testando com o <strong>Google Gemini (grátis)</strong> e troque para o <strong>Groq</strong> em 1 clique quando quiser. Se estiver desligada, sem internet ou sem cota, o Mumu segue <strong>100% funcional no modo local</strong>.</p>
+            <p class="leading-relaxed">Comece testando com o <strong>Google Gemini (grátis)</strong> e troque para o <strong>Groq</strong> em 1 clique quando quiser. Se algum modelo for descontinuado (HTTP 404), o Mumu consulta sua chave e escolhe automaticamente um modelo ativo.</p>
           </div>
 
           <!-- Toggle Geral -->
@@ -18776,17 +19004,20 @@ serve(async (req) => {
             </div>
           </div>
 
-          <!-- Modelo -->
+          <!-- Modelo + Detecção ao vivo -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="mumu-llm-model-select" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Modelo Recomendado</label>
+              <div class="flex items-center justify-between mb-1">
+                <label for="mumu-llm-model-select" class="text-[11px] font-bold uppercase text-stone-500">Modelo Ativo</label>
+                <button type="button" id="mumu-llm-detect-btn" onclick="detectMumuModelsInModal()" class="text-[11px] font-bold text-[#1E4E68] hover:underline">🔄 Detectar na chave</button>
+              </div>
               <select id="mumu-llm-model-select" class="w-full px-3 py-2 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-xl">
-                ${spec.models.map(m => `<option value="${escHTML(m.id)}" ${savedModel === m.id ? 'selected' : ''}>${escHTML(m.label)}</option>`).join('')}
+                ${options.map(m => `<option value="${escHTML(m.id)}" ${savedModel === m.id ? 'selected' : ''}>${escHTML(m.label)}</option>`).join('')}
               </select>
             </div>
             <div>
               <label for="mumu-llm-model-custom" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Modelo Customizado (opcional)</label>
-              <input type="text" id="mumu-llm-model-custom" value="${isPreset ? '' : escHTML(savedModel)}" placeholder="Opcional (padrão: ${escHTML(spec.defaultModel)})" class="w-full px-3 py-2 text-xs font-mono bg-stone-50 border border-stone-300 rounded-xl" />
+              <input type="text" id="mumu-llm-model-custom" value="${isListed ? '' : escHTML(savedModel)}" placeholder="Opcional (padrão: ${escHTML(options[0]?.id || spec.defaultModel)})" class="w-full px-3 py-2 text-xs font-mono bg-stone-50 border border-stone-300 rounded-xl" />
             </div>
           </div>
 
@@ -18846,6 +19077,7 @@ serve(async (req) => {
       getConfig: getMumuLlmConfig,
       getAvailability: getMumuLlmAvailability,
       isReady: isMumuLlmReady,
+      discoverModels: discoverMumuProviderModels,
       call: callMumuLLM,
       testConnection: testMumuLLMConnection,
       openConfig: openMumuLlmConfigModal
