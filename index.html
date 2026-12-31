@@ -3317,6 +3317,9 @@
           <button type="button" id="voice-llm-config-btn" onclick="openMumuLlmConfigModal()" title="Configurar Cérebro IA do Mumu (Gemini / Groq)" aria-label="Configurar Cérebro IA do Mumu" class="w-9 h-9 inline-flex items-center justify-center rounded-xl text-stone-600 hover:bg-orange-100 hover:text-[#C85A32] transition-colors">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
           </button>
+          <button type="button" id="voice-profile-btn" onclick="openMumuVoiceConfigModal()" title="Estilo de voz do Mumu (Normal / Fofinha Anime / Escolher voz)" aria-label="Estilo de voz do Mumu" class="w-9 h-9 inline-flex items-center justify-center rounded-xl text-stone-600 hover:bg-orange-100 hover:text-[#C85A32] transition-colors text-sm">
+            🎀
+          </button>
           <button type="button" id="voice-tts-btn" onclick="toggleVoiceTts()" title="Ativar/desativar voz do Mumu" class="w-9 h-9 inline-flex items-center justify-center rounded-xl text-stone-600 hover:bg-stone-200/70 hover:text-stone-900 transition-colors">
             <i data-lucide="volume-x" class="w-4 h-4"></i>
           </button>
@@ -3360,6 +3363,7 @@
           <div id="voice-transcript-box" class="text-sm font-semibold text-stone-800 min-h-[24px] break-words leading-snug">
             <span class="text-stone-400 font-normal">Diga "Mumu" para chamar, dê comandos naturais ou faça perguntas complexas para a IA.</span>
           </div>
+          <div id="voice-standby-heard" class="hidden text-[11px] font-medium text-stone-500 truncate"></div>
           <div id="voice-feedback-box" class="hidden text-xs font-bold pt-1.5 border-t border-stone-200/60 leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line break-words"></div>
           <div id="mumu-agent-meta" class="hidden pt-1 flex items-center justify-between gap-2 text-[10px] font-semibold text-stone-500">
             <span id="mumu-agent-trace" class="truncate"></span>
@@ -15148,6 +15152,13 @@
 
     const MUMU_WAKE_KEY = 'cozinha_solidaria_mumu_wake';
     const MUMU_TTS_KEY = 'cozinha_solidaria_mumu_tts';
+    const MUMU_VOICE_PROFILE_KEY = 'cozinha_solidaria_mumu_voice_profile_v1';
+
+    const MUMU_VOICE_PROFILES = {
+      normal: { id: 'normal', label: 'Padrão (Natural)', emoji: '🎙️', pitch: 1.02, rate: 1.06, preferFemale: true },
+      anime:  { id: 'anime',  label: 'Fofinha (Anime)',  emoji: '🎀', pitch: 1.58, rate: 1.16, preferFemale: true },
+      calma:  { id: 'calma',  label: 'Calma / Suave',    emoji: '🌙', pitch: 0.90, rate: 0.96, preferFemale: false }
+    };
 
     const voiceState = {
       supported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
@@ -15156,13 +15167,21 @@
       listening: false,     // true quando recognition está efetivamente aberto
       wakeEnabled: true,    // mantém escuta "Mumu" ativa em segundo plano
       ttsEnabled: false,
+      voiceProfile: 'normal', // 'normal' | 'anime' | 'calma'
+      customVoiceURI: '',
+      customPitch: null,
+      customRate: null,
+      availableVoices: [],
       panelOpen: false,
       hidden: false,        // true quando o usuário manda o Mumu ir embora / sumir da tela
       micDenied: false,
       lastFocusedEl: null,
       restartTimer: null,
+      restartAttempts: 0,
+      watchdogTimer: null,
       audioCtx: null,
       ttsBusyUntil: 0,
+      wakeConsumedUntil: 0,
       lastHandledKey: '',
       lastHandledAt: 0
     };
@@ -15172,7 +15191,196 @@
       if (savedWake === '0') voiceState.wakeEnabled = false;
       const savedTts = localStorage.getItem(MUMU_TTS_KEY);
       if (savedTts === '1') voiceState.ttsEnabled = true;
+      const savedProf = JSON.parse(localStorage.getItem(MUMU_VOICE_PROFILE_KEY) || 'null');
+      if (savedProf && typeof savedProf === 'object') {
+        if (MUMU_VOICE_PROFILES[savedProf.profile]) voiceState.voiceProfile = savedProf.profile;
+        if (typeof savedProf.voiceURI === 'string') voiceState.customVoiceURI = savedProf.voiceURI;
+        if (savedProf.pitch !== null && savedProf.pitch !== undefined && Number.isFinite(Number(savedProf.pitch))) voiceState.customPitch = Number(savedProf.pitch);
+        if (savedProf.rate !== null && savedProf.rate !== undefined && Number.isFinite(Number(savedProf.rate))) voiceState.customRate = Number(savedProf.rate);
+      }
     } catch (e) {}
+
+    function saveMumuVoicePrefs() {
+      try {
+        localStorage.setItem(MUMU_VOICE_PROFILE_KEY, JSON.stringify({
+          profile: voiceState.voiceProfile,
+          voiceURI: voiceState.customVoiceURI || '',
+          pitch: voiceState.customPitch,
+          rate: voiceState.customRate
+        }));
+      } catch (e) {}
+    }
+
+    function refreshAvailableTtsVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      const list = window.speechSynthesis.getVoices() || [];
+      if (list.length) voiceState.availableVoices = list;
+      return voiceState.availableVoices;
+    }
+
+    function pickBestMumuVoice(preferFemale = true) {
+      const voices = refreshAvailableTtsVoices();
+      if (!voices.length) return null;
+
+      if (voiceState.customVoiceURI) {
+        const exact = voices.find(v => v.voiceURI === voiceState.customVoiceURI || v.name === voiceState.customVoiceURI);
+        if (exact) return exact;
+      }
+
+      const ptBr = voices.filter(v => /^pt[-_]?br/i.test(v.lang || ''));
+      const ptAny = ptBr.length ? ptBr : voices.filter(v => /^pt/i.test(v.lang || ''));
+      const pool = ptAny.length ? ptAny : voices;
+
+      // Prioriza vozes femininas neurais / mais leves para o modo Fofinha (Anime) e Padrão
+      const femaleRank = [
+        /francisca/i, /thalita/i, /brenda/i, /elza/i, /giovanna/i, /leila/i, /leticia/i, /manuela/i, /yara/i,
+        /google\s+portugu[eê]s/i, /luciana/i, /fernanda/i, /maria/i, /raquel/i, /joana/i, /vitoria/i, /camila/i, /natural|neural|online/i
+      ];
+      if (preferFemale) {
+        for (const rx of femaleRank) {
+          const hit = pool.find(v => rx.test(v.name || ''));
+          if (hit) return hit;
+        }
+      }
+      return pool[0] || null;
+    }
+
+    function setMumuVoiceProfile(profileId, { enableTts = true, speakSample = false } = {}) {
+      if (!MUMU_VOICE_PROFILES[profileId]) return;
+      voiceState.voiceProfile = profileId;
+      voiceState.customPitch = null;
+      voiceState.customRate = null;
+      if (enableTts && !voiceState.ttsEnabled) {
+        voiceState.ttsEnabled = true;
+        try { localStorage.setItem(MUMU_TTS_KEY, '1'); } catch (e) {}
+      }
+      saveMumuVoicePrefs();
+      updateVoiceUI();
+      if (speakSample) {
+        const p = MUMU_VOICE_PROFILES[profileId];
+        const sample = profileId === 'anime'
+          ? 'Oii! Agora eu tô com a voz fofinha ativada! Pode mandar o que precisar na cozinha!'
+          : (profileId === 'calma'
+            ? 'Modo de voz calma ativado. Estou pronto para ajudar.'
+            : 'Voz padrão ativada! Estou na escuta.');
+        speakVoiceFeedback(sample);
+        showToast(`${p.emoji} Voz do Mumu: ${p.label}`, 'success');
+      }
+    }
+
+    function updateMumuVoiceSelectFromModal(val) {
+      voiceState.customVoiceURI = val || '';
+      saveMumuVoicePrefs();
+    }
+
+    function updateMumuPitchFromModal(val) {
+      const n = parseFloat(val);
+      if (!Number.isFinite(n)) return;
+      voiceState.customPitch = n;
+      const el = document.getElementById('mumu-pitch-val');
+      if (el) el.textContent = n.toFixed(2);
+      saveMumuVoicePrefs();
+    }
+
+    function updateMumuRateFromModal(val) {
+      const n = parseFloat(val);
+      if (!Number.isFinite(n)) return;
+      voiceState.customRate = n;
+      const el = document.getElementById('mumu-rate-val');
+      if (el) el.textContent = n.toFixed(2) + 'x';
+      saveMumuVoicePrefs();
+    }
+
+    function toggleMumuTtsFromModal(checked) {
+      voiceState.ttsEnabled = !!checked;
+      try { localStorage.setItem(MUMU_TTS_KEY, voiceState.ttsEnabled ? '1' : '0'); } catch (e) {}
+      updateVoiceUI();
+    }
+
+    function openMumuVoiceConfigModal() {
+      const voices = refreshAvailableTtsVoices();
+      const ptVoices = voices.filter(v => /^pt/i.test(v.lang || ''));
+      const otherVoices = voices.filter(v => !/^pt/i.test(v.lang || '')).slice(0, 20);
+      const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
+      const curPitch = voiceState.customPitch !== null ? voiceState.customPitch : prof.pitch;
+      const curRate = voiceState.customRate !== null ? voiceState.customRate : prof.rate;
+
+      const makeOpt = (v) => `<option value="${escHTML(v.voiceURI)}" ${voiceState.customVoiceURI === v.voiceURI ? 'selected' : ''}>${escHTML(v.name)} (${escHTML(v.lang)})</option>`;
+      const voiceOptionsHtml = `
+        <option value="">✨ Automática (melhor voz feminina pt-BR disponível)</option>
+        ${ptVoices.length ? `<optgroup label="Português (Recomendadas)">${ptVoices.map(makeOpt).join('')}</optgroup>` : ''}
+        ${otherVoices.length ? `<optgroup label="Outras vozes do sistema">${otherVoices.map(makeOpt).join('')}</optgroup>` : ''}
+      `;
+
+      openModal(
+        '🎀 Voz e Estilo do Mumu',
+        `<div class="space-y-4">
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed">
+            A voz do Mumu usa o sintetizador nativo do seu navegador (<strong>100% grátis e instantâneo</strong>). No modo <strong>🎀 Fofinha (Anime)</strong>, o Mumu escolhe a voz feminina mais leve instalada e ajusta o tom mais agudo e animado.
+            <span class="block mt-1 text-[11px] text-stone-500">Dica: no <strong>Microsoft Edge</strong> você ganha vozes neurais naturais gratuitas (ex.: <em>Microsoft Francisca</em> e <em>Thalita</em>), que ficam ainda mais fofinhas!</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            ${Object.values(MUMU_VOICE_PROFILES).map(p => `
+              <button type="button" onclick="applyMumuVoicePresetInModal('${p.id}')" class="p-2.5 rounded-xl border text-center text-xs font-bold transition-all ${voiceState.voiceProfile === p.id ? 'bg-orange-50 border-[#C85A32] text-[#C85A32]' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'}">
+                <div class="text-lg mb-0.5">${p.emoji}</div>
+                <div>${escHTML(p.label)}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div>
+            <label for="mumu-voice-select" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Voz instalada neste aparelho (${voices.length} detectadas)</label>
+            <select id="mumu-voice-select" onchange="updateMumuVoiceSelectFromModal(this.value)" class="w-full px-3 py-2 text-xs font-semibold bg-stone-50 border border-stone-300 rounded-xl">
+              ${voiceOptionsHtml}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-stone-700">Tom / Agudo (Pitch)</span>
+                <span id="mumu-pitch-val" class="text-[#C85A32]">${curPitch.toFixed(2)}</span>
+              </div>
+              <input type="range" id="mumu-pitch-range" min="0.7" max="1.95" step="0.02" value="${curPitch}" oninput="updateMumuPitchFromModal(this.value)" class="w-full accent-[#C85A32]" />
+              <div class="flex justify-between text-[10px] text-stone-500"><span>Grave</span><span>Normal (1.0)</span><span>Anime (1.6+)</span></div>
+            </div>
+            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-stone-700">Velocidade (Rate)</span>
+                <span id="mumu-rate-val" class="text-[#2F6F4E]">${curRate.toFixed(2)}x</span>
+              </div>
+              <input type="range" id="mumu-rate-range" min="0.8" max="1.45" step="0.02" value="${curRate}" oninput="updateMumuRateFromModal(this.value)" class="w-full accent-[#2F6F4E]" />
+              <div class="flex justify-between text-[10px] text-stone-500"><span>Devagar</span><span>Normal</span><span>Animada</span></div>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs font-bold text-stone-800 cursor-pointer">
+            <span>Ativar respostas faladas do Mumu</span>
+            <input type="checkbox" ${voiceState.ttsEnabled ? 'checked' : ''} onchange="toggleMumuTtsFromModal(this.checked)" class="w-4 h-4 rounded accent-[#2F6F4E]" />
+          </label>
+        </div>`,
+        `<button type="button" onclick="testMumuVoiceNow()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl">🔊 Testar Voz Agora</button>
+         <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
+      );
+    }
+
+    function applyMumuVoicePresetInModal(profileId) {
+      setMumuVoiceProfile(profileId, { enableTts: true, speakSample: true });
+      openMumuVoiceConfigModal();
+    }
+
+    function testMumuVoiceNow() {
+      if (!voiceState.ttsEnabled) {
+        voiceState.ttsEnabled = true;
+        try { localStorage.setItem(MUMU_TTS_KEY, '1'); } catch (e) {}
+        updateVoiceUI();
+      }
+      const txt = voiceState.voiceProfile === 'anime'
+        ? 'Oii! Eu sou o Mumu da Cozinha Solidária! Prontinho pra ajudar no domingo!'
+        : 'Olá! Eu sou o Mumu da Cozinha Solidária. Pode falar seu comando!';
+      speakVoiceFeedback(txt);
+    }
 
     // Normalização NLU: remove acentos, pontuação não-decimal e padroniza gírias/contrações do português falado
     function normalizeVoiceText(str) {
@@ -15206,36 +15414,60 @@
       return s;
     }
 
-    // Detecta chamada de ativação "Mumu" (incluindo variações fonéticas pt-BR) no início ou no fim da frase
+    // Detecta chamada de ativação "Mumu" com tolerância fonética real p/ Web Speech pt-BR
     function parseMumuWakeCall(rawText) {
       const cleanRaw = String(rawText || '').trim();
       const norm = normalizeVoiceText(cleanRaw);
       if (!norm) return { woke: false, remainderRaw: cleanRaw, remainderNorm: norm };
 
-      const wakeToken = '(?:mumu|mumuzinho|mumo|mu\\s*mu|bumba|boizinho)';
-      const leadRe = new RegExp(`^(?:(?:oi|ola|ei|hey|e\\s+ai|fala|alo|ok|vem|vem\\s+ca|volta|acorda|chama\\s+o|chamar\\s+o|onde\\s+esta\\s+o|o)\\s+)*${wakeToken}(?:[,:\\-\\s]+(.*))?$`, 'i');
+      // Variações fonéticas reais que o reconhecimento pt-BR do Chrome/Edge costuma transcrever para "Mumu"
+      const wakeCore = '(?:mumu|mumuzinho|mumo|momo|momozinho|mimo|mimi|mu\\s*mu|mo\\s*mo|muu+|bumba|boizinho|bubu|numu|lumu|umu|monmu)';
+      const wakeRawCore = '(?:mumu|múmu|mumú|mumuzinho|mumo|momo|momô|momozinho|mimo|mimi|mu[\\s\\-]*mu|mo[\\s\\-]*mo|muu+|bumba|boizinho|bubu|numu|lumu|umu|monmu)';
+      const greetLead = '(?:oi|ola|ei|hey|e\\s+ai|fala|alo|ok|okay|vem|vem\\s+ca|volta|acorda|chama\\s+o|chamar\\s+o|onde\\s+esta\\s+o|meu|o)';
+      const greetLeadRaw = '(?:oi|olá|ola|ei|hey|e\\s+aí|e\\s+ai|fala|alô|alo|ok|okay|vem|vem\\s+cá|vem\\s+ca|volta|acorda|chama\\s+o|chamar\\s+o|cadê\\s+o|cade\\s+o|meu|ô|o)';
+
+      // 1) Início da frase ("Mumu", "Oi Mumu", "Ei Momo, qual a previsão?")
+      const leadRe = new RegExp(`^(?:${greetLead}\\s+)*${wakeCore}(?:[,:\\-\\s]+(.*))?$`, 'i');
       const mLead = norm.match(leadRe);
       if (mLead) {
-        // Extrai o restante preservando a grafia original (para ditado de texto com acentos)
-        const rawLeadRe = /^(?:(?:oi|olá|ola|ei|hey|e\s+aí|e\s+ai|fala|alô|alo|ok|vem|vem\s+cá|vem\s+ca|volta|acorda|chama\s+o|chamar\s+o|cadê\s+o|cade\s+o|ô|o)\s+)*(?:mumu|mumuzinho|mumo|mu\s*mu|múmu|bumba|boizinho)[\s,.:;!\-–—]*(.*)$/i;
+        const rawLeadRe = new RegExp(`^(?:${greetLeadRaw}\\s+)*${wakeRawCore}[\\s,.:;!\\-–—]*(.*)$`, 'i');
         const mRaw = cleanRaw.match(rawLeadRe);
         const remRaw = (mRaw && mRaw[1] ? mRaw[1] : (mLead[1] || '')).trim();
         return { woke: true, remainderRaw: remRaw, remainderNorm: normalizeVoiceText(remRaw) };
       }
 
-      // Chamada no meio/fim da frase (ex.: "ativa o cronômetro, mumu" ou "pode ir embora mumu")
-      const trailRe = new RegExp(`^(.+?)[\\s,]+(?:o\\s+|ei\\s+|oi\\s+)?${wakeToken}$`, 'i');
+      // 1B) Saudação + apelido curto "boi" ou mishearings comuns do Chrome ("ei mudo", "oi mundo", "ei muro", "oi mu")
+      const greetMishear = norm.match(/^(?:oi|ola|ei|hey|e\s+ai|fala|alo|ok|acorda|vem|chama\s+o)\s+(?:boi|mu|mo|mudo|muro|muda|mundo|mulu|nunu|gugu|lulu)(?:[,\-\s]+(.*))?$/i);
+      if (greetMishear) {
+        const rem = (greetMishear[1] || '').trim();
+        return { woke: true, remainderRaw: rem, remainderNorm: normalizeVoiceText(rem) };
+      }
+
+      // 1C) Chamada isolada de 1 palavra muito parecida com "mumu" (Chrome frequentemente ouve "mudo", "momo", "mu", "nunu")
+      const tokens = norm.split(' ').filter(Boolean);
+      if (tokens.length === 1 && tokens[0].length >= 2 && tokens[0].length <= 6) {
+        const w = tokens[0];
+        if (/^(?:mu|mo|mudo|muro|muda|nunu|gugu|lulu|mulu|mumu|momo|mumo|mimo|mimi)$/.test(w)) {
+          return { woke: true, remainderRaw: '', remainderNorm: '' };
+        }
+        if (typeof voiceSimilarity === 'function' && (voiceSimilarity(w, 'mumu') >= 0.72 || voiceSimilarity(w, 'momo') >= 0.75)) {
+          return { woke: true, remainderRaw: '', remainderNorm: '' };
+        }
+      }
+
+      // 2) Chamada no fim da frase (ex.: "ativa o cronômetro, mumu" ou "pode ir embora mumu")
+      const trailRe = new RegExp(`^(.+?)[\\s,]+(?:o\\s+|ei\\s+|oi\\s+)?${wakeCore}$`, 'i');
       const mTrail = norm.match(trailRe);
       if (mTrail) {
-        const rawTrailRe = /^(.+?)[\s,.:;!\-–—]+(?:o\s+|ei\s+|oi\s+)?(?:mumu|mumuzinho|mumo|mu\s*mu|múmu|bumba|boizinho)[.!?,\s]*$/i;
+        const rawTrailRe = new RegExp(`^(.+?)[\\s,.:;!\\-–—]+(?:o\\s+|ei\\s+|oi\\s+)?${wakeRawCore}[.!?,\s]*$`, 'i');
         const mRawT = cleanRaw.match(rawTrailRe);
         const remRaw = (mRawT && mRawT[1] ? mRawT[1] : mTrail[1]).trim();
         return { woke: true, remainderRaw: remRaw, remainderNorm: normalizeVoiceText(remRaw) };
       }
 
-      // Palavra "mumu" isolada em frase curta de chamamento (ex.: "vem aqui mumu", "aparece mumu")
-      if (new RegExp(`\\b${wakeToken}\\b`, 'i').test(norm)) {
-        const strippedRaw = cleanRaw.replace(/\b(?:mumu|mumuzinho|mumo|mu\s*mu|múmu|bumba|boizinho)\b[,.:;!\s]*/gi, ' ').replace(/\s+/g, ' ').trim();
+      // 3) Palavra de ativação em qualquer ponto da frase (ex.: "vem aqui mumu", "aparece mumu")
+      if (new RegExp(`\\b${wakeCore}\\b`, 'i').test(norm)) {
+        const strippedRaw = cleanRaw.replace(new RegExp(`\\b${wakeRawCore}\\b[,.:;!\\s]*`, 'gi'), ' ').replace(/\s+/g, ' ').trim();
         return { woke: true, remainderRaw: strippedRaw, remainderNorm: normalizeVoiceText(strippedRaw) };
       }
 
@@ -15281,15 +15513,16 @@
         osc.connect(gain);
         gain.connect(ctx.destination);
         if (kind === 'wake') {
-          // Chime alegre de despertar do Mumu (3 notas ascendentes)
+          // Chime alegre de despertar (mais agudinho e cintilante no modo Fofinha/Anime!)
+          const isCute = voiceState.voiceProfile === 'anime';
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.08);
-          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          osc.frequency.setValueAtTime(isCute ? 783.99 : 523.25, now);
+          osc.frequency.setValueAtTime(isCute ? 1046.5 : 659.25, now + 0.07);
+          osc.frequency.setValueAtTime(isCute ? 1318.5 : 783.99, now + 0.14);
           gain.gain.setValueAtTime(0.075, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
           osc.start(now);
-          osc.stop(now + 0.34);
+          osc.stop(now + 0.32);
         } else if (kind === 'bye') {
           // Chime suave descendente quando Mumu vai embora
           osc.type = 'sine';
@@ -15331,8 +15564,9 @@
       if (!voiceState.ttsEnabled || !('speechSynthesis' in window) || !text) return;
       try {
         window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         let spoken = String(text)
-          .replace(/[*_`#]+/g, '')
+          .replace(/[*_`#✨🧭⚡✓⚠🎀🎙️🌙]+/g, '')
           .replace(/\s+/g, ' ')
           .trim();
         if (spoken.length > 340) {
@@ -15340,15 +15574,26 @@
           const lastDot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
           spoken = (lastDot > 120 ? cut.slice(0, lastDot + 1) : cut) + ' Veja o detalhe completo na tela.';
         }
+        const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
         const u = new SpeechSynthesisUtterance(spoken);
-        u.lang = 'pt-BR';
-        u.rate = 1.08;
-        const estMs = Math.min(11000, Math.max(1200, spoken.length * 58));
+        const chosenVoice = pickBestMumuVoice(prof.preferFemale);
+        if (chosenVoice) {
+          u.voice = chosenVoice;
+          u.lang = chosenVoice.lang || 'pt-BR';
+        } else {
+          u.lang = 'pt-BR';
+        }
+        u.pitch = voiceState.customPitch !== null ? voiceState.customPitch : prof.pitch;
+        u.rate = voiceState.customRate !== null ? voiceState.customRate : prof.rate;
+
+        const estMs = Math.min(9500, Math.max(900, Math.round((spoken.length * 52) / Math.max(0.8, u.rate))));
         voiceState.ttsBusyUntil = Date.now() + estMs;
-        u.onend = () => { voiceState.ttsBusyUntil = Date.now() + 260; };
+        u.onend = () => { voiceState.ttsBusyUntil = Date.now() + 220; };
         u.onerror = () => { voiceState.ttsBusyUntil = 0; };
         window.speechSynthesis.speak(u);
-      } catch (e) {}
+      } catch (e) {
+        voiceState.ttsBusyUntil = 0;
+      }
     }
 
     // Conversor completo de números falados em português
@@ -16300,6 +16545,22 @@
       if (/\b(?:fica\s+quieto|fique\s+quieto|sem\s+voz|silenciar\s+voz|para\s+de\s+falar|nao\s+fala|mutar\s+voz)\b/.test(norm)) {
         if (voiceState.ttsEnabled) toggleVoiceTts();
         return { ok: true, msg: 'Retorno falado silenciado. Continuo te ouvindo normalmente!' };
+      }
+      if (/\b(?:voz\s+(?:mais\s+)?fof[ai](?:nha)?|voz\s+(?:de\s+)?anime|modo\s+anime|voz\s+kawaii|ficar\s+fof[io](?:nh[oa])?|fala\s+fofinho)\b/.test(norm)) {
+        setMumuVoiceProfile('anime', { enableTts: true, speakSample: false });
+        return { ok: true, msg: 'Oii! Voz fofinha estilo anime ativada! Se quiser ajustar o tom ou testar outras vozes, clique no lacinho 🎀 lá em cima.' };
+      }
+      if (/\b(?:voz\s+normal|voz\s+padrao|voltar\s+voz)\b/.test(norm)) {
+        setMumuVoiceProfile('normal', { enableTts: true, speakSample: false });
+        return { ok: true, msg: 'Voz padrão natural restaurada!' };
+      }
+      if (/\b(?:voz\s+calma|voz\s+suave|voz\s+grave)\b/.test(norm)) {
+        setMumuVoiceProfile('calma', { enableTts: true, speakSample: false });
+        return { ok: true, msg: 'Modo de voz calma ativado!' };
+      }
+      if (/\b(?:configurar\s+voz|mudar\s+a?\s*voz|trocar\s+a?\s*voz|escolher\s+voz|estilo\s+de\s+voz|testar\s+voz)\b/.test(norm)) {
+        openMumuVoiceConfigModal();
+        return { ok: true, msg: 'Abri o seletor de Voz e Estilo do Mumu (Padrão, Fofinha Anime e Calma)!' };
       }
 
       if (/^(?:oi|ola|e\s+ai|fala|salve|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem|como\s+voce\s+esta|esta\s+ai)$/.test(norm)) {
@@ -17603,10 +17864,27 @@
       }
 
       if (hfBtn && wakeLabel) {
-        hfBtn.className = voiceState.wakeEnabled
-          ? 'min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors inline-flex items-center justify-center gap-1.5'
-          : 'min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border border-stone-300 voice-chip bg-white text-stone-700 hover:bg-stone-100 transition-colors inline-flex items-center justify-center gap-1.5';
-        wakeLabel.textContent = voiceState.wakeEnabled ? 'Chamar "Mumu": ON' : 'Chamar "Mumu": OFF';
+        const micActuallyListening = voiceState.listening && (voiceState.mode === 'standby' || voiceState.mode === 'active');
+        if (voiceState.wakeEnabled && micActuallyListening) {
+          hfBtn.className = 'min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border border-emerald-500 bg-[#2F6F4E] text-white transition-colors inline-flex items-center justify-center gap-1.5';
+          wakeLabel.textContent = 'Escuta "Mumu": ON';
+        } else if (voiceState.wakeEnabled) {
+          hfBtn.className = 'min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200 transition-colors inline-flex items-center justify-center gap-1.5';
+          wakeLabel.textContent = 'Ativar escuta "Mumu"';
+        } else {
+          hfBtn.className = 'min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border border-stone-300 voice-chip bg-white text-stone-700 hover:bg-stone-100 transition-colors inline-flex items-center justify-center gap-1.5';
+          wakeLabel.textContent = 'Chamar "Mumu": OFF';
+        }
+      }
+
+      const profBtn = document.getElementById('voice-profile-btn');
+      if (profBtn) {
+        const prof = MUMU_VOICE_PROFILES[voiceState.voiceProfile] || MUMU_VOICE_PROFILES.normal;
+        profBtn.textContent = prof.emoji;
+        profBtn.title = `Estilo de voz: ${prof.label} (clique para mudar ou testar)`;
+        profBtn.classList.toggle('bg-orange-100', voiceState.voiceProfile === 'anime');
+        profBtn.classList.toggle('ring-1', voiceState.voiceProfile === 'anime');
+        profBtn.classList.toggle('ring-orange-300', voiceState.voiceProfile === 'anime');
       }
 
       if (ttsBtn) {
@@ -17614,6 +17892,11 @@
           ? '<i data-lucide="volume-2" class="w-4 h-4 text-[#2F6F4E]"></i>'
           : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
         ttsBtn.title = voiceState.ttsEnabled ? 'Voz do Mumu ATIVADA (clique para silenciar)' : 'Ativar respostas faladas do Mumu';
+      }
+
+      const standbyHeardEl = document.getElementById('voice-standby-heard');
+      if (standbyHeardEl && !isStandby) {
+        standbyHeardEl.classList.add('hidden');
       }
 
       updateMumuLlmStatusBadge();
@@ -17658,7 +17941,7 @@
       }
       if (withGreeting && (wasHidden || wasNotActive)) {
         playVoiceTone('wake');
-        const msg = 'Oi! Mumu na escuta — pode falar!';
+        const msg = voiceState.voiceProfile === 'anime' ? 'Oii! Mumu aqui, prontinho — pode falar!' : 'Oi! Mumu na escuta — pode falar!';
         const fBox = document.getElementById('voice-feedback-box');
         if (fBox) {
           fBox.classList.remove('hidden');
@@ -17720,6 +18003,17 @@
     }
 
     function toggleMumuWakeMode() {
+      if (voiceState.wakeEnabled && !voiceState.listening && voiceState.mode === 'off') {
+        if (voiceState.supported && !voiceState.micDenied) {
+          setMumuMode('standby');
+          showToast('Microfone armado! Agora basta chamar "Mumu" a qualquer momento.', 'success');
+        } else {
+          showToast('Libere o microfone no navegador para usar a escuta "Mumu".', 'warning');
+        }
+        updateVoiceUI();
+        return;
+      }
+
       voiceState.wakeEnabled = !voiceState.wakeEnabled;
       try { localStorage.setItem(MUMU_WAKE_KEY, voiceState.wakeEnabled ? '1' : '0'); } catch (e) {}
       if (voiceState.wakeEnabled) {
@@ -17822,69 +18116,140 @@
       runVoiceCommandText(cmd);
     }
 
-    function handleIncomingSpeechText(rawText, isFinal) {
-      const text = String(rawText || '').trim();
-      if (!text) return;
-      // Evita que o Mumu escute a própria voz sintetizada
-      if (Date.now() < voiceState.ttsBusyUntil) return;
+    function handleIncomingSpeechText(rawText, isFinal, alternatives = []) {
+      const primaryText = String(rawText || '').trim();
+      const candList = [primaryText, ...(Array.isArray(alternatives) ? alternatives : [])]
+        .map(x => String(x || '').trim())
+        .filter((x, i, arr) => x && arr.indexOf(x) === i);
+      if (!candList.length) return;
 
-      // Modo STANDBY: só reage quando o usuário chama "Mumu" (mesmo se o Mumu estiver sumido da tela!)
+      // Barge-in: se o usuário chamar explicitamente "Mumu" enquanto ele fala, interrompe o TTS na hora!
+      let matchedWake = null;
+      let matchedWakeText = primaryText;
+      for (const cand of candList) {
+        const w = parseMumuWakeCall(cand);
+        if (w.woke) {
+          matchedWake = w;
+          matchedWakeText = cand;
+          break;
+        }
+      }
+
+      if (Date.now() < voiceState.ttsBusyUntil) {
+        if (matchedWake && ('speechSynthesis' in window)) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          voiceState.ttsBusyUntil = 0;
+        } else {
+          return;
+        }
+      }
+
+      // Modo STANDBY: testa TODAS as hipóteses (até 5) contra "Mumu" + variações fonéticas pt-BR
       if (voiceState.mode === 'standby') {
-        const wake = parseMumuWakeCall(text);
-        if (!wake.woke) return;
+        const standbyHeardEl = document.getElementById('voice-standby-heard');
+        if (standbyHeardEl && voiceState.panelOpen) {
+          standbyHeardEl.classList.remove('hidden');
+          standbyHeardEl.textContent = `🎤 Ouvido em espera: “${primaryText}”`;
+        }
 
-        // Se só chamou "Mumu" (ainda interim ou final), já acorda imediatamente na tela!
-        if (!wake.remainderRaw) {
+        if (!matchedWake) return;
+
+        // Se só chamou "Mumu" (sem comando ainda), acorda imediatamente e evita disparo duplicado quando o isFinal chegar
+        if (!matchedWake.remainderRaw) {
+          voiceState.hidden = false;
+          voiceState.panelOpen = true;
+          voiceState.mode = 'active';
+          voiceState.wakeConsumedUntil = Date.now() + 2400;
+          playVoiceTone('wake');
+          updateVoiceUI();
+          const tBox = document.getElementById('voice-transcript-box');
+          if (tBox) tBox.textContent = `“${matchedWakeText}”`;
+          const fBox = document.getElementById('voice-feedback-box');
+          const wakeMsg = voiceState.voiceProfile === 'anime'
+            ? 'Oii! Mumu aqui, prontinho — pode falar!'
+            : 'Oi! Mumu na escuta — pode falar!';
+          if (fBox) {
+            fBox.classList.remove('hidden');
+            fBox.className = 'text-xs font-bold pt-1.5 border-t border-stone-200/60 text-[#2F6F4E]';
+            fBox.textContent = '✓ ' + wakeMsg;
+          }
           if (isFinal) {
-            summonMumu(true);
-            const tBox = document.getElementById('voice-transcript-box');
-            if (tBox) tBox.textContent = `“${text}”`;
-          } else {
-            // Mostra visualmente instantâneo ao ouvir "Mumu"
-            voiceState.hidden = false;
-            voiceState.panelOpen = true;
-            voiceState.mode = 'active';
-            playVoiceTone('wake');
-            updateVoiceUI();
-            const tBox = document.getElementById('voice-transcript-box');
-            if (tBox) tBox.textContent = `“${text}...”`;
+            showToast(wakeMsg, 'success');
+            if (voiceState.ttsEnabled) speakVoiceFeedback(voiceState.voiceProfile === 'anime' ? 'Oii! Pode falar!' : 'Oi! Pode falar!');
           }
           return;
         }
 
-        // Chamou "Mumu" + comando na mesma frase -> espera finalizar e executa tudo!
-        if (isFinal) {
-          const dedupKey = normalizeVoiceText(text);
-          if (dedupKey === voiceState.lastHandledKey && Date.now() - voiceState.lastHandledAt < 1200) return;
-          voiceState.lastHandledKey = dedupKey;
-          voiceState.lastHandledAt = Date.now();
-
-          const isBye = isDismissMumuPhrase(wake.remainderNorm);
-          if (!isBye) {
+        // Chamou "Mumu" + comando na mesma frase: mostra o painel no interim e executa no isFinal!
+        if (!isFinal) {
+          const isByePreview = isDismissMumuPhrase(matchedWake.remainderNorm);
+          if (!isByePreview && (voiceState.hidden || !voiceState.panelOpen)) {
             voiceState.hidden = false;
             voiceState.panelOpen = true;
-            voiceState.mode = 'active';
             updateVoiceUI();
           }
-          routeMumuCommandHybrid(text);
+          const tBox = document.getElementById('voice-transcript-box');
+          if (tBox) tBox.textContent = `“${matchedWakeText}...”`;
+          return;
         }
+
+        const dedupKey = normalizeVoiceText(matchedWakeText);
+        if (dedupKey === voiceState.lastHandledKey && Date.now() - voiceState.lastHandledAt < 1200) return;
+        voiceState.lastHandledKey = dedupKey;
+        voiceState.lastHandledAt = Date.now();
+
+        const isBye = isDismissMumuPhrase(matchedWake.remainderNorm);
+        if (!isBye) {
+          voiceState.hidden = false;
+          voiceState.panelOpen = true;
+          voiceState.mode = 'active';
+          updateVoiceUI();
+        }
+        routeMumuCommandHybrid(matchedWakeText);
         return;
       }
 
       // Modo ATIVO: mostra transcrição ao vivo e executa qualquer frase natural finalizada
       if (voiceState.mode === 'active') {
+        const displayTxt = matchedWake ? matchedWakeText : primaryText;
         const tBox = document.getElementById('voice-transcript-box');
-        if (tBox) tBox.textContent = `“${text}”`;
+        if (tBox) tBox.textContent = `“${displayTxt}”`;
 
         if (isFinal) {
-          const dedupKey = normalizeVoiceText(text);
+          if (matchedWake && !matchedWake.remainderRaw && Date.now() < voiceState.wakeConsumedUntil) {
+            voiceState.wakeConsumedUntil = 0;
+            return;
+          }
+
+          const dedupKey = normalizeVoiceText(displayTxt);
           if (dedupKey === voiceState.lastHandledKey && Date.now() - voiceState.lastHandledAt < 1200) return;
           voiceState.lastHandledKey = dedupKey;
           voiceState.lastHandledAt = Date.now();
 
-          routeMumuCommandHybrid(text);
+          routeMumuCommandHybrid(displayTxt);
         }
       }
+    }
+
+    function scheduleVoiceRestart(delayMs = 300) {
+      if ((voiceState.mode !== 'standby' && voiceState.mode !== 'active') || voiceState.micDenied) return;
+      clearTimeout(voiceState.restartTimer);
+      voiceState.restartTimer = setTimeout(() => {
+        if ((voiceState.mode !== 'standby' && voiceState.mode !== 'active') || voiceState.listening || voiceState.micDenied) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        try {
+          if (voiceState.recognition) {
+            try { voiceState.recognition.onend = null; voiceState.recognition.abort(); } catch (e) {}
+            voiceState.recognition = null;
+          }
+          voiceState.recognition = setupSpeechRecognition();
+          if (voiceState.recognition) voiceState.recognition.start();
+        } catch (e) {
+          voiceState.restartAttempts = Math.min(6, (voiceState.restartAttempts || 0) + 1);
+          const nextDelay = Math.min(3500, 400 * Math.pow(1.6, voiceState.restartAttempts));
+          scheduleVoiceRestart(nextDelay);
+        }
+      }, delayMs);
     }
 
     function setupSpeechRecognition() {
@@ -17893,27 +18258,42 @@
       const rec = new SR();
       rec.lang = 'pt-BR';
       rec.interimResults = true;
-      rec.maxAlternatives = 1;
+      rec.maxAlternatives = 5;
       rec.continuous = true;
 
       rec.onstart = () => {
         voiceState.listening = true;
         voiceState.micDenied = false;
+        voiceState.restartAttempts = 0;
         updateVoiceUI();
       };
 
       rec.onresult = (event) => {
         let interim = '';
         let finalText = '';
+        const interimAlts = [];
+        const finalAlts = [];
+
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalText += piece;
-          else interim += piece;
+          const res = event.results[i];
+          const topPiece = res[0] ? res[0].transcript : '';
+          if (res.isFinal) {
+            finalText += topPiece;
+            for (let a = 1; a < res.length; a++) {
+              if (res[a]?.transcript) finalAlts.push(res[a].transcript.trim());
+            }
+          } else {
+            interim += topPiece;
+            for (let a = 1; a < res.length; a++) {
+              if (res[a]?.transcript) interimAlts.push(res[a].transcript.trim());
+            }
+          }
         }
+
         if (finalText.trim()) {
-          handleIncomingSpeechText(finalText.trim(), true);
+          handleIncomingSpeechText(finalText.trim(), true, finalAlts);
         } else if (interim.trim()) {
-          handleIncomingSpeechText(interim.trim(), false);
+          handleIncomingSpeechText(interim.trim(), false, interimAlts);
         }
       };
 
@@ -17925,8 +18305,14 @@
           voiceState.hidden = false;
           updateVoiceUI();
           showToast('Permissão do microfone negada. Libere o microfone no cadeado da barra de endereço.', 'error');
+        } else if (event.error === 'audio-capture') {
+          voiceState.listening = false;
+          updateVoiceUI();
+          if (voiceState.mode === 'active') {
+            showToast('Nenhum microfone encontrado ou em uso por outro app.', 'warning');
+          }
         } else if (event.error === 'no-speech' || event.error === 'aborted') {
-          // Silencioso em modo contínuo / standby (recomeça automaticamente no onend)
+          // Silencioso em modo contínuo / standby (recupera no onend)
         } else if (voiceState.mode === 'active') {
           showToast(`Reconhecimento de voz reiniciando (${event.error}).`, 'info');
         }
@@ -17935,17 +18321,8 @@
       rec.onend = () => {
         voiceState.listening = false;
         updateVoiceUI();
-        // Auto-reconecta continuamente tanto em STANDBY (esperando "Mumu") quanto em ACTIVE
         if ((voiceState.mode === 'standby' || voiceState.mode === 'active') && !voiceState.micDenied) {
-          clearTimeout(voiceState.restartTimer);
-          voiceState.restartTimer = setTimeout(() => {
-            if ((voiceState.mode === 'standby' || voiceState.mode === 'active') && !voiceState.listening && !voiceState.micDenied) {
-              try {
-                voiceState.recognition = setupSpeechRecognition();
-                voiceState.recognition.start();
-              } catch (e) {}
-            }
-          }, 320);
+          scheduleVoiceRestart(260);
         }
       };
 
@@ -17955,6 +18332,7 @@
     function setMumuMode(newMode) {
       clearTimeout(voiceState.restartTimer);
       voiceState.mode = newMode;
+      voiceState.restartAttempts = 0;
 
       if (newMode === 'off') {
         voiceState.listening = false;
@@ -17980,11 +18358,16 @@
       }
 
       try {
+        if (voiceState.recognition) {
+          try { voiceState.recognition.onend = null; voiceState.recognition.abort(); } catch (e) {}
+          voiceState.recognition = null;
+        }
         voiceState.recognition = setupSpeechRecognition();
         voiceState.recognition.start();
       } catch (e) {
         voiceState.listening = false;
         updateVoiceUI();
+        scheduleVoiceRestart(450);
       }
     }
 
@@ -18008,6 +18391,12 @@
     }
 
     function initVoiceAssistant() {
+      // Pré-carrega catálogo de vozes TTS do navegador (necessário no Chrome/Edge)
+      refreshAvailableTtsVoices();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => { refreshAvailableTtsVoices(); };
+      }
+
       document.addEventListener('focusin', (e) => {
         const tag = e.target && e.target.tagName;
         if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.target.id !== 'voice-manual-input') {
@@ -18025,6 +18414,21 @@
           }
         }
       });
+
+      // Recupera automaticamente a escuta ao voltar para a aba do navegador
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && (voiceState.mode === 'standby' || voiceState.mode === 'active') && !voiceState.listening && !voiceState.micDenied) {
+          scheduleVoiceRestart(350);
+        }
+      });
+
+      // Watchdog leve: garante que a escuta "Mumu" nunca morra silenciosamente no Chrome/Edge
+      clearInterval(voiceState.watchdogTimer);
+      voiceState.watchdogTimer = setInterval(() => {
+        if (!document.hidden && (voiceState.mode === 'standby' || voiceState.mode === 'active') && !voiceState.listening && !voiceState.micDenied) {
+          scheduleVoiceRestart(250);
+        }
+      }, 4500);
 
       // Se a permissão do microfone já foi concedida antes, já ativa a escuta "Mumu" automaticamente!
       tryAutoArmMumuStandby();
