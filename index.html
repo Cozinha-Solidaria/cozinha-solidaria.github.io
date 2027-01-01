@@ -2518,8 +2518,6 @@
         </div>
       </div>
 
-      <!-- Bloco 4: Financiamento Coletivo CAPEX via Pix (BR Code EMV + QR Code Offline) -->
-      <div id="capex-pix-crowdfunding-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"></div>
     </section>
 
     <!-- ===================================================================== -->
@@ -3963,15 +3961,6 @@
         showHistoryTable: false,
         useWeatherComfortInRp: true,
         selectedMqoKeys: { chuva_cozinha: true, frio_cozinha: false, feriado_emenda: true }
-      },
-      // Bloco 4: Nutrição (TACO), Cartaz Canvas, Pix CAPEX, SHA-256 PDF & Boletim
-      pixCapex: {
-        chave: '',
-        beneficiario: 'AMORCRUSP COZINHA SOL',
-        cidade: 'SAO PAULO',
-        selectedCapexId: null,
-        customAmount: 10,
-        arrecadado_por_item: {}
       }
     };
 
@@ -4117,14 +4106,6 @@
         if (typeof saveOpSession === 'function') saveOpSession();
       }
 
-      const pixCfg = (cfgs || []).find(c => c.chave === 'pix_capex_config');
-      if (pixCfg && pixCfg.valor && typeof pixCfg.valor === 'object') {
-        state.pixCapex = normalizePixCapexState(pixCfg.valor);
-        savePixCapexLocal();
-      } else {
-        state.pixCapex = loadPixCapexLocal();
-      }
-
       const varCfg = (cfgs || []).find(c => c.chave === 'variacoes_params');
       if (varCfg && varCfg.valor && typeof varCfg.valor === 'object') {
         state.varParams = { ...state.varParams, ...varCfg.valor };
@@ -4266,11 +4247,6 @@
           } else {
             state.weatherHolidays = loadWeatherHolidaysLocal();
           }
-          if (saved.pixCapex && typeof saved.pixCapex === 'object') {
-            state.pixCapex = normalizePixCapexState(saved.pixCapex);
-          } else {
-            state.pixCapex = loadPixCapexLocal();
-          }
           if (typeof saved.custoPadraoDefault === 'number') state.custoPadraoDefault = saved.custoPadraoDefault;
           syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
@@ -4296,7 +4272,6 @@
       state.priceHistory = loadPriceHistoryLocal();
       backfillPriceHistoryFromEditions();
       state.weatherHolidays = loadWeatherHolidaysLocal();
-      state.pixCapex = loadPixCapexLocal();
       applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
       syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
@@ -4323,14 +4298,12 @@
           skuDepara: state.skuDepara,
           priceHistory: state.priceHistory,
           weatherHolidays: getPersistableWeatherCache(),
-          pixCapex: getPersistablePixCapex(),
           custoPadraoDefault: state.custoPadraoDefault
         }));
         saveRecipeCostCatalogLocal();
         saveSkuDeparaLocal();
         savePriceHistoryLocal();
         saveWeatherHolidaysLocal();
-        savePixCapexLocal();
       } catch (e) {}
     }
 
@@ -4601,7 +4574,6 @@
           clima_feriados_cache: getPersistableWeatherCache(),
           operacao_etapas_sessao: typeof buildStageTimerSnapshot === 'function' ? buildStageTimerSnapshot() : null,
           fila_offline_pendente: typeof getOfflineQueue === 'function' ? getOfflineQueue() : [],
-          pix_capex_financiamento: typeof getPersistablePixCapex === 'function' ? getPersistablePixCapex() : null,
           panela_reversa: {
             budget: state.reversePot.budget,
             mode: state.reversePot.mode,
@@ -5530,16 +5502,6 @@
         example: 'No sábado à noite, a gestão abre a Aba 7, clica em "Gerar Cartaz PNG", ajusta o horário ("Domingo · 19h30") e baixa a arte pronta junto com a legenda copiada para os grupos do CRUSP.',
         note: 'Funciona 100% offline usando os dados locais e as logos já embutidas no arquivo único.',
         related: ['tabela_taco', 'bom', 'boletim_webhook']
-      },
-      pix_emv_capex: {
-        term: 'Pix EMV (BR Code) · CAPEX Coletivo',
-        full: 'Padrão EMV QRCPS-MPM do Banco Central com CRC16-CCITT para Vaquinha de Equipamentos',
-        category: 'custos',
-        summary: 'Permite que moradores e apoiadores financiem coletivamente equipamentos específicos da Matriz de CAPEX (Aba 5) — como panelões, facas ou balança — escaneando um QR Code Pix gerado localmente no padrão oficial do Banco Central (BR Code EMV + CRC16-CCITT 0x1021) com identificador do item (TxID) e valor da cota.',
-        formula: 'Payload EMV (GUI br.gov.bcb.pix + Chave + Valor + TxID) + CRC16-CCITT (0xFFFF / 0x1021) → QR Code ISO 18004',
-        example: 'Para uma panela de R$ 180 no topo do ranking CAPEX, o morador escolhe uma cota de R$ 10, escaneia o QR Code ou usa o Copia-e-Cola, e a Gestão atualiza o valor arrecadado na barra de progresso transparente.',
-        note: 'Segurança e transparência: o sistema nunca traz chave Pix fictícia pré-preenchida. A geração de QR Code só ativa após a Gestão cadastrar a chave Pix oficial da AMORCRUSP.',
-        related: ['capex', 'score_capex', 'auditoria']
       },
       sha256_pdf: {
         term: 'Selo Criptográfico SHA-256 (PDF)',
@@ -8587,10 +8549,7 @@
         <tr class="hover:bg-stone-50/70 transition-colors ${c.status === 'Adquirido' ? 'opacity-70' : ''}">
           <td class="py-3 px-3 text-center whitespace-nowrap">${getCapexPriorityBadge(c)}</td>
           <td class="py-3 px-4">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-bold text-stone-900">${escHTML(c.item)}</span>
-              ${c.status !== 'Adquirido' ? `<button type="button" onclick="focusCapexPixItem(${c.id})" title="Apoiar este equipamento via Pix EMV (Financiamento Coletivo)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-[#2F6F4E] border border-emerald-200 transition-colors">💚 Apoiar Pix</button>` : ''}
-            </div>
+            <div class="font-bold text-stone-900">${escHTML(c.item)}</div>
             <div class="text-xs text-stone-500 max-w-md">${escHTML(c.justificativa || '–')}</div>
           </td>
           <td class="py-3 px-3 whitespace-nowrap">
@@ -8625,7 +8584,6 @@
           ${gestao ? `<td class="py-3 px-3 text-center"><button onclick="confirmDeleteCapex(${c.id})" title="Remover equipamento" class="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>` : ''}
         </tr>
       `).join('') : `<tr><td colspan="${gestao ? 9 : 8}" class="py-10 text-center text-stone-400 text-sm">Nenhum equipamento encontrado.</td></tr>`;
-      if (typeof renderCapexPixPanel === 'function') renderCapexPixPanel();
       lucide.createIcons();
     }
 
@@ -17169,7 +17127,7 @@
         return { ok: true, msg: 'Abri meu guia de comandos! Você pode navegar abas, mudar modelos, ligar cronômetro, contar/desfazer pratos, editar estoque e fazer perguntas.' };
       }
 
-      // Bloco 4: Nutrição (TACO), Cartaz Canvas, Pix CAPEX, SHA-256 PDF & Boletim Semanal
+      // Bloco 4: Nutrição (TACO), Cartaz Canvas, SHA-256 PDF & Boletim Semanal
       if (/\b(?:tabela\s+taco|nutricao|nutricional|calorias|proteinas?|alergenos?)\b/.test(norm)) {
         switchTab('receitas');
         setTimeout(() => document.getElementById('taco-nutrition-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
@@ -17184,12 +17142,6 @@
       if (/\b(?:gerar\s+cartaz|criar\s+cartaz|fazer\s+cartaz|abrir\s+cartaz|cartaz\s+(?:de\s+divulgacao|do\s+domingo|stories|feed|png))\b/.test(norm)) {
         openPosterGeneratorModal();
         return { ok: true, msg: 'Abri o Gerador de Cartazes PNG (Stories 1080×1920 e Feed 1080×1350) com o cardápio atual!' };
-      }
-      if (/\b(?:pix\s+capex|vaquinha|financiamento\s+coletivo|qr\s*code\s+pix|apoiar\s+equipamento)\b/.test(norm)) {
-        switchTab('capex');
-        setTimeout(() => document.getElementById('capex-pix-crowdfunding-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
-        const configured = !!(state.pixCapex?.chave || '').trim();
-        return { ok: true, msg: configured ? 'Abri o Financiamento Coletivo CAPEX via Pix EMV na Aba 5!' : 'Abri o painel Pix CAPEX na Aba 5 — a Gestão pode cadastrar a chave Pix oficial da AMORCRUSP para gerar os QR Codes!' };
       }
       if (/\b(?:verificar\s+(?:sha|hash|integridade|pdf)|selo\s+sha|hash\s+do\s+pdf|sha\s*256)\b/.test(norm)) {
         switchTab('auditoria');
@@ -26725,7 +26677,6 @@ serve(async (req) => {
           skuDepara: state.skuDepara,
           priceHistory: state.priceHistory,
           weatherHolidays: getPersistableWeatherCache(),
-          pixCapex: getPersistablePixCapex(),
           custoPadraoDefault: state.custoPadraoDefault,
           dbFlags: { ...dbFlags }
         };
@@ -26762,7 +26713,6 @@ serve(async (req) => {
         if (snap.skuDepara) state.skuDepara = { ...snap.skuDepara };
         if (snap.priceHistory) state.priceHistory = normalizePriceHistoryState(snap.priceHistory);
         if (snap.weatherHolidays) state.weatherHolidays = normalizeWeatherHolidaysState(snap.weatherHolidays);
-        if (snap.pixCapex) state.pixCapex = normalizePixCapexState(snap.pixCapex);
         if (snap.custoPadraoDefault) state.custoPadraoDefault = Number(snap.custoPadraoDefault) || 7.50;
         if (snap.dbFlags) Object.assign(dbFlags, snap.dbFlags);
         if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
@@ -27058,10 +27008,9 @@ self.addEventListener('fetch', (event) => {
 
 
     // =========================================================================
-    // 25. BLOCO 4 — NUTRIÇÃO (TACO), CARTAZ CANVAS PNG, FINANCIAMENTO PIX CAPEX
-    //     (EMV BR CODE + QR OFFLINE), SELO SHA-256 PDF & BOLETIM WEBHOOKS
+    // 25. BLOCO 4 — NUTRIÇÃO (TACO), CARTAZ CANVAS PNG, SELO SHA-256 PDF
+    //     & BOLETIM SEMANAL (WHATSAPP · DISCORD · TELEGRAM)
     // =========================================================================
-    const PIX_CAPEX_LOCAL_KEY = 'cozinha_solidaria_pix_capex_v1';
     const PDF_SEALS_LOCAL_KEY = 'cozinha_solidaria_pdf_seals_v1';
     const WEBHOOKS_LOCAL_KEY = 'cozinha_solidaria_webhooks_local_v1';
 
@@ -27588,495 +27537,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // -------------------------------------------------------------------------
-    // C) FINANCIAMENTO COLETIVO CAPEX VIA PIX (BR CODE EMV + QR CODE OFFLINE)
-    // -------------------------------------------------------------------------
-    function normalizePixCapexState(raw) {
-      const base = { chave: '', beneficiario: 'AMORCRUSP COZINHA SOL', cidade: 'SAO PAULO', selectedCapexId: null, customAmount: 10, arrecadado_por_item: {} };
-      if (!raw || typeof raw !== 'object') return base;
-      return {
-        ...base,
-        chave: String(raw.chave || '').trim(),
-        beneficiario: String(raw.beneficiario || base.beneficiario).trim().slice(0, 25),
-        cidade: String(raw.cidade || base.cidade).trim().slice(0, 15),
-        selectedCapexId: raw.selectedCapexId || null,
-        customAmount: Number(raw.customAmount) >= 0 ? Number(raw.customAmount) : 10,
-        arrecadado_por_item: (raw.arrecadado_por_item && typeof raw.arrecadado_por_item === 'object') ? { ...raw.arrecadado_por_item } : {}
-      };
-    }
-
-    function getPersistablePixCapex() {
-      const p = normalizePixCapexState(state.pixCapex);
-      return { chave: p.chave, beneficiario: p.beneficiario, cidade: p.cidade, arrecadado_por_item: p.arrecadado_por_item };
-    }
-
-    function savePixCapexLocal() {
-      try { localStorage.setItem(PIX_CAPEX_LOCAL_KEY, JSON.stringify(getPersistablePixCapex())); } catch (e) {}
-    }
-
-    function loadPixCapexLocal() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(PIX_CAPEX_LOCAL_KEY) || 'null');
-        return normalizePixCapexState(saved);
-      } catch (e) {
-        return normalizePixCapexState(null);
-      }
-    }
-
-    function sanitizePixAscii(str, maxLen) {
-      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 \-./]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen).toUpperCase();
-    }
-
-    function emvField(id, val) {
-      const s = String(val);
-      return `${id}${String(s.length).padStart(2, '0')}${s}`;
-    }
-
-    function crc16Ccitt(str) {
-      const bytes = new TextEncoder().encode(str);
-      let crc = 0xFFFF;
-      for (let i = 0; i < bytes.length; i++) {
-        crc ^= (bytes[i] << 8);
-        for (let b = 0; b < 8; b++) {
-          crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
-        }
-      }
-      return crc.toString(16).toUpperCase().padStart(4, '0');
-    }
-
-    function buildPixBrCode({ key, merchantName, merchantCity, amount, txid, description }) {
-      const cleanKey = String(key || '').trim();
-      if (!cleanKey) return '';
-      const gui = emvField('00', 'br.gov.bcb.pix');
-      const keyFld = emvField('01', cleanKey);
-      const descClean = sanitizePixAscii(description || '', 30);
-      const descFld = descClean ? emvField('02', descClean) : '';
-      const mai = emvField('26', gui + keyFld + descFld);
-      const amtNum = Number(amount);
-      const amtFld = (Number.isFinite(amtNum) && amtNum > 0) ? emvField('54', amtNum.toFixed(2)) : '';
-      const nameClean = sanitizePixAscii(merchantName || 'AMORCRUSP', 25) || 'AMORCRUSP';
-      const cityClean = sanitizePixAscii(merchantCity || 'SAO PAULO', 15) || 'SAO PAULO';
-      const txClean = String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
-      const addData = emvField('62', emvField('05', txClean));
-
-      const base = emvField('00', '01') + mai + emvField('52', '0000') + emvField('53', '986') + amtFld + emvField('58', 'BR') + emvField('59', nameClean) + emvField('60', cityClean) + addData + '6304';
-      return base + crc16Ccitt(base);
-    }
-
-    const QR_M_SPEC = {
-      1: [26, 10, 1, 16, 0, 0], 2: [44, 16, 1, 28, 0, 0], 3: [70, 26, 1, 44, 0, 0],
-      4: [100, 18, 2, 32, 0, 0], 5: [134, 24, 2, 43, 0, 0], 6: [172, 16, 4, 27, 0, 0],
-      7: [196, 18, 4, 31, 0, 0], 8: [242, 22, 2, 38, 2, 39], 9: [292, 22, 3, 36, 2, 37],
-      10: [346, 26, 4, 43, 1, 44], 11: [404, 30, 1, 50, 4, 51], 12: [466, 22, 6, 36, 2, 37],
-      13: [532, 22, 8, 37, 1, 38], 14: [581, 24, 4, 40, 5, 41], 15: [655, 24, 5, 41, 5, 42]
-    };
-    const QR_ALIGN_POS = {
-      1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34],
-      7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50],
-      11: [6, 30, 54], 12: [6, 32, 58], 13: [6, 34, 62], 14: [6, 26, 46, 66], 15: [6, 26, 48, 70]
-    };
-    const QR_GF_EXP = new Uint8Array(512);
-    const QR_GF_LOG = new Uint8Array(256);
-    (function initQrGf() {
-      let x = 1;
-      for (let i = 0; i < 255; i++) {
-        QR_GF_EXP[i] = x; QR_GF_LOG[x] = i;
-        x <<= 1; if (x & 0x100) x ^= 0x11D;
-      }
-      for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
-    })();
-
-    function qrGfMul(a, b) { return (a === 0 || b === 0) ? 0 : QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]]; }
-    function qrRsEncode(data, ecLen) {
-      let poly = [1];
-      for (let i = 0; i < ecLen; i++) {
-        const nxt = new Array(poly.length + 1).fill(0);
-        const f = QR_GF_EXP[i];
-        for (let j = 0; j < poly.length; j++) { nxt[j] ^= poly[j]; nxt[j + 1] ^= qrGfMul(poly[j], f); }
-        poly = nxt;
-      }
-      const rem = data.concat(new Array(ecLen).fill(0));
-      for (let i = 0; i < data.length; i++) {
-        const coef = rem[i];
-        if (coef !== 0) for (let j = 1; j < poly.length; j++) rem[i + j] ^= qrGfMul(poly[j], coef);
-      }
-      return rem.slice(data.length);
-    }
-
-    function encodeQrMatrixM(text) {
-      const raw = Array.from(new TextEncoder().encode(String(text || '')));
-      let ver = 0;
-      for (let v = 1; v <= 15; v++) {
-        const sp = QR_M_SPEC[v];
-        const cap = sp[2] * sp[3] + sp[4] * sp[5];
-        if (4 + (v <= 9 ? 8 : 16) + raw.length * 8 <= cap * 8) { ver = v; break; }
-      }
-      if (!ver) return null;
-      const [, ecLen, g1b, g1d, g2b, g2d] = QR_M_SPEC[ver];
-      const dataCap = g1b * g1d + g2b * g2d;
-      const bits = [];
-      const pushBits = (val, n) => { for (let k = n - 1; k >= 0; k--) bits.push((val >> k) & 1); };
-      pushBits(4, 4);
-      pushBits(raw.length, ver <= 9 ? 8 : 16);
-      raw.forEach(b => pushBits(b, 8));
-      for (let i = 0, lim = Math.min(4, dataCap * 8 - bits.length); i < lim; i++) bits.push(0);
-      while (bits.length % 8 !== 0) bits.push(0);
-      const codewords = [];
-      for (let i = 0; i < bits.length; i += 8) {
-        let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
-        codewords.push(v);
-      }
-      const pad = [0xEC, 0x11]; let pi = 0;
-      while (codewords.length < dataCap) { codewords.push(pad[pi & 1]); pi++; }
-
-      const blocksD = [], blocksE = []; let off = 0;
-      for (let i = 0; i < g1b; i++) { const blk = codewords.slice(off, off + g1d); off += g1d; blocksD.push(blk); blocksE.push(qrRsEncode(blk, ecLen)); }
-      for (let i = 0; i < g2b; i++) { const blk = codewords.slice(off, off + g2d); off += g2d; blocksD.push(blk); blocksE.push(qrRsEncode(blk, ecLen)); }
-
-      const finalCw = [];
-      const maxD = Math.max(...blocksD.map(b => b.length));
-      for (let i = 0; i < maxD; i++) blocksD.forEach(b => { if (i < b.length) finalCw.push(b[i]); });
-      for (let i = 0; i < ecLen; i++) blocksE.forEach(e => finalCw.push(e[i]));
-
-      const size = ver * 4 + 17;
-      const base = Array.from({ length: size }, () => new Uint8Array(size));
-      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
-      const setF = (r, c, val) => { base[r][c] = val ? 1 : 0; isFunc[r][c] = 1; };
-
-      const drawFinder = (r0, c0) => {
-        for (let dr = -1; dr <= 7; dr++) {
-          for (let dc = -1; dc <= 7; dc++) {
-            const r = r0 + dr, c = c0 + dc;
-            if (r >= 0 && r < size && c >= 0 && c < size) {
-              const inO = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
-              setF(r, c, inO && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)));
-            }
-          }
-        }
-      };
-      drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
-      for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
-
-      const apos = QR_ALIGN_POS[ver];
-      for (let ri = 0; ri < apos.length; ri++) {
-        for (let ci = 0; ci < apos.length; ci++) {
-          if ((ri === 0 && ci === 0) || (ri === 0 && ci === apos.length - 1) || (ri === apos.length - 1 && ci === 0)) continue;
-          const r = apos[ri], c = apos[ci];
-          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setF(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
-        }
-      }
-      setF(size - 8, 8, 1);
-
-      for (let i = 0; i < 9; i++) { if (i !== 6) { isFunc[8][i] = 1; isFunc[i][8] = 1; } }
-      for (let i = 0; i < 8; i++) { isFunc[8][size - 1 - i] = 1; isFunc[size - 1 - i][8] = 1; }
-
-      if (ver >= 7) {
-        let vRem = ver << 12;
-        for (let i = 5; i >= 0; i--) if (vRem & (1 << (i + 12))) vRem ^= (0x1F25 << i);
-        const vBits = (ver << 12) | vRem;
-        for (let i = 0; i < 18; i++) {
-          const bit = (vBits >> i) & 1;
-          const a = size - 11 + (i % 3), b = Math.floor(i / 3);
-          setF(b, a, bit); setF(a, b, bit);
-        }
-      }
-
-      const dataBits = [];
-      finalCw.forEach(cw => { for (let k = 7; k >= 0; k--) dataBits.push((cw >> k) & 1); });
-      let bi = 0, up = true, col = size - 1;
-      while (col > 0) {
-        if (col === 6) col--;
-        for (let step = 0; step < size; step++) {
-          const r = up ? (size - 1 - step) : step;
-          for (let dc = 0; dc >= -1; dc--) {
-            const c = col + dc;
-            if (!isFunc[r][c]) { base[r][c] = bi < dataBits.length ? dataBits[bi] : 0; bi++; }
-          }
-        }
-        up = !up; col -= 2;
-      }
-
-      const pos1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
-      const pos2 = [[size-1,8],[size-2,8],[size-3,8],[size-4,8],[size-5,8],[size-6,8],[size-7,8],[8,size-8],[8,size-7],[8,size-6],[8,size-5],[8,size-4],[8,size-3],[8,size-2],[8,size-1]];
-
-      let bestMat = null, bestPen = 1e9;
-      for (let maskId = 0; maskId < 8; maskId++) {
-        const m = base.map(row => new Uint8Array(row));
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c < size; c++) {
-            if (isFunc[r][c]) continue;
-            const flip = maskId === 0 ? ((r + c) % 2 === 0)
-              : maskId === 1 ? (r % 2 === 0)
-              : maskId === 2 ? (c % 3 === 0)
-              : maskId === 3 ? ((r + c) % 3 === 0)
-              : maskId === 4 ? ((Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0)
-              : maskId === 5 ? (((r * c) % 2) + ((r * c) % 3) === 0)
-              : maskId === 6 ? ((((r * c) % 2) + ((r * c) % 3)) % 2 === 0)
-              : ((((r + c) % 2) + ((r * c) % 3)) % 2 === 0);
-            if (flip) m[r][c] ^= 1;
-          }
-        }
-        const fmtData = maskId;
-        let rem = fmtData << 10;
-        for (let i = 4; i >= 0; i--) if (rem & (1 << (i + 10))) rem ^= (0x537 << i);
-        const fmtBits = ((fmtData << 10) | rem) ^ 0x5412;
-        for (let idx = 0; idx < 15; idx++) {
-          const bit = (fmtBits >> (14 - idx)) & 1;
-          m[pos1[idx][0]][pos1[idx][1]] = bit;
-          m[pos2[idx][0]][pos2[idx][1]] = bit;
-        }
-        let pen = 0, dark = 0;
-        for (let r = 0; r < size; r++) {
-          let run = 1;
-          for (let c = 0; c < size; c++) {
-            dark += m[r][c];
-            if (c > 0) { if (m[r][c] === m[r][c - 1]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1; }
-          }
-        }
-        for (let c = 0; c < size; c++) {
-          let run = 1;
-          for (let r = 1; r < size; r++) {
-            if (m[r][c] === m[r - 1][c]) { run++; if (run === 5) pen += 3; else if (run > 5) pen += 1; } else run = 1;
-          }
-        }
-        for (let r = 0; r < size - 1; r++) for (let c = 0; c < size - 1; c++) {
-          const v = m[r][c]; if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) pen += 3;
-        }
-        pen += Math.floor(Math.abs((dark * 100) / (size * size) - 50) / 5) * 10;
-        if (pen < bestPen) { bestPen = pen; bestMat = m; }
-      }
-      return bestMat;
-    }
-
-    function renderQrMatrixToSvg(matrix, pxSize = 196) {
-      if (!matrix) return '';
-      const n = matrix.length;
-      const quiet = 3;
-      const total = n + quiet * 2;
-      let rects = '';
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          if (matrix[r][c]) rects += `<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" />`;
-        }
-      }
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pxSize}" height="${pxSize}" shape-rendering="crispEdges" class="rounded-xl border border-stone-200 bg-white shadow-sm"><rect width="${total}" height="${total}" fill="#FFFFFF"/><g fill="#111111">${rects}</g></svg>`;
-    }
-
-    function focusCapexPixItem(capexId) {
-      state.pixCapex.selectedCapexId = capexId;
-      renderCapexPixPanel();
-      document.getElementById('capex-pix-crowdfunding-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    function setPixCapexAmount(val) {
-      state.pixCapex.customAmount = Math.max(0, Number(val) || 0);
-      renderCapexPixPanel();
-    }
-
-    async function savePixCapexConfig(customRaisedItemId = null, customRaisedVal = null) {
-      if (!isGestao()) {
-        showToast('Entre na Área da Gestão para configurar a chave Pix ou atualizar valores arrecadados.', 'warning');
-        return;
-      }
-      if (customRaisedItemId !== null) {
-        state.pixCapex.arrecadado_por_item[String(customRaisedItemId)] = Math.max(0, Number(customRaisedVal) || 0);
-      } else {
-        const kEl = document.getElementById('pix-cfg-key');
-        const bEl = document.getElementById('pix-cfg-benef');
-        const cEl = document.getElementById('pix-cfg-city');
-        if (kEl) state.pixCapex.chave = kEl.value.trim();
-        if (bEl) state.pixCapex.beneficiario = bEl.value.trim() || 'AMORCRUSP COZINHA SOL';
-        if (cEl) state.pixCapex.cidade = cEl.value.trim() || 'SAO PAULO';
-      }
-      const payload = getPersistablePixCapex();
-      savePixCapexLocal();
-      try {
-        if (isCloudMode && sb) {
-          const { error } = await sb.from('configuracoes').upsert({ chave: 'pix_capex_config', valor: payload });
-          if (error) throw error;
-          setTimeout(() => refreshAuditLogs(true), 450);
-          saveOfflineCloudSnapshot();
-        } else {
-          recordLocalAudit('configuracoes', 'UPDATE', 'pix_capex_config', 'Configuração Pix CAPEX', null, payload);
-          saveLocalData();
-        }
-        renderCapexPixPanel();
-        showToast('Configuração de Financiamento Coletivo Pix salva!', 'success');
-      } catch (err) {
-        renderCapexPixPanel();
-        showToast('Salvo localmente (sem conexão para gravar na nuvem agora).', 'warning');
-      }
-    }
-
-    function copyPixCapexCode(brCode) {
-      if (!brCode) { showToast('Configure primeiro a chave Pix oficial.', 'warning'); return; }
-      navigator.clipboard.writeText(brCode)
-        .then(() => showToast('Pix Copia-e-Cola copiado!', 'success'))
-        .catch(() => showToast('Não foi possível copiar automaticamente.', 'warning'));
-    }
-
-    function copyPixCapexCampaignText(itemName, targetCost, raised, brCode) {
-      const rem = Math.max(0, targetCost - raised);
-      const txt = [
-        `💚 *VAQUINHA CAPEX · COZINHA SOLIDÁRIA AMORCRUSP*`,
-        `🔧 *Equipamento:* ${itemName}`,
-        `🎯 *Meta:* ${fmtBRL(targetCost)} · *Arrecadado:* ${fmtBRL(raised)} (Faltam ${fmtBRL(rem)})`,
-        brCode ? `\n📲 *Pix Copia-e-Cola (EMV Oficial):*\n${brCode}` : '',
-        `\n🔎 Acompanhe o ranking e a transparência em tempo real: https://cozinha-solidaria.github.io/`
-      ].filter(Boolean).join('\n');
-      navigator.clipboard.writeText(txt)
-        .then(() => showToast('Texto da vaquinha Pix copiado para o WhatsApp!', 'success'))
-        .catch(() => showToast('Erro ao copiar texto.', 'warning'));
-    }
-
-    function renderCapexPixPanel() {
-      const card = document.getElementById('capex-pix-crowdfunding-card');
-      if (!card) return;
-      const gestao = isGestao();
-      const pending = (state.capex || [])
-        .filter(c => c.status !== 'Adquirido')
-        .sort((a, b) => getCapexScore(b) - getCapexScore(a));
-
-      if (!pending.length) {
-        card.innerHTML = `<div class="p-5 text-xs text-stone-500">🎉 Todos os equipamentos da Matriz de CAPEX já constam como adquiridos!</div>`;
-        return;
-      }
-
-      if (!pending.some(c => c.id === state.pixCapex.selectedCapexId)) {
-        state.pixCapex.selectedCapexId = pending[0].id;
-      }
-      const sel = pending.find(c => c.id === state.pixCapex.selectedCapexId) || pending[0];
-      const targetCost = Math.max(1, Number(sel.custo_estimado) || 0);
-      const raised = Math.max(0, Number(state.pixCapex.arrecadado_por_item?.[String(sel.id)]) || 0);
-      const rem = Math.max(0, targetCost - raised);
-      const pct = Math.min(100, (raised / targetCost) * 100);
-
-      const hasKey = !!(state.pixCapex.chave || '').trim();
-      const txid = `COZCAPEX${sel.id}`;
-      const brCode = hasKey ? buildPixBrCode({
-        key: state.pixCapex.chave,
-        merchantName: state.pixCapex.beneficiario,
-        merchantCity: state.pixCapex.cidade,
-        amount: Number(state.pixCapex.customAmount) || 0,
-        txid,
-        description: `CAPEX ${sel.item}`
-      }) : '';
-      const qrSvg = brCode ? renderQrMatrixToSvg(encodeQrMatrixM(brCode), 192) : '';
-
-      card.innerHTML = `
-        <div class="p-5 border-b border-stone-200/80 bg-gradient-to-r from-emerald-50/70 via-white to-orange-50/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#2F6F4E] flex items-center justify-center shrink-0">
-              <i data-lucide="qr-code" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-base font-extrabold text-stone-900">Financiamento Coletivo CAPEX via Pix (BR Code EMV)${infoBtn('pix_emv_capex')}</h3>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${hasKey ? 'bg-emerald-100 text-[#2F6F4E]' : 'bg-amber-100 text-amber-900'}">${hasKey ? '✓ Chave Oficial Ativa' : 'Chave Pix não configurada'}</span>
-              </div>
-              <p class="text-xs text-stone-500 mt-0.5">Gere um QR Code Pix oficial (EMV + CRC16-CCITT) direcionado a um equipamento específico da Matriz de CAPEX.</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <select onchange="focusCapexPixItem(parseInt(this.value,10))" class="px-3 py-2 text-xs font-bold bg-stone-50 border border-stone-300 rounded-xl max-w-xs">
-              ${pending.map((c, idx) => `<option value="${c.id}" ${c.id === sel.id ? 'selected' : ''}>#${idx + 1} ${escHTML(c.item)} (${fmtBRL(c.custo_estimado)})</option>`).join('')}
-            </select>
-          </div>
-        </div>
-
-        <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-7 space-y-4">
-            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-sm font-extrabold text-stone-900">${escHTML(sel.item)}</div>
-                  <div class="text-xs text-stone-500">${escHTML(sel.justificativa || 'Prioridade operacional da Cozinha Solidária.')}</div>
-                </div>
-                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-orange-100 text-[#C85A32] shrink-0">Score ${getCapexScore(sel)}</span>
-              </div>
-
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-xs font-bold">
-                  <span class="text-[#2F6F4E]">Arrecadado: ${fmtBRL(raised)} (${fmtNum(pct, 0)}%)</span>
-                  <span class="text-stone-600">Meta: ${fmtBRL(targetCost)} · Faltam ${fmtBRL(rem)}</span>
-                </div>
-                <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                  <div class="h-full bg-[#2F6F4E] rounded-full transition-all duration-500" style="width:${pct.toFixed(0)}%"></div>
-                </div>
-              </div>
-
-              ${gestao ? `
-                <div class="pt-2 border-t border-stone-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span class="font-semibold text-stone-600">Atualizar arrecadado confirmado (Gestão):</span>
-                  <div class="inline-flex items-center gap-1.5">
-                    <input type="number" id="pix-raised-input" min="0" step="5" value="${raised.toFixed(2)}" class="w-24 px-2.5 py-1 text-right font-bold bg-white border border-stone-300 rounded-lg" />
-                    <button type="button" onclick="savePixCapexConfig(${sel.id}, document.getElementById('pix-raised-input').value)" class="px-3 py-1 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-lg">Gravar</button>
-                  </div>
-                </div>` : ''}
-            </div>
-
-            <div class="space-y-2">
-              <label class="block text-xs font-bold text-stone-700">Valor da Cota no QR Code Pix (R$ · 0 = valor livre no app do banco)</label>
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${[5, 10, 20, 50].map(v => `<button type="button" onclick="setPixCapexAmount(${v})" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${Number(state.pixCapex.customAmount) === v ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}">R$ ${v}</button>`).join('')}
-                ${rem > 0 ? `<button type="button" onclick="setPixCapexAmount(${rem.toFixed(2)})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-[#C85A32] border border-orange-200">Fechar Meta (${fmtBRL(rem)})</button>` : ''}
-                <button type="button" onclick="setPixCapexAmount(0)" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${Number(state.pixCapex.customAmount) === 0 ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-100'}">Valor Livre</button>
-                <input type="number" min="0" step="1" value="${Number(state.pixCapex.customAmount) || 0}" onchange="setPixCapexAmount(this.value)" class="w-24 px-2.5 py-1.5 text-xs font-extrabold bg-stone-50 border border-stone-300 rounded-xl" />
-              </div>
-            </div>
-
-            ${gestao ? `
-              <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-2.5 text-xs">
-                <div class="font-extrabold text-stone-800">🔐 Configurar Chave Pix Oficial da AMORCRUSP (Área da Gestão)</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Chave Pix (CNPJ / E-mail / EVP)</label>
-                    <input type="text" id="pix-cfg-key" value="${escHTML(state.pixCapex.chave)}" placeholder="Ex: cnpj ou email oficial" class="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-semibold" />
-                  </div>
-                  <div>
-                    <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Beneficiário (máx. 25)</label>
-                    <input type="text" id="pix-cfg-benef" maxlength="25" value="${escHTML(state.pixCapex.beneficiario)}" class="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg" />
-                  </div>
-                  <div>
-                    <label class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Cidade (máx. 15)</label>
-                    <input type="text" id="pix-cfg-city" maxlength="15" value="${escHTML(state.pixCapex.cidade)}" class="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg" />
-                  </div>
-                </div>
-                <div class="flex justify-end">
-                  <button type="button" onclick="savePixCapexConfig()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl">Salvar Chave Oficial</button>
-                </div>
-              </div>` : ''}
-          </div>
-
-          <div class="lg:col-span-5 p-4 rounded-2xl border ${hasKey ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/60'} flex flex-col items-center text-center space-y-3">
-            ${hasKey ? `
-              <div class="text-xs font-extrabold text-[#2F6F4E]">Escaneie no app do banco · TxID <code>${escHTML(txid)}</code></div>
-              <div>${qrSvg}</div>
-              <div class="text-[11px] text-stone-600 font-semibold">${escHTML(state.pixCapex.beneficiario)} · ${Number(state.pixCapex.customAmount) > 0 ? fmtBRL(state.pixCapex.customAmount) : 'Valor livre'}</div>
-              <div class="w-full p-2 rounded-xl bg-white border border-stone-200 font-mono text-[10px] text-stone-600 break-all text-left max-h-20 overflow-y-auto">${escHTML(brCode)}</div>
-              <div class="flex flex-wrap items-center justify-center gap-2 w-full">
-                <button type="button" onclick="copyPixCapexCode('${escHTML(brCode)}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Pix
-                </button>
-                <button type="button" onclick="copyPixCapexCampaignText('${escHTML(sel.item).replace(/'/g, "\\'")}', ${targetCost}, ${raised}, '${escHTML(brCode)}')" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl">
-                  <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Divulgar WhatsApp
-                </button>
-              </div>
-            ` : `
-              <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
-                <i data-lucide="shield-alert" class="w-6 h-6"></i>
-              </div>
-              <div class="text-sm font-extrabold text-amber-950">Chave Pix Oficial ainda não cadastrada</div>
-              <p class="text-xs text-amber-900 leading-relaxed">Por segurança e transparência, o painel não embute nenhuma chave Pix fictícia. Assim que a <strong>Área da Gestão</strong> salvar a chave Pix oficial da AMORCRUSP, o QR Code BR Code (EMV + CRC16) aparece automaticamente aqui.</p>
-            `}
-          </div>
-        </div>
-      `;
-      lucide.createIcons();
-    }
-
-    // -------------------------------------------------------------------------
-    // D) SELO CRIPTOGRÁFICO SHA-256 PARA RELATÓRIOS PDF + VERIFICADOR NA ABA 6
+    // C) SELO CRIPTOGRÁFICO SHA-256 PARA RELATÓRIOS PDF + VERIFICADOR NA ABA 6
     // -------------------------------------------------------------------------
     function sha256SyncHex(message) {
       const utf8 = new TextEncoder().encode(String(message || ''));
@@ -28245,7 +27706,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // -------------------------------------------------------------------------
-    // E) BOLETIM SEMANAL & WEBHOOKS (WHATSAPP · DISCORD · TELEGRAM)
+    // D) BOLETIM SEMANAL & WEBHOOKS (WHATSAPP · DISCORD · TELEGRAM)
     //    Segredos (Webhook URL / Bot Token) armazenados APENAS no localStorage
     // -------------------------------------------------------------------------
     function loadWebhooksLocal() {
@@ -28329,10 +27790,7 @@ self.addEventListener('fetch', (event) => {
         ``,
         `🔧 *4. TOP 3 EQUIPAMENTOS CAPEX (Aba 5)*`,
         topCapex.length
-          ? topCapex.map((c, i) => {
-              const rsd = Number(state.pixCapex?.arrecadado_por_item?.[String(c.id)]) || 0;
-              return `• #${i + 1} ${c.item} (Score ${getCapexScore(c)}) — Meta ${fmtBRL(c.custo_estimado)}${rsd > 0 ? ` · Pix arrecadado ${fmtBRL(rsd)}` : ''}`;
-            }).join('\n')
+          ? topCapex.map((c, i) => `• #${i + 1} ${c.item} (Score ${getCapexScore(c)}) — Custo est. ${fmtBRL(c.custo_estimado)}`).join('\n')
           : `• Todos os itens adquiridos!`,
         ``,
         `🔎 Painel ao vivo: https://cozinha-solidaria.github.io/`
@@ -28438,8 +27896,6 @@ self.addEventListener('fetch', (event) => {
     window.Bloco4Comunidade = {
       computeTaco: computeRecipeTacoProfile,
       openPoster: openPosterGeneratorModal,
-      buildPixBrCode,
-      encodeQrMatrixM,
       sha256SyncHex,
       computePdfHash: computePdfReportIntegrityHash,
       openBulletin: openWeeklyBulletinModal,
