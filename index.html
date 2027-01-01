@@ -2012,6 +2012,9 @@
       <!-- Banner Seletor Automático do Modelo Campeão (Auto-Forecast) -->
       <div id="auto-champion-banner" class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-orange-50/50 p-4 shadow-sm"></div>
 
+      <!-- Bloco 2: Clima & Feriados no Butantã (Open-Meteo + BrasilAPI) integrados ao MQO -->
+      <div id="weather-holidays-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"></div>
+
       <!-- Barra de Janela, Burn-in & Quebra Estrutural -->
       <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 text-xs">
@@ -2838,6 +2841,9 @@
           <!-- Explicação Transparente quando calibrado pela Aba 3 -->
           <div id="rp-auto-explain-box" class="hidden p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-[11px] text-sky-950 leading-relaxed"></div>
         </div>
+
+        <!-- Banner Contextual Clima & Feriados no Butantã (Bloco 2 · Open-Meteo + BrasilAPI) -->
+        <div id="rp-weather-banner" class="hidden rounded-xl border p-3 text-xs"></div>
 
         <!-- Barra de Transparência das Premissas Ativas (sempre legível ao público) -->
         <div id="rp-active-summary" class="p-3 rounded-xl bg-stone-50 border border-stone-200/80 text-[11px] text-stone-600 flex flex-wrap items-center justify-between gap-2"></div>
@@ -3913,6 +3919,21 @@
         selectedQuarter: 'current',
         storeFilter: 'Todos',
         showLog: false
+      },
+      // Bloco 2: Clima & Feriados no Butantã (Open-Meteo + BrasilAPI)
+      weatherHolidays: {
+        coords: { lat: -23.5614, lon: -46.7308, label: 'CRUSP / Butantã (USP-SP)' },
+        thresholds: { rainWindowMm: 2.0, rainDayMm: 5.0, rainProbPct: 60, coldTempC: 18.0 },
+        lastForecastSync: null,
+        lastHistorySync: null,
+        nextSunday: null,
+        holidaysByYear: {},
+        editionWeather: {},
+        loadingForecast: false,
+        loadingHistory: false,
+        showHistoryTable: false,
+        useWeatherComfortInRp: true,
+        selectedMqoKeys: { chuva_cozinha: true, frio_cozinha: false, feriado_emenda: true }
       }
     };
 
@@ -4070,6 +4091,14 @@
       }
       backfillPriceHistoryFromEditions();
 
+      const whCfg = (cfgs || []).find(c => c.chave === 'clima_feriados_cache');
+      if (whCfg && whCfg.valor && typeof whCfg.valor === 'object') {
+        state.weatherHolidays = normalizeWeatherHolidaysState(whCfg.valor);
+        saveWeatherHolidaysLocal();
+      } else {
+        state.weatherHolidays = loadWeatherHolidaysLocal();
+      }
+
       // Tabela Fase 3: receitas_padrao (tolerante antes da migração SQL)
       try {
         const { data: recs, error: eRec } = await sb.from('receitas_padrao').select('*').order('id', { ascending: true });
@@ -4167,6 +4196,11 @@
             state.priceHistory = loadPriceHistoryLocal();
           }
           backfillPriceHistoryFromEditions();
+          if (saved.weatherHolidays && typeof saved.weatherHolidays === 'object') {
+            state.weatherHolidays = normalizeWeatherHolidaysState(saved.weatherHolidays);
+          } else {
+            state.weatherHolidays = loadWeatherHolidaysLocal();
+          }
           if (typeof saved.custoPadraoDefault === 'number') state.custoPadraoDefault = saved.custoPadraoDefault;
           syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
@@ -4191,6 +4225,7 @@
       state.skuDepara = loadSkuDeparaLocal();
       state.priceHistory = loadPriceHistoryLocal();
       backfillPriceHistoryFromEditions();
+      state.weatherHolidays = loadWeatherHolidaysLocal();
       applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
       syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
@@ -4216,11 +4251,13 @@
           recipeCostCatalog: state.recipeCostCatalog,
           skuDepara: state.skuDepara,
           priceHistory: state.priceHistory,
+          weatherHolidays: getPersistableWeatherCache(),
           custoPadraoDefault: state.custoPadraoDefault
         }));
         saveRecipeCostCatalogLocal();
         saveSkuDeparaLocal();
         savePriceHistoryLocal();
+        saveWeatherHolidaysLocal();
       } catch (e) {}
     }
 
@@ -4435,6 +4472,13 @@
              </div>
              <i data-lucide="receipt" class="w-5 h-5 text-[#C85A32]"></i>
            </button>
+           <button onclick="downloadWeatherHistoryCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#1E4E68] hover:bg-sky-50/40 transition-all text-left">
+             <div>
+               <div class="text-sm font-bold text-stone-900">8. Exportar Histórico Climático &amp; Feriados — Butantã (.CSV)</div>
+               <div class="text-xs text-stone-500">${Object.keys(state.weatherHolidays?.editionWeather || {}).length} edição(ões) sincronizadas via Open-Meteo Archive + BrasilAPI.</div>
+             </div>
+             <i data-lucide="cloud-sun-rain" class="w-5 h-5 text-[#1E4E68]"></i>
+           </button>
          </div>`,
         `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
       );
@@ -4467,6 +4511,7 @@
           receitas_custos_padrao: state.recipeCostCatalog,
           sku_depara: state.skuDepara,
           historico_precos_insumos: state.priceHistory,
+          clima_feriados_cache: getPersistableWeatherCache(),
           panela_reversa: {
             budget: state.reversePot.budget,
             mode: state.reversePot.mode,
@@ -5335,6 +5380,26 @@
         example: 'Aponte a câmera para um pacote de arroz 5kg ou garrafa de óleo 900ml na Aba 4; em 2 segundos o item e a embalagem aparecem prontos para salvar no estoque.',
         note: 'Se o navegador não suportar câmera de código de barras (ex.: alguns desktops), basta digitar os números do código de barras ou testar com um EAN-13 brasileiro.',
         related: ['leitor_nfce', 'bom', 'custo_padrao_trimestral']
+      },
+      open_meteo_clima: {
+        term: 'Clima no Butantã (Open-Meteo)',
+        full: 'Previsão Meteorológica e Histórico Horário Oficial nas Coordenadas do CRUSP',
+        category: 'preditivo',
+        summary: 'Integração gratuita e sem chave com a API aberta Open-Meteo (Forecast e Archive) calibrada para as coordenadas do CRUSP / Butantã (−23.5614, −46.7308, fuso America/Sao_Paulo). Mede temperatura e precipitação exatamente na janela operacional da Cozinha Solidária (16h–22h) tanto para o próximo domingo quanto para todas as edições passadas.',
+        formula: 'Chuva = 1 se precipitação(16h–22h) ≥ 2,0 mm (ou ≥ 5,0 mm/dia ou prob. ≥ 60%) · Frio = 1 se temp.(16h–22h) ≤ 18,0 °C',
+        example: 'Ao sincronizar o histórico climático na Aba 3, o MQO passa a testar objetivamente se chuva ou frio reduzem a fila no Bloco G, e a Aba 7 destaca pratos quentes/reconfortantes quando a previsão do domingo indicar frio ou chuva.',
+        note: 'Transparência & Rigor: nenhum dado climático é fabricado. Se uma data estiver fora da janela da API ou sem internet, o sistema declara a ausência de leitura. Ao injetar variáveis no MQO, observe sempre os graus de liberdade (df = N − k − 1).',
+        related: ['mqo', 'graus_liberdade', 'panela_reversa', 'feriado_emenda_brasilapi']
+      },
+      feriado_emenda_brasilapi: {
+        term: 'Feriados & Emendas (BrasilAPI)',
+        full: 'Detecção Automática de Feriados Nacionais e Fins de Semana Prolongados no Campus',
+        category: 'preditivo',
+        summary: 'Consulta pública, gratuita e sem chave à BrasilAPI (/api/feriados/v1/{ano}) para identificar domingos que caem em feriado nacional ou em emenda prolongada (feriado na quinta, sexta, sábado ou segunda-feira), períodos em que parte dos moradores viaja e a demanda no CRUSP tende a cair.',
+        formula: 'Feriado/Emenda = 1 se existe feriado nacional entre Quinta (D−3) e Segunda (D+1) do domingo da edição',
+        example: 'Um feriado nacional na sexta-feira ou segunda-feira marca automaticamente feriado_emenda = 1 naquela edição do MQO e acende um aviso de possível redução de público para o próximo domingo.',
+        note: 'Complementa a variável manual de quebra estrutural (férias acadêmicas USP) com dados objetivos de calendário oficial.',
+        related: ['quebra_estrutural', 'mqo', 'open_meteo_clima', 'panela_reversa']
       }
     };
 
@@ -7119,6 +7184,7 @@
         detailEl.innerHTML = '';
       }
       renderMonteCarloPanel(activeRes, champ);
+      if (typeof renderWeatherHolidaysPanel === 'function') renderWeatherHolidaysPanel();
       lucide.createIcons();
     }
     // =========================================================================
@@ -9650,10 +9716,17 @@
           ? (r.fefoScore / maxFefo)
           : (maxSav > 0 ? (r.stockSavings / maxSav) * 0.65 : 0);
 
-        const totalScore = 100 * (wc * sCusto + wd * sDemanda + wr * sRec + wv * sVal);
+        const baseScore = 100 * (wc * sCusto + wd * sDemanda + wr * sRec + wv * sVal);
+        const weatherMeta = typeof getReversePotWeatherContext === 'function' ? getReversePotWeatherContext() : null;
+        const thermal = typeof classifyRecipeThermalProfile === 'function' ? classifyRecipeThermalProfile(r.recipe) : { isComfortHot: false, label: '' };
+        const comfortBonus = (weatherMeta && weatherMeta.applyComfortBoost && thermal.isComfortHot) ? thermal.bonusPts : 0;
+        const totalScore = Math.min(100, baseScore + comfortBonus);
         return {
           ...r,
           sCusto, sDemanda, sRec, sVal,
+          baseScore,
+          comfortBonus,
+          thermalProfile: thermal,
           totalScore,
           fefoHasCriticalCatalog: maxFefo > 0
         };
@@ -9976,6 +10049,7 @@
         return rec ? rec.nome.split('+')[0].split('/')[0].trim() : r.cardapio.split(',')[0].trim();
       });
 
+      if (typeof renderReversePotWeatherBanner === 'function') renderReversePotWeatherBanner();
       const summaryEl = document.getElementById('rp-active-summary');
       if (summaryEl) {
         summaryEl.innerHTML = `
@@ -10082,6 +10156,9 @@
                       ${r.feasible
                         ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#2F6F4E]">Cabe · folga ${fmtBRL(r.surplus)}</span>`
                         : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">+${fmtBRL(Math.abs(r.surplus))} acima do teto</span>`}
+                      ${r.comfortBonus > 0
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C85A32]" title="Destaque climático transparente: previsão de chuva/frio no Butantã favorece pratos quentes e reconfortantes">🍲 ${escHTML(r.thermalProfile.label)} (+${fmtNum(r.comfortBonus, 1)} pts)</span>`
+                        : ''}
                     </div>
                     <div class="text-right shrink-0">
                       <div class="text-base font-extrabold text-stone-900 leading-none">${fmtNum(r.totalScore, 1)}<span class="text-[10px] font-semibold text-stone-400"> /100</span></div>
@@ -16733,6 +16810,39 @@
         const el = document.getElementById('voice-cheatsheet');
         if (el && el.classList.contains('hidden')) toggleVoiceCheatsheet();
         return { ok: true, msg: 'Abri meu guia de comandos! Você pode navegar abas, mudar modelos, ligar cronômetro, contar/desfazer pratos, editar estoque e fazer perguntas.' };
+      }
+
+      // Bloco 2: Clima & Feriados no Butantã (Open-Meteo + BrasilAPI)
+      if (/\b(?:vai\s+chover|previsao\s+do\s+tempo|clima\s+(?:no\s+)?(?:butanta|crusp|domingo)|como\s+(?:vai\s+)?(?:estar|ta|esta)\s+o\s+tempo|temperatura\s+domingo|frio\s+domingo)\b/.test(norm)) {
+        switchTab('preditivo');
+        setTimeout(() => document.getElementById('weather-holidays-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
+        const ns = state.weatherHolidays?.nextSunday;
+        if (!ns) {
+          syncNextSundayWeatherAndHolidays({ silent: false });
+          return { ok: true, msg: 'Consultando agora a previsão do tempo no Butantã (Open-Meteo) e feriados (BrasilAPI) para o próximo domingo!' };
+        }
+        const rainTxt = ns.isRainy ? `alerta de chuva (${fmtNum(ns.rainWindowMm, 1)} mm à noite, ${ns.rainProbMax ?? 0}% prob.)` : `sem chuva forte (${fmtNum(ns.rainWindowMm, 1)} mm)`;
+        const tempTxt = ns.tempWindowAvg !== null ? `${fmtNum(ns.tempWindowAvg, 1)} °C entre 16h e 22h` : `${fmtNum(ns.tempMin, 1)}–${fmtNum(ns.tempMax, 1)} °C`;
+        const holTxt = ns.holidayInfo?.isHolidayOrBridge ? ` Atenção: ${ns.holidayInfo.label}.` : ' Sem feriado ou emenda.';
+        return { ok: true, msg: `Previsão para domingo (${fmtDateBR(ns.date)}) no CRUSP: ${ns.weatherDesc}, ${tempTxt}, ${rainTxt}.${holTxt}` };
+      }
+      if (/\b(?:proximo\s+feriado|tem\s+feriado|feriado\s+(?:no\s+)?domingo|emenda\s+de\s+feriado|feriados\s+brasilapi)\b/.test(norm)) {
+        switchTab('preditivo');
+        setTimeout(() => document.getElementById('weather-holidays-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
+        const ns = state.weatherHolidays?.nextSunday;
+        if (!ns) {
+          syncNextSundayWeatherAndHolidays({ silent: false });
+          return { ok: true, msg: 'Consultando feriados nacionais na BrasilAPI para o próximo domingo!' };
+        }
+        const upcoming = getNextUpcomingHoliday();
+        const sunMsg = ns.holidayInfo?.isHolidayOrBridge ? `Domingo (${fmtDateBR(ns.date)}) cai em ${ns.holidayInfo.label}!` : `Domingo (${fmtDateBR(ns.date)}) não tem feriado nem emenda.`;
+        const nextMsg = upcoming ? ` Próximo feriado nacional: ${upcoming.name} em ${fmtDateBR(upcoming.date)}.` : '';
+        return { ok: true, msg: sunMsg + nextMsg };
+      }
+      if (/\b(?:sincronizar\s+clima|puxar\s+clima\s+historico|injetar\s+clima\s+no\s+mqo|clima\s+no\s+mqo)\b/.test(norm)) {
+        switchTab('preditivo');
+        setTimeout(() => syncHistoricalWeatherAndHolidays(), 180);
+        return { ok: true, msg: 'Sincronizando histórico climático do Butantã (Open-Meteo Archive) e feriados nacionais (BrasilAPI) para todas as edições!' };
       }
 
       // Bloco 1: Scanner Código de Barras (Open Food Facts) & Custo-Padrão Trimestral (Assaí)
@@ -24931,6 +25041,849 @@ serve(async (req) => {
       openManualPriceEntry: openManualPriceEntryModal,
       applyQuarterly: applyQuarterlyStandardCosts,
       extractReceiptWithGeminiVision
+    };
+
+
+
+    // =========================================================================
+    // 23. BLOCO 2 — CLIMA & FERIADOS NO BUTANTÃ (OPEN-METEO + BRASILAPI)
+    //     INTEGRADOS AO MQO (ABA 3) E À PANELA REVERSA (ABA 7)
+    // =========================================================================
+    const WEATHER_CACHE_STORAGE_KEY = 'cozinha_solidaria_weather_cache_v1';
+    const CRUSP_COORDS = { lat: -23.5614, lon: -46.7308, label: 'CRUSP / Butantã (USP-SP)' };
+    const WEATHER_DEFAULT_THRESHOLDS = { rainWindowMm: 2.0, rainDayMm: 5.0, rainProbPct: 60, coldTempC: 18.0 };
+
+    const WEATHER_MQO_DEFINITIONS = [
+      { key: 'chuva_cozinha', label: 'Chuva (16h–22h)' },
+      { key: 'frio_cozinha', label: 'Noite Fria (≤18°C)' },
+      { key: 'feriado_emenda', label: 'Feriado / Emenda' }
+    ];
+
+    function normalizeWeatherHolidaysState(raw) {
+      const obj = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        coords: CRUSP_COORDS,
+        thresholds: { ...WEATHER_DEFAULT_THRESHOLDS, ...(obj.thresholds || {}) },
+        lastForecastSync: obj.lastForecastSync || null,
+        lastHistorySync: obj.lastHistorySync || null,
+        nextSunday: obj.nextSunday || null,
+        holidaysByYear: (obj.holidaysByYear && typeof obj.holidaysByYear === 'object') ? obj.holidaysByYear : {},
+        editionWeather: (obj.editionWeather && typeof obj.editionWeather === 'object') ? obj.editionWeather : {},
+        loadingForecast: false,
+        loadingHistory: false,
+        showHistoryTable: !!obj.showHistoryTable,
+        useWeatherComfortInRp: obj.useWeatherComfortInRp !== false,
+        selectedMqoKeys: {
+          chuva_cozinha: obj.selectedMqoKeys?.chuva_cozinha !== false,
+          frio_cozinha: !!obj.selectedMqoKeys?.frio_cozinha,
+          feriado_emenda: obj.selectedMqoKeys?.feriado_emenda !== false
+        }
+      };
+    }
+
+    function getPersistableWeatherCache() {
+      const wh = state.weatherHolidays || normalizeWeatherHolidaysState(null);
+      return {
+        thresholds: wh.thresholds,
+        lastForecastSync: wh.lastForecastSync,
+        lastHistorySync: wh.lastHistorySync,
+        nextSunday: wh.nextSunday,
+        holidaysByYear: wh.holidaysByYear,
+        editionWeather: wh.editionWeather,
+        useWeatherComfortInRp: wh.useWeatherComfortInRp,
+        selectedMqoKeys: wh.selectedMqoKeys
+      };
+    }
+
+    function loadWeatherHolidaysLocal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(WEATHER_CACHE_STORAGE_KEY) || 'null');
+        return normalizeWeatherHolidaysState(saved);
+      } catch (e) {
+        return normalizeWeatherHolidaysState(null);
+      }
+    }
+
+    function saveWeatherHolidaysLocal() {
+      try {
+        localStorage.setItem(WEATHER_CACHE_STORAGE_KEY, JSON.stringify(getPersistableWeatherCache()));
+      } catch (e) {}
+    }
+
+    async function persistWeatherHolidaysCloud() {
+      saveWeatherHolidaysLocal();
+      if (isCloudMode && sb && isGestao()) {
+        try {
+          await sb.from('configuracoes').upsert({
+            chave: 'clima_feriados_cache',
+            valor: getPersistableWeatherCache()
+          });
+        } catch (err) {
+          console.warn('Falha ao salvar cache climático na nuvem (mantido local):', err);
+        }
+      } else if (!isCloudMode) {
+        saveLocalData();
+      }
+    }
+
+    // Decodificação oficial WMO Weather Codes (Open-Meteo)
+    function decodeWmoWeatherCode(code) {
+      const c = Number(code);
+      if (c === 0) return { label: 'Céu limpo', icon: '☀️', rainyCode: false };
+      if (c === 1) return { label: 'Predomínio de sol', icon: '🌤️', rainyCode: false };
+      if (c === 2) return { label: 'Parcialmente nublado', icon: '⛅', rainyCode: false };
+      if (c === 3) return { label: 'Nublado', icon: '☁️', rainyCode: false };
+      if (c === 45 || c === 48) return { label: 'Neblina / Garoa seca', icon: '🌫️', rainyCode: false };
+      if ([51, 53, 55, 56, 57].includes(c)) return { label: 'Garoa / Chuvisco', icon: '🌦️', rainyCode: true };
+      if ([61, 63, 65, 66, 67].includes(c)) return { label: c >= 65 ? 'Chuva forte' : 'Chuva', icon: '🌧️', rainyCode: true };
+      if ([80, 81, 82].includes(c)) return { label: c >= 82 ? 'Pancadas fortes' : 'Pancadas de chuva', icon: '🌦️', rainyCode: true };
+      if ([95, 96, 99].includes(c)) return { label: 'Tempestade com raios', icon: '⛈️', rainyCode: true };
+      return { label: 'Tempo instável', icon: '🌤️', rainyCode: false };
+    }
+
+    function getNextSundayIsoDate(refDate = new Date()) {
+      const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+      const dow = d.getDay(); // 0 = Domingo
+      const addDays = dow === 0 ? 0 : (7 - dow);
+      d.setDate(d.getDate() + addDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function shiftIsoDate(isoDate, deltaDays) {
+      const p = String(isoDate || '').split('-').map(Number);
+      if (p.length !== 3) return isoDate;
+      const d = new Date(p[0], p[1] - 1, p[2]);
+      d.setDate(d.getDate() + deltaDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // BrasilAPI: feriados nacionais por ano (com cache em memória/localStorage)
+    async function fetchBrazilHolidaysForYear(year, force = false) {
+      const yStr = String(year);
+      if (!force && Array.isArray(state.weatherHolidays?.holidaysByYear?.[yStr]) && state.weatherHolidays.holidaysByYear[yStr].length > 0) {
+        return state.weatherHolidays.holidaysByYear[yStr];
+      }
+      const res = await fetch(`https://brasilapi.com.br/api/feriados/v1/${encodeURIComponent(yStr)}`);
+      if (!res.ok) throw new Error(`BrasilAPI Feriados (${yStr}) HTTP ${res.status}`);
+      const list = await res.json();
+      const cleaned = Array.isArray(list) ? list.map(h => ({
+        date: String(h.date || '').slice(0, 10),
+        name: String(h.name || 'Feriado Nacional').trim(),
+        type: String(h.type || 'national')
+      })) : [];
+      state.weatherHolidays.holidaysByYear[yStr] = cleaned;
+      return cleaned;
+    }
+
+    // Avalia se uma data (domingo) cai em feriado nacional ou emenda (Qui D-3 até Seg D+1)
+    function evaluateHolidayOrBridge(isoDate) {
+      if (!isoDate || isoDate.length < 10) return { isHolidayOrBridge: false, kind: 'normal', label: 'Sem feriado/emenda', holidays: [] };
+      const checkOffsets = [
+        { d: 0, tag: 'Feriado no domingo' },
+        { d: -1, tag: 'Feriado no sábado' },
+        { d: -2, tag: 'Emenda (feriado sexta)' },
+        { d: 1, tag: 'Emenda (feriado segunda)' },
+        { d: -3, tag: 'Feriadão (feriado quinta)' }
+      ];
+      const allHolidays = [];
+      Object.values(state.weatherHolidays?.holidaysByYear || {}).forEach(arr => {
+        if (Array.isArray(arr)) arr.forEach(h => allHolidays.push(h));
+      });
+      if (!allHolidays.length) {
+        return { isHolidayOrBridge: false, kind: 'unknown', label: 'Feriados ainda não sincronizados', holidays: [] };
+      }
+
+      const hits = [];
+      checkOffsets.forEach(({ d, tag }) => {
+        const target = shiftIsoDate(isoDate, d);
+        const match = allHolidays.find(h => h.date === target);
+        if (match) hits.push({ ...match, offset: d, tag });
+      });
+
+      if (!hits.length) {
+        return { isHolidayOrBridge: false, kind: 'normal', label: 'Fim de semana normal', holidays: [] };
+      }
+      const primary = hits[0];
+      return {
+        isHolidayOrBridge: true,
+        kind: primary.offset === 0 ? 'holiday' : 'bridge',
+        label: `${primary.tag}: ${primary.name} (${fmtDateShort(primary.date)})`,
+        holidays: hits
+      };
+    }
+
+    function getNextUpcomingHoliday() {
+      const today = new Date().toISOString().slice(0, 10);
+      const list = [];
+      Object.values(state.weatherHolidays?.holidaysByYear || {}).forEach(arr => {
+        if (Array.isArray(arr)) arr.forEach(h => { if (h.date >= today) list.push(h); });
+      });
+      list.sort((a, b) => a.date.localeCompare(b.date));
+      return list[0] || null;
+    }
+
+    // Extrai resumo da janela operacional da cozinha (16h–22h) a partir do JSON do Open-Meteo
+    function summarizeOpenMeteoForDate(omJson, isoDate, sourceTag = 'forecast') {
+      const th = state.weatherHolidays?.thresholds || WEATHER_DEFAULT_THRESHOLDS;
+      const dailyTimes = omJson?.daily?.time || [];
+      const dIdx = dailyTimes.indexOf(isoDate);
+      if (dIdx === -1) return null;
+
+      const tempMax = omJson.daily.temperature_2m_max?.[dIdx] ?? null;
+      const tempMin = omJson.daily.temperature_2m_min?.[dIdx] ?? null;
+      const rainDayMm = Number(omJson.daily.precipitation_sum?.[dIdx] ?? 0);
+      const rainProbMax = omJson.daily.precipitation_probability_max?.[dIdx] ?? null;
+      const wCode = omJson.daily.weather_code?.[dIdx] ?? 0;
+
+      // Janela operacional da cozinha: 16:00 até 22:00 (horário de São Paulo)
+      const hTimes = omJson?.hourly?.time || [];
+      const hTemps = omJson?.hourly?.temperature_2m || [];
+      const hRains = omJson?.hourly?.precipitation || [];
+      const hProbs = omJson?.hourly?.precipitation_probability || [];
+
+      const winTemps = [];
+      let winRainSum = 0;
+      let winProbMax = null;
+      for (let i = 0; i < hTimes.length; i++) {
+        const ts = String(hTimes[i] || '');
+        if (!ts.startsWith(isoDate + 'T')) continue;
+        const hr = parseInt(ts.slice(11, 13), 10);
+        if (hr >= 16 && hr <= 22) {
+          if (hTemps[i] !== null && hTemps[i] !== undefined) winTemps.push(Number(hTemps[i]));
+          if (hRains[i] !== null && hRains[i] !== undefined) winRainSum += Number(hRains[i]);
+          if (hProbs[i] !== null && hProbs[i] !== undefined) {
+            winProbMax = winProbMax === null ? Number(hProbs[i]) : Math.max(winProbMax, Number(hProbs[i]));
+          }
+        }
+      }
+
+      const tempWindowAvg = winTemps.length ? Number((winTemps.reduce((a, b) => a + b, 0) / winTemps.length).toFixed(1)) : (tempMin !== null && tempMax !== null ? Number(((tempMin + tempMax) / 2).toFixed(1)) : null);
+      const tempWindowMin = winTemps.length ? Number(Math.min(...winTemps).toFixed(1)) : (tempMin !== null ? Number(Number(tempMin).toFixed(1)) : null);
+      const rainWindowMm = Number(winRainSum.toFixed(1));
+      const effectiveProb = winProbMax !== null ? winProbMax : (rainProbMax !== null ? Number(rainProbMax) : null);
+
+      const wmo = decodeWmoWeatherCode(wCode);
+      const isRainy = (rainWindowMm >= th.rainWindowMm)
+        || (rainDayMm >= th.rainDayMm)
+        || (sourceTag === 'forecast' && effectiveProb !== null && effectiveProb >= th.rainProbPct && (rainWindowMm >= 0.5 || wmo.rainyCode));
+      const isCold = tempWindowAvg !== null ? (tempWindowAvg <= th.coldTempC) : (tempMin !== null && tempMin <= th.coldTempC - 2);
+
+      return {
+        date: isoDate,
+        source: sourceTag,
+        weatherCode: wCode,
+        weatherDesc: wmo.label,
+        weatherIcon: wmo.icon,
+        tempMax: tempMax !== null ? Number(Number(tempMax).toFixed(1)) : null,
+        tempMin: tempMin !== null ? Number(Number(tempMin).toFixed(1)) : null,
+        tempWindowAvg,
+        tempWindowMin,
+        rainDayMm: Number(rainDayMm.toFixed(1)),
+        rainWindowMm,
+        rainProbMax: effectiveProb,
+        isRainy,
+        isCold,
+        holidayInfo: evaluateHolidayOrBridge(isoDate)
+      };
+    }
+
+    // 1) Busca previsão do próximo domingo (Open-Meteo Forecast) + feriados (BrasilAPI)
+    async function syncNextSundayWeatherAndHolidays({ silent = false } = {}) {
+      const wh = state.weatherHolidays;
+      if (wh.loadingForecast) return;
+      wh.loadingForecast = true;
+      renderWeatherHolidaysPanel();
+      renderReversePotWeatherBanner();
+
+      const nextSun = getNextSundayIsoDate();
+      const sunYear = parseInt(nextSun.slice(0, 4), 10);
+      const yearsNeeded = new Set([sunYear]);
+      if (nextSun.endsWith('-12-29') || nextSun.endsWith('-12-30') || nextSun.endsWith('-12-31')) yearsNeeded.add(sunYear + 1);
+      if (nextSun.endsWith('-01-01') || nextSun.endsWith('-01-02') || nextSun.endsWith('-01-03')) yearsNeeded.add(sunYear - 1);
+
+      try {
+        // BrasilAPI (tolerante a falha individual)
+        for (const y of yearsNeeded) {
+          try { await fetchBrazilHolidaysForYear(y); } catch (e) { console.warn('BrasilAPI aviso:', e); }
+        }
+
+        // Open-Meteo Forecast (CRUSP / Butantã)
+        const fUrl = `https://api.open-meteo.com/v1/forecast?latitude=${CRUSP_COORDS.lat}&longitude=${CRUSP_COORDS.lon}&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code&timezone=America%2FSao_Paulo&forecast_days=14`;
+        const res = await fetch(fUrl);
+        if (!res.ok) throw new Error(`Open-Meteo Forecast HTTP ${res.status}`);
+        const omJson = await res.json();
+
+        const summary = summarizeOpenMeteoForDate(omJson, nextSun, 'forecast');
+        if (!summary) throw new Error(`Data ${nextSun} não retornada pela Open-Meteo.`);
+
+        wh.nextSunday = summary;
+        wh.lastForecastSync = new Date().toISOString();
+        wh.loadingForecast = false;
+        await persistWeatherHolidaysCloud();
+
+        // Sincroniza o simulador do MQO apenas para chaves que já existam no MQO
+        applyNextSundayToMqoSimVars(false);
+
+        renderWeatherHolidaysPanel();
+        if (state.activeTab === 'receitas') renderReversePotPanel();
+        else renderReversePotWeatherBanner();
+        lucide.createIcons();
+
+        if (!silent) {
+          showToast(`✓ Previsão do Butantã (${fmtDateBR(nextSun)}): ${summary.weatherIcon} ${summary.weatherDesc}, ${fmtNum(summary.tempWindowAvg, 1)} °C, ${fmtNum(summary.rainWindowMm, 1)} mm!`, 'success');
+        }
+      } catch (err) {
+        console.error('Erro ao buscar previsão Open-Meteo / BrasilAPI:', err);
+        wh.loadingForecast = false;
+        renderWeatherHolidaysPanel();
+        renderReversePotWeatherBanner();
+        if (!silent) showToast(`Não foi possível atualizar o clima agora: ${err?.message || 'verifique a conexão'}.`, 'warning');
+      }
+    }
+
+    // 2) Busca histórico climático real (Open-Meteo Archive) + feriados (BrasilAPI) para TODAS as edições passadas
+    async function syncHistoricalWeatherAndHolidays() {
+      const wh = state.weatherHolidays;
+      if (wh.loadingHistory) return;
+      const eds = [...(state.editions || [])].filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.data || '')).sort((a, b) => a.data.localeCompare(b.data));
+      if (!eds.length) {
+        showToast('Nenhuma edição cadastrada para sincronizar histórico climático.', 'warning');
+        return;
+      }
+
+      wh.loadingHistory = true;
+      renderWeatherHolidaysPanel();
+
+      try {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const yesterdayIso = shiftIsoDate(todayIso, -1);
+
+        // 1. Feriados BrasilAPI para todos os anos presentes nas edições + ano atual
+        const years = new Set([new Date().getFullYear()]);
+        eds.forEach(e => {
+          const y = parseInt(e.data.slice(0, 4), 10);
+          if (y >= 2000 && y <= 2100) years.add(y);
+        });
+        for (const y of years) {
+          try { await fetchBrazilHolidaysForYear(y); } catch (e) { console.warn(`BrasilAPI ${y}:`, e); }
+        }
+
+        // 2. Edições passadas elegíveis para Open-Meteo Archive (<= ontem)
+        const pastEds = eds.filter(e => e.data <= yesterdayIso);
+        let syncedCount = 0;
+        let futureSkipped = eds.length - pastEds.length;
+
+        if (pastEds.length > 0) {
+          const startDate = pastEds[0].data;
+          const endDate = pastEds[pastEds.length - 1].data;
+          const aUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${CRUSP_COORDS.lat}&longitude=${CRUSP_COORDS.lon}&start_date=${startDate}&end_date=${endDate}&hourly=temperature_2m,precipitation,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=America%2FSao_Paulo`;
+          const res = await fetch(aUrl);
+          if (!res.ok) throw new Error(`Open-Meteo Archive HTTP ${res.status}`);
+          const archJson = await res.json();
+
+          pastEds.forEach(ed => {
+            const sum = summarizeOpenMeteoForDate(archJson, ed.data, 'archive');
+            if (sum) {
+              wh.editionWeather[ed.data] = sum;
+              syncedCount++;
+            }
+          });
+        }
+
+        // Para datas futuras ou de hoje, ainda podemos preencher o flag de feriado/emenda da BrasilAPI
+        eds.filter(e => e.data > yesterdayIso).forEach(ed => {
+          const hol = evaluateHolidayOrBridge(ed.data);
+          if (!wh.editionWeather[ed.data]) {
+            wh.editionWeather[ed.data] = {
+              date: ed.data,
+              source: 'calendar_only',
+              weatherCode: null,
+              weatherDesc: 'Data futura (sem histórico observado)',
+              weatherIcon: '📅',
+              tempMax: null,
+              tempMin: null,
+              tempWindowAvg: null,
+              tempWindowMin: null,
+              rainDayMm: null,
+              rainWindowMm: null,
+              rainProbMax: null,
+              isRainy: null,
+              isCold: null,
+              holidayInfo: hol
+            };
+          } else {
+            wh.editionWeather[ed.data].holidayInfo = hol;
+          }
+        });
+
+        wh.lastHistorySync = new Date().toISOString();
+        wh.loadingHistory = false;
+        wh.showHistoryTable = true;
+        await persistWeatherHolidaysCloud();
+
+        // Também atualiza o próximo domingo caso ainda não esteja carregado
+        if (!wh.nextSunday) {
+          await syncNextSundayWeatherAndHolidays({ silent: true });
+        }
+
+        renderWeatherHolidaysPanel();
+        lucide.createIcons();
+
+        const extra = futureSkipped > 0 ? ` (${futureSkipped} data(s) futura(s) marcadas apenas com calendário BrasilAPI)` : '';
+        showToast(`✓ Histórico climático real do Butantã sincronizado para ${syncedCount} edição(ões)!${extra}`, 'success');
+      } catch (err) {
+        console.error('Erro Open-Meteo Archive:', err);
+        wh.loadingHistory = false;
+        renderWeatherHolidaysPanel();
+        showToast(`Falha ao consultar Open-Meteo Archive: ${err?.message || 'sem conexão'}.`, 'error');
+      }
+    }
+
+    function applyNextSundayToMqoSimVars(rerender = true) {
+      const ns = state.weatherHolidays?.nextSunday;
+      if (!ns) return;
+      const hasKey = (k) => (state.mqoVars || []).some(v => v.key === k);
+      if (hasKey('chuva_cozinha')) state.simVars.chuva_cozinha = ns.isRainy ? 1 : 0;
+      if (hasKey('frio_cozinha')) state.simVars.frio_cozinha = ns.isCold ? 1 : 0;
+      if (hasKey('feriado_emenda')) state.simVars.feriado_emenda = ns.holidayInfo?.isHolidayOrBridge ? 1 : 0;
+      if (rerender && state.activeTab === 'preditivo') renderPreditivoTab();
+    }
+
+    // 3) Injeta variáveis objetivas selecionadas (Chuva, Frio, Feriado/Emenda) na matriz real do MQO
+    async function injectWeatherVariablesIntoMQO() {
+      if (!isGestao()) {
+        showToast('Faça login na Área da Gestão para gravar variáveis climáticas no MQO.', 'warning');
+        return;
+      }
+      const wh = state.weatherHolidays;
+      const selKeys = Object.entries(wh.selectedMqoKeys || {}).filter(([, on]) => on).map(([k]) => k);
+      if (!selKeys.length) {
+        showToast('Selecione ao menos uma variável (Chuva, Frio ou Feriado/Emenda) para injetar no MQO.', 'warning');
+        return;
+      }
+
+      const syncedEdsCount = (state.editions || []).filter(ed => {
+        const w = wh.editionWeather?.[ed.data];
+        return w && (w.source === 'archive' || w.source === 'forecast' || w.holidayInfo?.kind !== 'unknown');
+      }).length;
+
+      if (syncedEdsCount === 0) {
+        showToast('Sincronize primeiro o Histórico Climático & Feriados para preencher as edições com dados reais!', 'warning');
+        return;
+      }
+
+      const oldVars = structuredClone(state.mqoVars);
+      const nextVars = [...state.mqoVars];
+      selKeys.forEach(k => {
+        if (!nextVars.some(v => v.key === k)) {
+          const def = WEATHER_MQO_DEFINITIONS.find(d => d.key === k);
+          if (def) nextVars.push({ key: def.key, label: def.label });
+        }
+      });
+
+      // Atualiza cada edição apenas com leituras reais (onde houver; sem fabricar)
+      let updatedEdCount = 0;
+      const edUpdates = [];
+      (state.editions || []).forEach(ed => {
+        const w = wh.editionWeather?.[ed.data];
+        const nextMap = { ...(ed.variaveis_mqo || {}) };
+        let changed = false;
+        if (selKeys.includes('chuva_cozinha') && w && w.isRainy !== null && w.isRainy !== undefined) {
+          nextMap.chuva_cozinha = w.isRainy ? 1 : 0;
+          changed = true;
+        } else if (selKeys.includes('chuva_cozinha') && nextMap.chuva_cozinha === undefined) {
+          nextMap.chuva_cozinha = 0;
+          changed = true;
+        }
+        if (selKeys.includes('frio_cozinha') && w && w.isCold !== null && w.isCold !== undefined) {
+          nextMap.frio_cozinha = w.isCold ? 1 : 0;
+          changed = true;
+        } else if (selKeys.includes('frio_cozinha') && nextMap.frio_cozinha === undefined) {
+          nextMap.frio_cozinha = 0;
+          changed = true;
+        }
+        if (selKeys.includes('feriado_emenda')) {
+          const hol = w?.holidayInfo && w.holidayInfo.kind !== 'unknown' ? w.holidayInfo : evaluateHolidayOrBridge(ed.data);
+          if (hol.kind !== 'unknown') {
+            nextMap.feriado_emenda = hol.isHolidayOrBridge ? 1 : 0;
+            changed = true;
+          } else if (nextMap.feriado_emenda === undefined) {
+            nextMap.feriado_emenda = 0;
+            changed = true;
+          }
+        }
+        if (changed) {
+          ed.variaveis_mqo = nextMap;
+          edUpdates.push({ id: ed.id, variaveis_mqo: nextMap });
+          updatedEdCount++;
+        }
+      });
+
+      try {
+        state.mqoVars = nextVars;
+        applyNextSundayToMqoSimVars(false);
+
+        if (isCloudMode && sb) {
+          const { error: eCfg } = await sb.from('configuracoes').upsert({ chave: 'mqo_variaveis', valor: nextVars });
+          if (eCfg) throw eCfg;
+          for (const upd of edUpdates) {
+            await sb.from('edicoes').update({ variaveis_mqo: upd.variaveis_mqo }).eq('id', upd.id);
+          }
+          await persistWeatherHolidaysCloud();
+        } else {
+          saveLocalData();
+        }
+
+        recordLocalAudit(
+          'configuracoes',
+          'UPDATE',
+          'mqo_variaveis',
+          `Bloco 2 Clima/Feriados no MQO (${selKeys.join(', ')}) · ${updatedEdCount} edições`,
+          oldVars,
+          nextVars
+        );
+
+        state.activeModel = 'mqo';
+        renderPreditivoTab();
+        showToast(`✓ ${selKeys.length} variável(is) objetiva(s) injetadas no MQO e preenchidas em ${updatedEdCount} edição(ões)!`, 'success');
+      } catch (err) {
+        console.error('Erro ao injetar variáveis climáticas no MQO:', err);
+        showToast('Erro ao salvar variáveis climáticas na nuvem. Mantidas localmente.', 'warning');
+        renderPreditivoTab();
+      }
+    }
+
+    function toggleWeatherMqoSelection(key, checked) {
+      if (!state.weatherHolidays.selectedMqoKeys) state.weatherHolidays.selectedMqoKeys = {};
+      state.weatherHolidays.selectedMqoKeys[key] = !!checked;
+      saveWeatherHolidaysLocal();
+      renderWeatherHolidaysPanel();
+      lucide.createIcons();
+    }
+
+    function maybeAutoRefreshNextSundayWeather() {
+      const wh = state.weatherHolidays;
+      if (!wh || wh.loadingForecast) return;
+      const nextSun = getNextSundayIsoDate();
+      const staleMs = 6 * 60 * 60 * 1000; // 6 horas
+      const lastTs = wh.lastForecastSync ? new Date(wh.lastForecastSync).getTime() : 0;
+      const isStale = !wh.nextSunday || wh.nextSunday.date !== nextSun || (Date.now() - lastTs > staleMs);
+      if (isStale) {
+        syncNextSundayWeatherAndHolidays({ silent: true });
+      }
+    }
+
+    function renderWeatherHolidaysPanel() {
+      const el = document.getElementById('weather-holidays-card');
+      if (!el) return;
+
+      maybeAutoRefreshNextSundayWeather();
+
+      const wh = state.weatherHolidays || normalizeWeatherHolidaysState(null);
+      const ns = wh.nextSunday;
+      const th = wh.thresholds || WEATHER_DEFAULT_THRESHOLDS;
+      const gestao = isGestao();
+      const nextSunDate = getNextSundayIsoDate();
+      const edsSorted = [...(state.editions || [])].sort((a, b) => b.data.localeCompare(a.data));
+      const syncedPastCount = edsSorted.filter(e => wh.editionWeather?.[e.data]?.source === 'archive').length;
+
+      // Verifica risco de overfitting ao adicionar variáveis no MQO
+      const selCount = Object.values(wh.selectedMqoKeys || {}).filter(Boolean).length;
+      const existingNewCount = Object.entries(wh.selectedMqoKeys || {})
+        .filter(([k, on]) => on && !(state.mqoVars || []).some(v => v.key === k)).length;
+      const projectedK = (state.mqoVars || []).length + existingNewCount + (state.predIncludeBreakDummy ? 1 : 0);
+      const projectedDf = (state.editions || []).length - projectedK - 1;
+      const dfWarning = projectedDf < 5;
+
+      const forecastCardHtml = ns ? `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 bg-gradient-to-r from-sky-50/70 via-white to-amber-50/50 border-b border-stone-100">
+          <div class="md:col-span-5 flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-white border border-stone-200 shadow-sm flex items-center justify-center text-2xl shrink-0">
+              ${ns.weatherIcon}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#1E4E68]">Próximo Domingo · ${fmtDateBR(ns.date)}</span>
+                ${ns.isRainy ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">🌧️ Alerta Chuva</span>' : ''}
+                ${ns.isCold ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-900">❄️ Noite Fria</span>' : ''}
+              </div>
+              <div class="text-sm font-extrabold text-stone-900 mt-0.5">${escHTML(ns.weatherDesc)} · ${ns.tempWindowAvg !== null ? `${fmtNum(ns.tempWindowAvg, 1)} °C` : '–'} <span class="text-xs font-semibold text-stone-500">(16h–22h)</span></div>
+              <div class="text-[11px] text-stone-500">
+                Dia: ${ns.tempMin !== null ? fmtNum(ns.tempMin, 0) : '–'}°–${ns.tempMax !== null ? fmtNum(ns.tempMax, 0) : '–'}°C ·
+                Chuva 16h–22h: <strong>${fmtNum(ns.rainWindowMm, 1)} mm</strong> (${ns.rainProbMax !== null ? `${ns.rainProbMax}%` : '–'})
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border ${ns.holidayInfo?.isHolidayOrBridge ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-white border-stone-200 text-stone-700'}">
+            <i data-lucide="${ns.holidayInfo?.isHolidayOrBridge ? 'calendar-alert' : 'calendar-check'}" class="w-5 h-5 ${ns.holidayInfo?.isHolidayOrBridge ? 'text-amber-700' : 'text-[#2F6F4E]'} shrink-0"></i>
+            <div class="text-xs min-w-0">
+              <div class="font-extrabold">${ns.holidayInfo?.isHolidayOrBridge ? 'Feriado / Emenda Detectado!' : 'Calendário Normal (BrasilAPI)'}</div>
+              <div class="text-[11px] opacity-90 truncate" title="${escHTML(ns.holidayInfo?.label || '')}">${escHTML(ns.holidayInfo?.label || 'Sem feriado nacional próximo')}</div>
+            </div>
+          </div>
+
+          <div class="md:col-span-3 flex flex-col justify-center text-[11px] text-stone-600 px-3 py-2 rounded-xl bg-white border border-stone-200/80">
+            <div class="font-bold text-stone-800">Impacto Sugerido:</div>
+            <div>${ns.isRainy || ns.isCold ? '🍲 Destaque para pratos quentes na Aba 7.' : '☀️ Tempo favorável — sem ajuste térmico.'}</div>
+            ${ns.holidayInfo?.isHolidayOrBridge ? '<div class="text-amber-800 font-semibold">⚠️ Campus pode esvaziar na emenda.</div>' : ''}
+          </div>
+        </div>
+      ` : `
+        <div class="p-4 bg-sky-50/50 border-b border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-700">
+          <div class="flex items-center gap-2">
+            <i data-lucide="${wh.loadingForecast ? 'loader-2' : 'cloud-sun'}" class="w-4 h-4 text-[#1E4E68] ${wh.loadingForecast ? 'animate-spin' : ''}"></i>
+            <span>${wh.loadingForecast ? `Consultando Open-Meteo e BrasilAPI para domingo (${fmtDateBR(nextSunDate)}) no CRUSP...` : `Clique em <strong>Atualizar Previsão</strong> para consultar o clima de domingo (${fmtDateBR(nextSunDate)}) no Butantã.`}</span>
+          </div>
+        </div>
+      `;
+
+      const historyTableHtml = wh.showHistoryTable ? `
+        <div class="p-4 border-t border-stone-200 bg-stone-50/60 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-stone-800">Histórico Climático &amp; Feriados por Edição (${syncedPastCount} de ${edsSorted.length} com clima observado no Open-Meteo Archive)</div>
+            <button type="button" onclick="downloadWeatherHistoryCSV()" class="text-[11px] font-bold text-[#1E4E68] hover:underline">Exportar CSV →</button>
+          </div>
+          <div class="overflow-x-auto max-h-64 overflow-y-auto border border-stone-200 rounded-xl bg-white">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-stone-100 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-600">
+                <tr>
+                  <th class="py-2 px-3">Data</th>
+                  <th class="py-2 px-3">Cardápio (Demanda)</th>
+                  <th class="py-2 px-3 text-center">Tempo (16h–22h)</th>
+                  <th class="py-2 px-3 text-right">Temp.</th>
+                  <th class="py-2 px-3 text-right">Chuva (16h–22h / Dia)</th>
+                  <th class="py-2 px-3">Feriado / Emenda</th>
+                  <th class="py-2 px-3 text-center">Flags MQO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                ${edsSorted.map(ed => {
+                  const w = wh.editionWeather?.[ed.data] || null;
+                  const hol = w?.holidayInfo || evaluateHolidayOrBridge(ed.data);
+                  return `
+                    <tr class="hover:bg-stone-50/70">
+                      <td class="py-1.5 px-3 whitespace-nowrap font-semibold text-stone-700">${fmtDateBR(ed.data)}</td>
+                      <td class="py-1.5 px-3 text-stone-800 truncate max-w-[200px]" title="${escHTML(ed.cardapio)}">${escHTML(ed.cardapio)} <span class="text-stone-400">(${getDemanda(ed)}p)</span></td>
+                      <td class="py-1.5 px-3 text-center whitespace-nowrap">${w ? `${w.weatherIcon} ${escHTML(w.weatherDesc)}` : '<span class="text-stone-400">Não sincronizado</span>'}</td>
+                      <td class="py-1.5 px-3 text-right whitespace-nowrap font-semibold">${w && w.tempWindowAvg !== null ? `${fmtNum(w.tempWindowAvg, 1)} °C` : '–'}</td>
+                      <td class="py-1.5 px-3 text-right whitespace-nowrap">${w && w.rainWindowMm !== null ? `<strong>${fmtNum(w.rainWindowMm, 1)} mm</strong> <span class="text-stone-400">(${fmtNum(w.rainDayMm, 1)})</span>` : '–'}</td>
+                      <td class="py-1.5 px-3 text-[11px] ${hol.isHolidayOrBridge ? 'font-bold text-amber-800' : 'text-stone-500'}">${escHTML(hol.label)}</td>
+                      <td class="py-1.5 px-3 text-center whitespace-nowrap">
+                        ${w && w.isRainy ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-[#1E4E68] font-bold text-[10px] mr-1">Chuva</span>' : ''}
+                        ${w && w.isCold ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[10px] mr-1">Frio</span>' : ''}
+                        ${hol.isHolidayOrBridge ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">Feriado</span>' : ''}
+                        ${(!w?.isRainy && !w?.isCold && !hol.isHolidayOrBridge) ? '<span class="text-stone-400 text-[10px]">Normal</span>' : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : '';
+
+      el.innerHTML = `
+        <div class="p-4 sm:p-5 border-b border-stone-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#1E4E68] flex items-center justify-center shrink-0">
+              <i data-lucide="cloud-sun-rain" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">Clima &amp; Feriados no Butantã (Open-Meteo + BrasilAPI)${infoBtn('open_meteo_clima')}${infoBtn('feriado_emenda_brasilapi')}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">CRUSP · −23.56, −46.73</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">100% Grátis · Sem Chave</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Regressores objetivos para o MQO (sem depender só de marcação manual) + alerta climático integrado à Panela Reversa (Aba 7).</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="syncNextSundayWeatherAndHolidays()" ${wh.loadingForecast ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 disabled:opacity-50 rounded-xl transition-colors">
+              <i data-lucide="${wh.loadingForecast ? 'loader-2' : 'refresh-cw'}" class="w-3.5 h-3.5 ${wh.loadingForecast ? 'animate-spin' : ''}"></i>
+              <span>${wh.loadingForecast ? 'Consultando...' : 'Atualizar Previsão'}</span>
+            </button>
+            <button type="button" onclick="syncHistoricalWeatherAndHolidays()" ${wh.loadingHistory ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 disabled:opacity-50 rounded-xl transition-colors">
+              <i data-lucide="${wh.loadingHistory ? 'loader-2' : 'history'}" class="w-3.5 h-3.5 ${wh.loadingHistory ? 'animate-spin' : ''}"></i>
+              <span>${wh.loadingHistory ? 'Puxando Archive...' : `Sincronizar Histórico (${syncedPastCount}/${edsSorted.length})`}</span>
+            </button>
+          </div>
+        </div>
+
+        ${forecastCardHtml}
+
+        <!-- Barra de Integração Objetiva com o MQO + Transparência dos Limiares -->
+        <div class="px-4 sm:px-5 py-3 bg-stone-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-stone-700">Variáveis objetivas p/ MQO:</span>
+              ${WEATHER_MQO_DEFINITIONS.map(def => {
+                const inMqo = (state.mqoVars || []).some(v => v.key === def.key);
+                const checked = !!wh.selectedMqoKeys?.[def.key];
+                return `
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border ${inMqo ? 'border-emerald-300 text-[#2F6F4E]' : 'border-stone-200 text-stone-700'} font-semibold cursor-pointer">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWeatherMqoSelection('${def.key}', this.checked)" class="rounded accent-[#C85A32]" />
+                    <span>${escHTML(def.label)}</span>
+                    ${inMqo ? '<span class="text-[9px] font-extrabold uppercase text-[#2F6F4E]">✓ no MQO</span>' : ''}
+                  </label>
+                `;
+              }).join('')}
+            </div>
+            <div class="text-[10px] text-stone-500">
+              <strong>Premissas públicas:</strong> Chuva = 1 se ≥ ${fmtNum(th.rainWindowMm, 1)} mm (16h–22h) ou ≥ ${fmtNum(th.rainDayMm, 1)} mm/dia · Frio = 1 se ≤ ${fmtNum(th.coldTempC, 1)} °C (16h–22h) · Emenda = feriado nacional entre Qui (D−3) e Seg (D+1).
+              ${dfWarning ? ` <span class="text-amber-800 font-bold">⚠ Atenção (df projetado = ${projectedDf}): prefira injetar 1 ou 2 variáveis por vez com N = ${edsSorted.length} edições.</span>` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="state.weatherHolidays.showHistoryTable = !state.weatherHolidays.showHistoryTable; renderWeatherHolidaysPanel(); lucide.createIcons();" class="text-xs font-bold text-[#1E4E68] hover:underline px-2 py-1">
+              ${wh.showHistoryTable ? 'Ocultar histórico ▲' : 'Ver tabela climática ▼'}
+            </button>
+            ${gestao ? `
+              <button type="button" onclick="injectWeatherVariablesIntoMQO()" ${selCount === 0 ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-45 rounded-xl shadow-sm transition-colors">
+                <i data-lucide="database-zap" class="w-3.5 h-3.5"></i> Injetar no MQO (${selCount})
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        ${historyTableHtml}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // B) INTEGRAÇÃO TRANSPARENTE COM A PANELA REVERSA (ABA 7)
+    // -------------------------------------------------------------------------
+    function classifyRecipeThermalProfile(recipe) {
+      const txt = normText(`${recipe?.nome || ''} ${recipe?.descricao || ''}`);
+      if (/\b(?:feijoada|caldo|sopa|ensopado|vaca\s+atolada|dobradinha|mocoto|creme|canja|polenta|risoto|escondidinho)\b/.test(txt)) {
+        return { isComfortHot: true, bonusPts: 5.0, label: 'Conforto Térmico' };
+      }
+      if (/\b(?:strogonoff|estrogonofe|baiao|tropeiro|macarrao|bolonhesa|lasanha|carreteiro|galinhada|bob[oó]|moqueca|yakisoba)\b/.test(txt)) {
+        return { isComfortHot: true, bonusPts: 3.5, label: 'Prato Quente' };
+      }
+      return { isComfortHot: false, bonusPts: 0, label: 'Neutro' };
+    }
+
+    function getReversePotWeatherContext() {
+      const wh = state.weatherHolidays;
+      const ns = wh?.nextSunday || null;
+      if (!ns) {
+        return { hasForecast: false, isRainyOrCold: false, applyComfortBoost: false, nextSunday: null };
+      }
+      const isRainyOrCold = !!(ns.isRainy || ns.isCold);
+      const applyComfortBoost = isRainyOrCold && (wh.useWeatherComfortInRp !== false);
+      return {
+        hasForecast: true,
+        isRainyOrCold,
+        applyComfortBoost,
+        nextSunday: ns
+      };
+    }
+
+    function toggleReversePotWeatherComfort(checked) {
+      state.weatherHolidays.useWeatherComfortInRp = !!checked;
+      saveWeatherHolidaysLocal();
+      renderReversePotPanel();
+    }
+
+    function renderReversePotWeatherBanner() {
+      const el = document.getElementById('rp-weather-banner');
+      if (!el) return;
+      maybeAutoRefreshNextSundayWeather();
+
+      const ctx = getReversePotWeatherContext();
+      if (!ctx.hasForecast) {
+        el.classList.remove('hidden');
+        el.className = 'rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-xs flex flex-wrap items-center justify-between gap-2 text-sky-950';
+        el.innerHTML = `
+          <div class="flex items-center gap-2">
+            <i data-lucide="cloud-sun" class="w-4 h-4 text-[#1E4E68] shrink-0"></i>
+            <span><strong>Clima do Próximo Domingo (Butantã):</strong> consulte a previsão gratuita (Open-Meteo + BrasilAPI) para destacar pratos quentes em dias de chuva ou frio.</span>
+          </div>
+          <button type="button" onclick="syncNextSundayWeatherAndHolidays()" class="px-3 py-1.5 rounded-lg bg-[#1E4E68] hover:bg-[#163C52] text-white font-bold text-[11px] shrink-0">Consultar Clima</button>
+        `;
+        return;
+      }
+
+      const ns = ctx.nextSunday;
+      const hol = ns.holidayInfo;
+      const tone = ctx.isRainyOrCold
+        ? 'border-orange-200 bg-orange-50/70 text-stone-800'
+        : (hol?.isHolidayOrBridge ? 'border-amber-200 bg-amber-50/70 text-amber-950' : 'border-emerald-200 bg-emerald-50/60 text-emerald-950');
+
+      el.classList.remove('hidden');
+      el.className = `rounded-xl border p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${tone}`;
+      el.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl leading-none mt-0.5">${ns.weatherIcon}</span>
+          <div>
+            <div class="font-extrabold flex items-center gap-1.5 flex-wrap">
+              <span>Domingo (${fmtDateBR(ns.date)}) no CRUSP: ${escHTML(ns.weatherDesc)} · ${ns.tempWindowAvg !== null ? `${fmtNum(ns.tempWindowAvg, 1)} °C` : '–'} · ${fmtNum(ns.rainWindowMm, 1)} mm (16h–22h)</span>
+              ${infoBtn('open_meteo_clima')}
+            </div>
+            <div class="text-[11px] opacity-90 mt-0.5">
+              ${ctx.isRainyOrCold
+                ? `<strong>Clima de chuva/frio detectado:</strong> ${ctx.applyComfortBoost ? 'pratos quentes e de conforto térmico recebem destaque explícito (+3,5 a +5,0 pts) no Top 4 abaixo.' : 'destaque térmico pausado — ranking segue 100% os 4 pesos originais.'}`
+                : 'Tempo ameno/firme no Butantã — ranking segue 100% os 4 pesos lineares sem ajuste térmico.'}
+              ${hol?.isHolidayOrBridge ? ` · <strong class="text-amber-800">⚠️ ${escHTML(hol.label)}</strong>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${ctx.isRainyOrCold ? `
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-[11px] font-bold text-stone-700 cursor-pointer">
+              <input type="checkbox" ${ctx.applyComfortBoost ? 'checked' : ''} onchange="toggleReversePotWeatherComfort(this.checked)" class="rounded accent-[#C85A32]" />
+              <span>Destacar pratos quentes</span>
+            </label>
+          ` : ''}
+          <button type="button" onclick="syncNextSundayWeatherAndHolidays()" title="Atualizar previsão do tempo no Butantã" class="p-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-stone-600">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function downloadWeatherHistoryCSV() {
+      const wh = state.weatherHolidays || normalizeWeatherHolidaysState(null);
+      const eds = [...(state.editions || [])].sort((a, b) => a.data.localeCompare(b.data));
+      const header = ['Data', 'Cardapio', 'Demanda_Total', 'Fonte', 'Tempo', 'Temp_16h22h_C', 'Temp_Min_C', 'Temp_Max_C', 'Chuva_16h22h_mm', 'Chuva_Dia_mm', 'Chuva_Flag', 'Frio_Flag', 'Feriado_Emenda_Flag', 'Detalhe_Feriado'];
+      const rows = eds.map(ed => {
+        const w = wh.editionWeather?.[ed.data] || null;
+        const hol = w?.holidayInfo || evaluateHolidayOrBridge(ed.data);
+        return [
+          ed.data,
+          ed.cardapio,
+          getDemanda(ed),
+          w?.source || 'nao_sincronizado',
+          w?.weatherDesc || '',
+          w?.tempWindowAvg ?? '',
+          w?.tempMin ?? '',
+          w?.tempMax ?? '',
+          w?.rainWindowMm ?? '',
+          w?.rainDayMm ?? '',
+          w && w.isRainy !== null ? (w.isRainy ? 1 : 0) : '',
+          w && w.isCold !== null ? (w.isCold ? 1 : 0) : '',
+          hol.kind !== 'unknown' ? (hol.isHolidayOrBridge ? 1 : 0) : '',
+          hol.label || ''
+        ].map(csvEscape).join(';');
+      });
+      triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\n'), `cozinha-clima-feriados-butanta-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV de Clima & Feriados baixado!', 'success');
+    }
+
+    window.Bloco2ClimaFeriados = {
+      getState: () => state.weatherHolidays,
+      syncNextSunday: syncNextSundayWeatherAndHolidays,
+      syncHistory: syncHistoricalWeatherAndHolidays,
+      injectIntoMQO: injectWeatherVariablesIntoMQO,
+      getNextSundayDate: getNextSundayIsoDate,
+      evaluateHolidayOrBridge
     };
 
 
