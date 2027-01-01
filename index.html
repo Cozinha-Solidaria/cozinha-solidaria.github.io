@@ -2259,11 +2259,20 @@
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="estoque-kpis"></div>
 
       <div id="stock-add-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5">
-        <div class="flex items-center gap-2 mb-3">
-          <div class="w-8 h-8 rounded-xl bg-[#2F6F4E]/15 text-[#2F6F4E] flex items-center justify-center">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-[#2F6F4E]/15 text-[#2F6F4E] flex items-center justify-center">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-stone-900">Adicionar Item à Ficha de Estoque</h2>
+              <p class="text-[11px] text-stone-500">Cadastre manualmente ou escaneie o código de barras para puxar nome e peso líquido via Open Food Facts.<button type="button" class="info-i-btn" onclick="openGlossaryTerm('open_food_facts', event)" title="Como funciona o Scanner via Open Food Facts?">i</button></p>
+            </div>
           </div>
-          <h2 class="text-sm font-bold text-stone-900">Adicionar Item à Ficha de Estoque</h2>
+          <button type="button" onclick="openBarcodeScannerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl shadow-sm transition-colors">
+            <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+            <span>Ler Código de Barras</span>
+          </button>
         </div>
 
         <form id="stock-form" onsubmit="handleAddStockItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-3 items-end">
@@ -2890,6 +2899,9 @@
           </table>
         </div>
       </div>
+
+      <!-- Painel 4: Motor de Custo-Padrão Trimestral (Assaí / Cupons) -->
+      <div id="quarterly-std-cost-card" class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"></div>
     </section>
 
     <!-- ===================================================================== -->
@@ -3888,6 +3900,19 @@
         expiryDays: 45,
         onlyFeasible: false,
         autoExplain: null
+      },
+      // Bloco 1: Histórico de Preços (Assaí / Cupons) & Custo-Padrão Trimestral
+      priceHistory: {
+        quarter_active: null,
+        locked_at: null,
+        freeze_in_quarter: true,
+        last_revision_summary: null,
+        records: []
+      },
+      quarterlyUi: {
+        selectedQuarter: 'current',
+        storeFilter: 'Todos',
+        showLog: false
       }
     };
 
@@ -4036,6 +4061,15 @@
         state.skuDepara = loadSkuDeparaLocal();
       }
 
+      const phCfg = (cfgs || []).find(c => c.chave === 'historico_precos_insumos');
+      if (phCfg && phCfg.valor && typeof phCfg.valor === 'object') {
+        state.priceHistory = normalizePriceHistoryState(phCfg.valor);
+        savePriceHistoryLocal();
+      } else {
+        state.priceHistory = loadPriceHistoryLocal();
+      }
+      backfillPriceHistoryFromEditions();
+
       // Tabela Fase 3: receitas_padrao (tolerante antes da migração SQL)
       try {
         const { data: recs, error: eRec } = await sb.from('receitas_padrao').select('*').order('id', { ascending: true });
@@ -4127,6 +4161,12 @@
           } else {
             state.skuDepara = loadSkuDeparaLocal();
           }
+          if (saved.priceHistory && typeof saved.priceHistory === 'object') {
+            state.priceHistory = normalizePriceHistoryState(saved.priceHistory);
+          } else {
+            state.priceHistory = loadPriceHistoryLocal();
+          }
+          backfillPriceHistoryFromEditions();
           if (typeof saved.custoPadraoDefault === 'number') state.custoPadraoDefault = saved.custoPadraoDefault;
           syncRecipeCostsToCatalog(state.recipes);
           if (!state.selectedRecipeId && state.recipes.length) state.selectedRecipeId = state.recipes[0].id;
@@ -4149,6 +4189,8 @@
       state.recipes = structuredClone(INITIAL_RECIPES);
       state.recipeCostCatalog = loadRecipeCostCatalogLocal();
       state.skuDepara = loadSkuDeparaLocal();
+      state.priceHistory = loadPriceHistoryLocal();
+      backfillPriceHistoryFromEditions();
       applyCatalogToRecipes(state.recipes, state.recipeCostCatalog);
       syncRecipeCostsToCatalog(state.recipes);
       state.selectedRecipeId = state.recipes[0]?.id || null;
@@ -4173,10 +4215,12 @@
           varParams: state.varParams,
           recipeCostCatalog: state.recipeCostCatalog,
           skuDepara: state.skuDepara,
+          priceHistory: state.priceHistory,
           custoPadraoDefault: state.custoPadraoDefault
         }));
         saveRecipeCostCatalogLocal();
         saveSkuDeparaLocal();
+        savePriceHistoryLocal();
       } catch (e) {}
     }
 
@@ -4384,6 +4428,13 @@
              </div>
              <i data-lucide="git-compare" class="w-5 h-5 text-[#2F6F4E]"></i>
            </button>
+           <button onclick="downloadPriceHistoryCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#C85A32] hover:bg-orange-50/40 transition-all text-left">
+             <div>
+               <div class="text-sm font-bold text-stone-900">7. Exportar Histórico de Preços — Assaí/Cupons (.CSV)</div>
+               <div class="text-xs text-stone-500">${(state.priceHistory?.records || []).length} cotação(ões) reais por trimestre para revisão do Custo-Padrão.</div>
+             </div>
+             <i data-lucide="receipt" class="w-5 h-5 text-[#C85A32]"></i>
+           </button>
          </div>`,
         `<button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>`
       );
@@ -4415,6 +4466,7 @@
           variacoes_params: state.varParams,
           receitas_custos_padrao: state.recipeCostCatalog,
           sku_depara: state.skuDepara,
+          historico_precos_insumos: state.priceHistory,
           panela_reversa: {
             budget: state.reversePot.budget,
             mode: state.reversePot.mode,
@@ -4655,6 +4707,7 @@
 
     function closeModal() {
       if (typeof stopLiveQrScanner === 'function') stopLiveQrScanner(false);
+      if (typeof stopBarcodeScanner === 'function') stopBarcodeScanner(false);
       const ov = document.getElementById('modal-overlay');
       if (!ov || ov.classList.contains('hidden')) return;
       ov.classList.add('hidden');
@@ -5262,6 +5315,26 @@
         example: 'Clique no botão 🎀/🌸 no painel do Mumu, escolha "Híbrido (Gemini + Fish → Navegador)", selecione a voz Leda ou cole um reference_id da Fish Audio e clique em "Testar Voz Agora".',
         note: 'Economia & Privacidade: frases repetidas ficam em cache de áudio na memória da sessão (0 chamadas extras), há opção de Modo Econômico (voz neural só em respostas da IA) e nenhuma chave de API vai para o banco Supabase ou Backup .JSON.',
         related: ['mumu_fase4_producao', 'mumu_llm_bridge', 'agente_ia_mumu', 'web_speech_api']
+      },
+      custo_padrao_trimestral: {
+        term: 'Custo-Padrão Trimestral (Assaí / Ex-Ante)',
+        full: 'Revisão Trimestral Congelada de Preços-Padrão por Mediana Histórica Real',
+        category: 'custos',
+        summary: 'Política de contabilidade gerencial em que o preço-padrão de cada insumo (R$/kg, R$/L, R$/un) fica congelado durante todo o trimestre (T1 a T4) para evitar circularidade na Aba 9 (Variações & Desvios). Enquanto isso, cada cupom fotografado no Assaí ou sacolão alimenta silenciosamente o Histórico de Preços. Na virada do trimestre, o sistema calcula a mediana real dos preços pagos e permite revisar toda a Aba 7 em 1 clique.',
+        formula: 'P_padrão(T+1) = Mediana(Preços Líquidos Pagos no Trimestre T)',
+        example: 'Se o arroz foi comprado 4 vezes no Assaí no 1º trimestre (R$ 5,60, R$ 5,90, R$ 5,98 e R$ 6,20/kg), a mediana trimestral sugerida é R$ 5,94/kg — imune a promoções pontuais ou picos isolados.',
+        note: 'Transparência: se um ingrediente não teve compra registrada no trimestre, o motor mantém o último padrão salvo e informa a ausência de amostra, sem nunca fabricar preços.',
+        related: ['custo_padrao_receita', 'variacao_flexivel', 'bom', 'leitor_nfce']
+      },
+      open_food_facts: {
+        term: 'Open Food Facts (Scanner EAN-13)',
+        full: 'Base Colaborativa Aberta de Produtos Alimentícios por Código de Barras',
+        category: 'operacao',
+        summary: 'API pública, gratuita e sem chave de acesso (world.openfoodfacts.org) consultada diretamente pela Aba 4 (Ficha de Estoque). Ao escanear o código de barras da embalagem pela câmera do celular ou digitar o código EAN-13, o sistema preenche automaticamente o nome do alimento, peso/volume líquido e sugere local (Dispensa/Geladeira) e categoria.',
+        formula: 'Câmera (BarcodeDetector) ou EAN-13 → API Open Food Facts → Formulário da Aba 4',
+        example: 'Aponte a câmera para um pacote de arroz 5kg ou garrafa de óleo 900ml na Aba 4; em 2 segundos o item e a embalagem aparecem prontos para salvar no estoque.',
+        note: 'Se o navegador não suportar câmera de código de barras (ex.: alguns desktops), basta digitar os números do código de barras ou testar com um EAN-13 brasileiro.',
+        related: ['leitor_nfce', 'bom', 'custo_padrao_trimestral']
       }
     };
 
@@ -9122,6 +9195,7 @@
         `;
       }).join('');
       renderReversePotPanel();
+      if (typeof renderQuarterlyStdCostPanel === 'function') renderQuarterlyStdCostPanel();
       lucide.createIcons();
     }
 
@@ -13489,6 +13563,7 @@
         const defaultAddToStock = savedAlias?.addToStock !== undefined ? !!savedAlias.addToStock : !isFreshSameDay;
         const canUpdateRecipe = !!recMatch && (getDisplayPriceUnit(recMatch.unidade || 'g') === cleanUnit);
 
+        const freezeQuarterly = state.priceHistory?.freeze_in_quarter !== false;
         return {
           idx,
           descBruta,
@@ -13508,7 +13583,8 @@
           stockUnits,
           stockPkgLabel,
           sendToLevel3: true,
-          updateRecipeCost: canUpdateRecipe,
+          recordPriceHistory: netUnitPrice > 0,
+          updateRecipeCost: freezeQuarterly ? false : canUpdateRecipe,
           addToStock: defaultAddToStock
         };
       });
@@ -13738,6 +13814,7 @@
         const rr = st.rawReceipt;
         const totNet = st.cleanedItems.reduce((s, i) => s + (i.sendToLevel3 ? i.netTotal : 0), 0);
         const countL3 = st.cleanedItems.filter(i => i.sendToLevel3).length;
+        const countHist = st.cleanedItems.filter(i => i.recordPriceHistory).length;
         const countRec = st.cleanedItems.filter(i => i.updateRecipeCost).length;
         const countStk = st.cleanedItems.filter(i => i.addToStock).length;
 
@@ -13748,7 +13825,7 @@
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
                 <div class="text-[10px] font-bold uppercase text-stone-400">Emitente / Origem</div>
                 <div class="font-extrabold text-stone-900 truncate mt-0.5" title="${escHTML(rr.emitente)}">${escHTML(rr.emitente)}</div>
-                <div class="text-[10px] text-stone-500">${rr.fonte === 'sefaz_sp_qr' ? 'QR Code SEFAZ-SP' : (rr.fonte === 'sefaz_sp_texto' ? 'Texto SEFAZ-SP (Colado)' : (rr.fonte === 'demo_simulado' ? 'Cupom Simulado' : 'Foto NFC-e (OCR)'))}</div>
+                <div class="text-[10px] text-stone-500">${rr.fonte === 'gemini_vision' ? '✨ Foto via Gemini Vision (Direto)' : (rr.fonte === 'sefaz_sp_qr' ? 'QR Code SEFAZ-SP' : (rr.fonte === 'sefaz_sp_texto' ? 'Texto SEFAZ-SP (Colado)' : (rr.fonte === 'demo_simulado' ? 'Cupom Simulado' : 'Foto NFC-e (Edge OCR)')))}</div>
               </div>
               <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200">
                 <div class="text-[10px] font-bold uppercase text-stone-500">Valor Final Pago</div>
@@ -13757,7 +13834,7 @@
               </div>
               <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
                 <div class="text-[10px] font-bold uppercase text-stone-500">Integração Automática</div>
-                <div class="font-extrabold text-[#2F6F4E] mt-0.5">${countL3} Nível 3 · ${countRec} Aba 7 · ${countStk} Estoque</div>
+                <div class="font-extrabold text-[#2F6F4E] mt-0.5">${countHist} Hist. Trim. · ${countL3} N3 · ${countRec} Aba 7 · ${countStk} Est.</div>
                 <div class="text-[10px] text-stone-500">Soma Nível 3: ${fmtBRL(totNet)}</div>
               </div>
             </div>
@@ -13771,8 +13848,9 @@
                     <th class="py-2 px-2 text-right">Qtd Conv.</th>
                     <th class="py-2 px-2 text-right">P Líq. Unit.</th>
                     <th class="py-2 px-2 text-right">Total Líq.</th>
+                    <th class="py-2 px-2 text-center" title="Gravar preço real no Histórico Trimestral (Assaí) sem quebrar o padrão congelado">Hist. Trim.</th>
                     <th class="py-2 px-2 text-center" title="Lançar na Decomposição Nível 3 (Aba 9)">Nível 3</th>
-                    <th class="py-2 px-2 text-center" title="Atualizar Custo-Padrão na Aba 7 e Monte Carlo">Aba 7</th>
+                    <th class="py-2 px-2 text-center" title="Sobrescrever Custo-Padrão agora na Aba 7 (opcional — padrão fica congelado no trimestre)">Aba 7 Agora</th>
                     <th class="py-2 px-2 text-center" title="Dar entrada na Ficha de Estoque (Aba 4)">Estoque</th>
                   </tr>
                 </thead>
@@ -13793,6 +13871,9 @@
                       </td>
                       <td class="py-2 px-2 text-right font-bold text-stone-800 whitespace-nowrap">${fmtBRL(it.netUnitPrice)}/${it.cleanUnit}</td>
                       <td class="py-2 px-2 text-right font-extrabold text-[#C85A32] whitespace-nowrap">${fmtBRL(it.netTotal)}</td>
+                      <td class="py-2 px-2 text-center">
+                        <input type="checkbox" ${it.recordPriceHistory ? 'checked' : ''} onchange="updateNfceItemBool(${i}, 'recordPriceHistory', this.checked)" class="w-4 h-4 rounded accent-amber-600 cursor-pointer" title="Registrar preço real no Histórico Trimestral (Assaí)" />
+                      </td>
                       <td class="py-2 px-2 text-center">
                         <input type="checkbox" ${it.sendToLevel3 ? 'checked' : ''} onchange="updateNfceItemBool(${i}, 'sendToLevel3', this.checked)" class="w-4 h-4 rounded accent-[#C85A32] cursor-pointer" />
                       </td>
@@ -13842,9 +13923,14 @@
                 ${eds.map(e => `<option value="${e.id}" ${curEd && e.id === curEd.id ? 'selected' : ''}>${fmtDateBR(e.data)} — ${escHTML(e.cardapio)} ${e.custo_total == null ? '(Caixa em aberto)' : `(${fmtBRL(e.custo_total)})`}</option>`).join('')}
               </select>
             </div>
-            <div class="md:col-span-5 flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950">
-              <i data-lucide="shield-check" class="w-4 h-4 text-[#2F6F4E] shrink-0"></i>
-              <span><strong>Privacidade ativa:</strong> CPF e cartão são descartados; chave da IA fica protegida na Edge Function.</span>
+            <div class="md:col-span-5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200 text-[11px] text-emerald-950">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#2F6F4E] shrink-0"></i>
+                <span>${hasGeminiVisionKeyReady()
+                  ? '<strong>Gemini Vision Pronto:</strong> lê fotos de cupom do Assaí e recibos de sacolão direto no navegador (CPF descartado).'
+                  : '<strong>Gemini Vision:</strong> salve sua chave gratuita no botão ✨ do Mumu para ler fotos sem servidor.'}</span>
+              </div>
+              ${!hasGeminiVisionKeyReady() ? `<button type="button" onclick="openMumuLlmConfigModal()" class="px-2 py-1 text-[10px] font-bold bg-white text-[#C85A32] border border-orange-200 rounded-lg shrink-0">Configurar ✨</button>` : ''}
             </div>
           </div>
 
@@ -13852,8 +13938,8 @@
           <div class="space-y-3 p-4 rounded-2xl bg-gradient-to-r from-orange-50/70 via-stone-50 to-emerald-50/50 border border-stone-200">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
               <div class="md:col-span-7 space-y-2">
-                <div class="text-xs font-extrabold text-stone-900">1. Importar Cupom Fiscal (Foto ou SEFAZ-SP via QR Code)</div>
-                <p class="text-[11px] text-stone-600"><strong>Mais rápido:</strong> clique em <strong>Ler por Foto</strong> para extrair tudo direto da imagem. Se preferir usar o QR Code da SEFAZ-SP (que exige CAPTCHA), escaneie o QR, clique em <strong>Abrir na SEFAZ-SP</strong> e cole o texto da nota abaixo.</p>
+                <div class="text-xs font-extrabold text-stone-900">1. Importar Cupom do Assaí ou Recibo de Feira (Foto Gemini Vision / QR SEFAZ-SP)</div>
+                <p class="text-[11px] text-stone-600"><strong>Mais rápido:</strong> clique em <strong>Ler por Foto (Gemini Vision)</strong> — funciona até com cupom amassado ou notinha de sacolão e alimenta o <strong>Histórico Trimestral</strong> sem quebrar o padrão vigente da Aba 9.</p>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
                   <label class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl cursor-pointer shadow-sm transition-colors" title="Extrair itens e preços diretamente pela foto do cupom">
                     <i data-lucide="camera" class="w-4 h-4"></i>
@@ -13996,16 +14082,46 @@
         return;
       }
 
+      const sendQr = (!preferPhotoOnly && safeQr) ? safeQr : '';
+      const sendImg = st.compressedBase64 || '';
+
+      // 1) Gemini Vision Direto no Navegador (funciona em Nuvem e Demo Local, lê Assaí e recibo de sacolão)
+      if (sendImg && (preferPhotoOnly || !sendQr) && hasGeminiVisionKeyReady()) {
+        st.loading = true;
+        st.statusTone = 'info';
+        st.statusMsg = '✨ Lendo foto do cupom/recibo com Gemini Vision (direto no navegador)...';
+        renderNfceScannerModal();
+        try {
+          const payload = await extractReceiptWithGeminiVision(sendImg, st.mimeType || 'image/jpeg');
+          const ed = state.editions.find(e => e.id === st.editionId);
+          st.rawReceipt = payload;
+          st.cleanedItems = autoCleanNfceForAllTabs(payload, ed);
+          st.loading = false;
+          st.statusTone = 'success';
+          st.statusMsg = `✨ Gemini Vision (${payload._modelUsed || 'Flash'}) extraiu ${st.cleanedItems.length} item(ns)! Revise e clique em Confirmar para gravar no Histórico Trimestral e nas abas.`;
+          renderNfceScannerModal();
+          return;
+        } catch (gemErr) {
+          console.warn('Gemini Vision direto falhou, tentando fallback:', gemErr);
+          if (!isCloudMode || !sb) {
+            st.loading = false;
+            st.statusTone = 'error';
+            st.statusMsg = `Falha no Gemini Vision: ${gemErr?.message || 'erro de leitura'}. Confira sua chave no botão ✨ do Mumu ou use "Colar Texto SEFAZ-SP".`;
+            renderNfceScannerModal();
+            return;
+          }
+        }
+      }
+
       if (!isCloudMode || !sb) {
         st.loading = false;
         st.statusTone = 'warning';
-        st.statusMsg = 'Você está no modo Demo Local (sem Edge Function em nuvem). Use "Colar Texto SEFAZ-SP" (funciona 100% local) ou "Teste", ou faça login na Área da Gestão conectada ao Supabase.';
+        st.statusMsg = sendImg
+          ? 'Salve sua chave gratuita do Google AI Studio no botão ✨ do Mumu para ler fotos com Gemini Vision sem servidor, ou use "Colar Texto SEFAZ-SP" / "Teste".'
+          : 'Você está no modo Demo Local (sem Edge Function em nuvem). Use "Colar Texto SEFAZ-SP" (100% local), "Ler por Foto" com chave Gemini ou "Teste".';
         renderNfceScannerModal();
         return;
       }
-
-      const sendQr = (!preferPhotoOnly && safeQr) ? safeQr : '';
-      const sendImg = st.compressedBase64 || '';
 
       st.loading = true;
       st.statusTone = 'info';
@@ -14068,7 +14184,7 @@
       const ed = state.editions.find(e => e.id === nfceModalState.editionId) || state.editions[state.editions.length - 1];
       const demoReceipt = {
         fonte: 'demo_simulado',
-        emitente: 'ATACADAO BUTANTA SUPERMERCADOS LTDA',
+        emitente: 'ASSAI ATACADISTA — BUTANTA / RAPOSO TAVARES',
         data_emissao: ed?.data || new Date().toISOString().slice(0, 10),
         itens: [
           { descricao_bruta: 'ARROZ T1 CAMIL PCT 5KG', qtd: 1, unidade: 'UN', valor_unit: 29.90, valor_total: 29.90 },
@@ -14282,6 +14398,23 @@
             }
           }
           stockAddedCount++;
+        }
+
+        // 6) Registrar preços líquidos reais no Histórico de Preços (Custo-Padrão Trimestral)
+        const histItemsToLog = st.cleanedItems.filter(it => it.recordPriceHistory && it.netUnitPrice > 0);
+        let histLoggedCount = 0;
+        if (histItemsToLog.length > 0 && typeof appendPriceHistoryRecords === 'function') {
+          histLoggedCount = await appendPriceHistoryRecords(histItemsToLog.map(it => ({
+            date: rr.data_emissao || ed.data || new Date().toISOString().slice(0, 10),
+            itemName: it.recipeIngredientName || it.cleanName,
+            unit: it.cleanUnit,
+            unitPrice: Number(it.netUnitPrice),
+            qty: Number(it.cleanQty),
+            total: Number(it.netTotal),
+            store: stripNfcePii(rr.emitente || 'Assaí Atacadista') || 'Assaí Atacadista',
+            source: rr.fonte || 'nfce',
+            editionId: ed.id
+          })), { silent: true });
         }
 
         saveLocalData();
@@ -16600,6 +16733,27 @@
         const el = document.getElementById('voice-cheatsheet');
         if (el && el.classList.contains('hidden')) toggleVoiceCheatsheet();
         return { ok: true, msg: 'Abri meu guia de comandos! Você pode navegar abas, mudar modelos, ligar cronômetro, contar/desfazer pratos, editar estoque e fazer perguntas.' };
+      }
+
+      // Bloco 1: Scanner Código de Barras (Open Food Facts) & Custo-Padrão Trimestral (Assaí)
+      if (/\b(?:codigo\s+de\s+barras|ler\s+codigo|escanear\s+(?:produto|embalagem|codigo|item)|open\s+food\s+facts|scanner\s+de\s+estoque)\b/.test(norm)) {
+        if (!isGestao()) return { ok: false, rbac: true, msg: 'Faça login na Área da Gestão para escanear códigos de barras e cadastrar no estoque.' };
+        switchTab('estoque');
+        setTimeout(() => openBarcodeScannerModal(), 160);
+        return { ok: true, msg: 'Abri o Scanner de Código de Barras (Open Food Facts) na Ficha de Estoque!' };
+      }
+      if (/\b(?:custo\s+padrao\s+trimestral|revisar\s+custo(?:s)?\s+trimestra(?:l|is)|revisao\s+trimestral|historico\s+de\s+precos?|precos?\s+do\s+assai|padrao\s+do\s+trimestre)\b/.test(norm)) {
+        switchTab('receitas');
+        setTimeout(() => document.getElementById('quarterly-std-cost-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
+        const qk = getCurrentQuarterKey();
+        const cnt = (state.priceHistory?.records || []).length;
+        return { ok: true, msg: `Abri o Motor de Custo-Padrão Trimestral (${qk}) na Aba 7! Há ${cnt} cotação(ões) reais registradas no histórico.` };
+      }
+      if (/\b(?:anotar\s+preco|registrar\s+(?:preco|cotacao)|nova\s+cotacao|lancar\s+preco\s+(?:do\s+)?assai)\b/.test(norm)) {
+        if (!isGestao()) return { ok: false, rbac: true, msg: 'Faça login na Área da Gestão para registrar uma cotação no histórico.' };
+        switchTab('receitas');
+        setTimeout(() => openManualPriceEntryModal(), 160);
+        return { ok: true, msg: 'Abri o registro rápido de cotação (Assaí / Mercado) para o histórico trimestral!' };
       }
 
       // Fase 1: Configuração, troca de provedor e teste da Ponte IA (Gemini / Groq)
@@ -23584,6 +23738,1199 @@ serve(async (req) => {
       stop: stopMumuSpeechPlayback,
       clearCache: clearMumuTtsCache,
       getLastStatus: () => mumuTtsRuntime.lastStatus
+    };
+
+
+
+    // =========================================================================
+    // 22. BLOCO 1 — COMPRAS INTELIGENTES: GEMINI VISION (CUPONS/FEIRA),
+    //     CUSTO-PADRÃO TRIMESTRAL (ASSAÍ) & SCANNER DE CÓDIGO DE BARRAS (OPEN FOOD FACTS)
+    // =========================================================================
+    const PRICE_HISTORY_STORAGE_KEY = 'cozinha_solidaria_price_history_v1';
+
+    function getQuarterKeyFromDate(dateStr = null) {
+      const s = String(dateStr || '').trim();
+      let yr, mo;
+      const m = s.match(/^(\d{4})-(\d{2})/);
+      if (m) {
+        yr = parseInt(m[1], 10);
+        mo = parseInt(m[2], 10);
+      } else {
+        const d = new Date();
+        yr = d.getFullYear();
+        mo = d.getMonth() + 1;
+      }
+      const q = Math.min(4, Math.max(1, Math.ceil(mo / 3)));
+      return `${yr}-T${q}`;
+    }
+
+    function getCurrentQuarterKey() {
+      return getQuarterKeyFromDate(new Date().toISOString().slice(0, 10));
+    }
+
+    function getPreviousQuarterKey(qKey = null) {
+      const cur = qKey || getCurrentQuarterKey();
+      const m = String(cur).match(/^(\d{4})-T([1-4])$/);
+      if (!m) return cur;
+      const yr = parseInt(m[1], 10);
+      const q = parseInt(m[2], 10);
+      return q === 1 ? `${yr - 1}-T4` : `${yr}-T${q - 1}`;
+    }
+
+    function formatQuarterLabel(qKey) {
+      const m = String(qKey || '').match(/^(\d{4})-T([1-4])$/);
+      if (!m) return String(qKey || '–');
+      const spans = { '1': 'Jan–Mar', '2': 'Abr–Jun', '3': 'Jul–Set', '4': 'Out–Dez' };
+      return `${m[2]}º Trim/${m[1]} (${spans[m[2]]})`;
+    }
+
+    function normalizePriceHistoryState(raw) {
+      const curQ = getCurrentQuarterKey();
+      const obj = (raw && typeof raw === 'object') ? raw : {};
+      const recs = Array.isArray(obj.records) ? obj.records.filter(r => r && Number(r.unitPrice) > 0).map(r => {
+        const dt = String(r.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+        const unit = ['kg', 'L', 'un'].includes(r.unit) ? r.unit : 'kg';
+        const name = String(r.itemName || '').trim() || 'Insumo';
+        return {
+          id: String(r.id || `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
+          date: dt,
+          quarter: r.quarter || getQuarterKeyFromDate(dt),
+          itemKey: r.itemKey || normText(name),
+          itemName: name,
+          unit,
+          unitPrice: Number(Number(r.unitPrice).toFixed(2)),
+          qty: Number(Number(r.qty || 1).toFixed(3)),
+          total: Number(Number(r.total || (Number(r.unitPrice) * Number(r.qty || 1))).toFixed(2)),
+          store: String(r.store || 'Assaí Atacadista').trim(),
+          source: String(r.source || 'manual'),
+          editionId: r.editionId ?? null
+        };
+      }) : [];
+      return {
+        quarter_active: obj.quarter_active || curQ,
+        locked_at: obj.locked_at || null,
+        freeze_in_quarter: obj.freeze_in_quarter !== false,
+        last_revision_summary: obj.last_revision_summary || null,
+        records: recs
+      };
+    }
+
+    function loadPriceHistoryLocal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PRICE_HISTORY_STORAGE_KEY) || 'null');
+        return normalizePriceHistoryState(saved);
+      } catch (e) {
+        return normalizePriceHistoryState(null);
+      }
+    }
+
+    function savePriceHistoryLocal() {
+      try {
+        localStorage.setItem(PRICE_HISTORY_STORAGE_KEY, JSON.stringify(state.priceHistory));
+      } catch (e) {}
+    }
+
+    async function persistPriceHistoryCloud() {
+      savePriceHistoryLocal();
+      if (isCloudMode && sb) {
+        const { error } = await sb.from('configuracoes').upsert({
+          chave: 'historico_precos_insumos',
+          valor: state.priceHistory
+        });
+        if (error) throw error;
+      } else {
+        saveLocalData();
+      }
+    }
+
+    // Aproveita SKUs reais já importados em edições (dados_operacao.nivel3_skus) sem duplicar e sem fabricar nada
+    function backfillPriceHistoryFromEditions() {
+      if (!state.priceHistory || !Array.isArray(state.priceHistory.records)) {
+        state.priceHistory = normalizePriceHistoryState(state.priceHistory);
+      }
+      const existingSig = new Set(state.priceHistory.records.map(r => `${r.editionId || ''}|${r.date}|${r.itemKey}|${r.unit}|${r.unitPrice}`));
+      let added = 0;
+      (state.editions || []).forEach(ed => {
+        const skus = ed?.dados_operacao?.nivel3_skus;
+        if (!Array.isArray(skus) || !skus.length) return;
+        const store = ed?.dados_operacao?.nfce_meta?.emitente || 'Assaí Atacadista';
+        const dt = ed?.dados_operacao?.nfce_meta?.data_emissao || ed.data;
+        skus.forEach((sku, idx) => {
+          const p = Number(sku.p_real) || 0;
+          const q = Number(sku.q_real) || 0;
+          if (p <= 0 || !sku.insumo) return;
+          const unit = ['kg', 'L', 'un'].includes(sku.unidade) ? sku.unidade : 'kg';
+          const key = normText(sku.insumo);
+          const sig = `${ed.id}|${dt}|${key}|${unit}|${p.toFixed(2)}`;
+          if (existingSig.has(sig)) return;
+          existingSig.add(sig);
+          state.priceHistory.records.push({
+            id: `ph_ed_${ed.id}_${idx}_${Date.now().toString(36)}`,
+            date: String(dt).slice(0, 10),
+            quarter: getQuarterKeyFromDate(dt),
+            itemKey: key,
+            itemName: String(sku.insumo).trim(),
+            unit,
+            unitPrice: Number(p.toFixed(2)),
+            qty: Number((q || 1).toFixed(3)),
+            total: Number((p * (q || 1)).toFixed(2)),
+            store,
+            source: sku.origem || 'nivel3_edicao',
+            editionId: ed.id
+          });
+          added++;
+        });
+      });
+      if (added > 0) savePriceHistoryLocal();
+    }
+
+    async function appendPriceHistoryRecords(newEntries, { silent = false } = {}) {
+      if (!Array.isArray(newEntries) || !newEntries.length) return 0;
+      if (!state.priceHistory) state.priceHistory = normalizePriceHistoryState(null);
+      let count = 0;
+      newEntries.forEach((e, idx) => {
+        const p = Number(e.unitPrice);
+        if (!Number.isFinite(p) || p <= 0) return;
+        const dt = String(e.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+        const unit = ['kg', 'L', 'un'].includes(e.unit) ? e.unit : 'kg';
+        const name = String(e.itemName || '').trim();
+        if (!name) return;
+        const q = Math.max(0.001, Number(e.qty) || 1);
+        state.priceHistory.records.unshift({
+          id: `ph_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          date: dt,
+          quarter: getQuarterKeyFromDate(dt),
+          itemKey: normText(name),
+          itemName: name,
+          unit,
+          unitPrice: Number(p.toFixed(2)),
+          qty: Number(q.toFixed(3)),
+          total: Number((Number(e.total) || (p * q)).toFixed(2)),
+          store: String(e.store || 'Assaí Atacadista').trim() || 'Assaí Atacadista',
+          source: String(e.source || 'manual'),
+          editionId: e.editionId ?? null
+        });
+        count++;
+      });
+      if (state.priceHistory.records.length > 600) {
+        state.priceHistory.records = state.priceHistory.records.slice(0, 600);
+      }
+      if (count > 0) {
+        try {
+          await persistPriceHistoryCloud();
+          if (!silent) showToast(`✓ ${count} cotação(ões) salvas no Histórico Trimestral!`, 'success');
+        } catch (err) {
+          console.error('Erro ao salvar histórico de preços na nuvem:', err);
+          if (!silent) showToast('Cotação salva localmente (falha ao sincronizar nuvem).', 'warning');
+        }
+      }
+      return count;
+    }
+
+    // -------------------------------------------------------------------------
+    // A) GEMINI VISION DIRETO PARA CUPONS DO ASSAÍ E RECIBOS DE SACOLÃO
+    // -------------------------------------------------------------------------
+    function hasGeminiVisionKeyReady() {
+      try {
+        const cfg = typeof getMumuLlmConfig === 'function' ? getMumuLlmConfig() : null;
+        return !!(cfg && cfg.apiKeys && String(cfg.apiKeys.gemini || '').trim().length >= 10);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function extractReceiptWithGeminiVision(base64Data, mimeType = 'image/jpeg') {
+      const cfg = typeof getMumuLlmConfig === 'function' ? getMumuLlmConfig() : null;
+      const apiKey = String(cfg?.apiKeys?.gemini || '').trim();
+      if (!apiKey) throw new Error('Chave Gemini não configurada no botão ✨ do Mumu.');
+
+      const preferred = String(cfg?.models?.gemini || 'gemini-2.5-flash').trim();
+      const models = [preferred, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']
+        .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+
+      const prompt = [
+        'Você é um auditor fiscal da Cozinha Solidária AMORCRUSP.',
+        'Extraia os dados deste cupom fiscal (NFC-e, Assaí Atacadista, supermercado) ou recibo/notinha de sacolão/feira.',
+        'REGRAS DE PRIVACIDADE E PRECISÃO:',
+        '- NUNCA inclua CPF, CNPJ do consumidor, nome de comprador ou números de cartão.',
+        '- Converta números brasileiros (vírgula decimal) para formato numérico JSON (ponto decimal).',
+        '- Preserve a embalagem no texto de descricao_bruta quando visível (ex: "ARROZ CAMIL 5KG", "OLEO SOJA 900ML", "TOMATE KG").',
+        '- Se for peso em balança (kg), coloque unidade "KG" e qtd em quilos. Se for unidade/pacote, unidade "UN".',
+        '- Retorne APENAS um JSON válido sem markdown no formato exato:',
+        '{"emitente":"NOME DO MERCADO OU SACOLAO","data_emissao":"YYYY-MM-DD","subtotal":0.00,"desconto_total":0.00,"valor_pago":0.00,"itens":[{"descricao_bruta":"TEXTO","qtd":1,"unidade":"UN","valor_unit":0.00,"valor_total":0.00}]}'
+      ].join('\n');
+
+      let lastErr = null;
+      for (const model of models) {
+        const cleanModel = model.replace(/^models\//i, '');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType || 'image/jpeg', data: base64Data } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data?.error?.message || `Gemini Vision HTTP ${res.status}`;
+          lastErr = new Error(msg);
+          if (res.status === 404 || /not found|unsupported/i.test(msg)) continue;
+          throw lastErr;
+        }
+        const rawText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+        const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const sIdx = cleaned.indexOf('{');
+        const eIdx = cleaned.lastIndexOf('}');
+        const parsed = JSON.parse(sIdx !== -1 && eIdx > sIdx ? cleaned.slice(sIdx, eIdx + 1) : cleaned);
+        if (!parsed || !Array.isArray(parsed.itens) || !parsed.itens.length) {
+          throw new Error('Nenhum item legível foi identificado na foto. Tente tirar uma foto mais nítida e iluminada.');
+        }
+        const sub = Number(parsed.subtotal) || parsed.itens.reduce((acc, it) => acc + (Number(it.valor_total) || 0), 0);
+        const desc = Math.max(0, Number(parsed.desconto_total) || 0);
+        const pago = Number(parsed.valor_pago) || Math.max(0, sub - desc);
+        return {
+          fonte: 'gemini_vision',
+          _modelUsed: cleanModel,
+          emitente: stripNfcePii(parsed.emitente || 'Assaí Atacadista / Mercado'),
+          data_emissao: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.data_emissao || '')) ? parsed.data_emissao : new Date().toISOString().slice(0, 10),
+          subtotal: Number(sub.toFixed(2)),
+          desconto_total: Number(desc.toFixed(2)),
+          valor_pago: Number(pago.toFixed(2)),
+          itens: parsed.itens.map(it => ({
+            descricao_bruta: stripNfcePii(String(it.descricao_bruta || 'Item')),
+            qtd: Math.max(0.001, Number(it.qtd) || 1),
+            unidade: String(it.unidade || 'UN').toUpperCase(),
+            valor_unit: Math.max(0, Number(it.valor_unit) || 0),
+            valor_total: Math.max(0, Number(it.valor_total) || ((Number(it.qtd) || 1) * (Number(it.valor_unit) || 0)))
+          }))
+        };
+      }
+      throw lastErr || new Error('Não foi possível ler a imagem via Gemini Vision.');
+    }
+
+    // -------------------------------------------------------------------------
+    // B) MOTOR DE CUSTO-PADRÃO TRIMESTRAL (ASSAÍ · MEDIANA REAL SEM CIRCULARIDADE)
+    // -------------------------------------------------------------------------
+    function computeMedian(arr) {
+      if (!arr || !arr.length) return 0;
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
+    }
+
+    function computeQuarterlyStandardReport(selectedQuarter = 'current', storeFilter = 'Todos') {
+      const ph = state.priceHistory || normalizePriceHistoryState(null);
+      const curQ = getCurrentQuarterKey();
+      const prevQ = getPreviousQuarterKey(curQ);
+      const targetQuarter = selectedQuarter === 'current'
+        ? curQ
+        : (selectedQuarter === 'previous' ? prevQ : selectedQuarter);
+
+      const allRecords = ph.records || [];
+      const filteredRecords = allRecords.filter(r => {
+        const qOk = targetQuarter === 'all' || r.quarter === targetQuarter;
+        const sOk = storeFilter === 'Todos'
+          || (storeFilter === 'Assai' ? /assai|assaí/i.test(r.store) : normText(r.store) === normText(storeFilter));
+        return qOk && sOk;
+      });
+
+      const ingredientMap = new Map();
+      (state.recipes || []).forEach(rec => {
+        (rec.ingredientes || []).forEach(ing => {
+          const dispUnit = getDisplayPriceUnit(ing.unidade || 'g');
+          const key = `${normText(ing.nome)}|${dispUnit}`;
+          if (!ingredientMap.has(key)) {
+            ingredientMap.set(key, {
+              itemKey: normText(ing.nome),
+              nome: ing.nome,
+              baseUnit: ing.unidade || 'g',
+              dispUnit,
+              currentStd: toDisplayStdCost(ing),
+              recipes: [rec.nome.split('+')[0].trim()]
+            });
+          } else {
+            const entry = ingredientMap.get(key);
+            const shortRec = rec.nome.split('+')[0].trim();
+            if (!entry.recipes.includes(shortRec)) entry.recipes.push(shortRec);
+          }
+        });
+      });
+
+      filteredRecords.forEach(r => {
+        const key = `${r.itemKey}|${r.unit}`;
+        if (!ingredientMap.has(key)) {
+          const catHit = state.recipeCostCatalog?.[r.itemKey];
+          const curStd = (catHit && getDisplayPriceUnit(catHit.unidade || 'g') === r.unit)
+            ? toDisplayStdCost(catHit)
+            : null;
+          ingredientMap.set(key, {
+            itemKey: r.itemKey,
+            nome: r.itemName,
+            baseUnit: r.unit === 'kg' ? 'g' : (r.unit === 'L' ? 'ml' : 'un'),
+            dispUnit: r.unit,
+            currentStd: curStd,
+            recipes: []
+          });
+        }
+      });
+
+      const rows = [];
+      ingredientMap.forEach((meta) => {
+        const obs = filteredRecords.filter(r => r.itemKey === meta.itemKey && r.unit === meta.dispUnit);
+        const prices = obs.map(o => o.unitPrice);
+        const hasObs = prices.length > 0;
+        const medianPrice = hasObs ? Number(computeMedian(prices).toFixed(2)) : null;
+        const weightedAvg = hasObs
+          ? Number((obs.reduce((s, o) => s + o.unitPrice * Math.max(0.01, o.qty), 0) / obs.reduce((s, o) => s + Math.max(0.01, o.qty), 0)).toFixed(2))
+          : null;
+        const minP = hasObs ? Math.min(...prices) : null;
+        const maxP = hasObs ? Math.max(...prices) : null;
+        const deltaPct = (hasObs && meta.currentStd && meta.currentStd > 0)
+          ? Number((((medianPrice - meta.currentStd) / meta.currentStd) * 100).toFixed(1))
+          : null;
+        const lastDate = hasObs ? obs.map(o => o.date).sort().slice(-1)[0] : null;
+        rows.push({
+          ...meta,
+          obsCount: prices.length,
+          medianPrice,
+          weightedAvg,
+          minP,
+          maxP,
+          deltaPct,
+          lastDate
+        });
+      });
+
+      rows.sort((a, b) => {
+        if ((b.obsCount > 0) !== (a.obsCount > 0)) return (b.obsCount > 0 ? 1 : 0) - (a.obsCount > 0 ? 1 : 0);
+        if (Math.abs(b.deltaPct || 0) !== Math.abs(a.deltaPct || 0)) return Math.abs(b.deltaPct || 0) - Math.abs(a.deltaPct || 0);
+        return a.nome.localeCompare(b.nome, 'pt-BR');
+      });
+
+      const withObs = rows.filter(r => r.obsCount > 0);
+      const changedCount = withObs.filter(r => r.currentStd === null || Math.abs((r.medianPrice || 0) - r.currentStd) >= 0.05).length;
+      const quarterRolloverDue = !!(ph.quarter_active && ph.quarter_active < curQ && allRecords.length > 0);
+
+      const quartersSet = new Set([curQ, prevQ]);
+      allRecords.forEach(r => { if (r.quarter) quartersSet.add(r.quarter); });
+      const availableQuarters = [...quartersSet].sort().reverse();
+
+      return {
+        curQ,
+        prevQ,
+        activeQuarter: ph.quarter_active || curQ,
+        targetQuarter,
+        quarterRolloverDue,
+        totalRecords: allRecords.length,
+        filteredRecords,
+        availableQuarters,
+        rows,
+        withObsCount: withObs.length,
+        changedCount
+      };
+    }
+
+    function renderQuarterlyStdCostPanel() {
+      const container = document.getElementById('quarterly-std-cost-card');
+      if (!container) return;
+      const gestao = isGestao();
+      const ui = state.quarterlyUi || { selectedQuarter: 'current', storeFilter: 'Todos', showLog: false };
+      const rep = computeQuarterlyStandardReport(ui.selectedQuarter, ui.storeFilter);
+      const ph = state.priceHistory || normalizePriceHistoryState(null);
+
+      const rolloverBanner = rep.quarterRolloverDue ? `
+        <div class="mx-5 mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-700 shrink-0"></i>
+            <span><strong>Virada de trimestre detectada!</strong> O padrão atual foi congelado em <strong>${formatQuarterLabel(rep.activeQuarter)}</strong> e já estamos em <strong>${formatQuarterLabel(rep.curQ)}</strong>. Revise a mediana abaixo e aplique em 1 clique.</span>
+          </div>
+          ${gestao ? `<button type="button" onclick="applyQuarterlyStandardCosts()" class="px-3 py-1.5 rounded-lg bg-[#C85A32] hover:bg-[#B04B26] text-white font-bold text-xs shrink-0">Aplicar Novo Trimestre</button>` : ''}
+        </div>
+      ` : '';
+
+      const quarterOptions = [
+        `<option value="current" ${ui.selectedQuarter === 'current' ? 'selected' : ''}>Trimestre Atual — ${formatQuarterLabel(rep.curQ)}</option>`,
+        `<option value="previous" ${ui.selectedQuarter === 'previous' ? 'selected' : ''}>Trimestre Anterior — ${formatQuarterLabel(rep.prevQ)}</option>`,
+        ...rep.availableQuarters.filter(q => q !== rep.curQ && q !== rep.prevQ).map(q =>
+          `<option value="${q}" ${ui.selectedQuarter === q ? 'selected' : ''}>${formatQuarterLabel(q)}</option>`
+        ),
+        `<option value="all" ${ui.selectedQuarter === 'all' ? 'selected' : ''}>Todos os Trimestres (${rep.totalRecords} cotações)</option>`
+      ].join('');
+
+      const rowsHtml = rep.rows.map(r => {
+        const hasObs = r.obsCount > 0;
+        const deltaBadge = !hasObs
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 text-stone-500">Mantém atual</span>'
+          : (r.deltaPct === null
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-[#1E4E68]">Novo no catálogo</span>'
+            : (Math.abs(r.deltaPct) < 1
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600">Estável (0%)</span>'
+              : (r.deltaPct > 0
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">+${r.deltaPct.toFixed(1).replace('.', ',')}% ↑</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">${r.deltaPct.toFixed(1).replace('.', ',')}% ↓</span>`)));
+
+        return `
+          <tr class="hover:bg-stone-50/70">
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-stone-900">${escHTML(r.nome)}</div>
+              <div class="text-[10px] text-stone-400">${r.recipes.length ? 'Receitas: ' + escHTML(r.recipes.join(', ')) : 'Insumo avulso do histórico'}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-stone-700 whitespace-nowrap">
+              ${r.currentStd !== null ? `${fmtBRL(r.currentStd)}/${r.dispUnit}` : '<span class="text-stone-400">–</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              ${hasObs
+                ? `<div class="font-extrabold text-[#C85A32]">${fmtBRL(r.medianPrice)}/${r.dispUnit}</div>
+                   <div class="text-[10px] text-stone-400" title="Média ponderada pelas quantidades compradas">Méd. pond.: ${fmtBRL(r.weightedAvg)}</div>`
+                : '<span class="text-[11px] text-stone-400 italic">Sem compra no período</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              ${hasObs
+                ? `<span class="font-bold text-stone-800">${r.obsCount}x</span>
+                   <div class="text-[10px] text-stone-400">${fmtBRL(r.minP)}–${fmtBRL(r.maxP)}</div>`
+                : '<span class="text-stone-400">0</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${deltaBadge}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              ${gestao && hasObs
+                ? `<button type="button" onclick="applySingleQuarterlyStdCost('${escHTML(r.itemKey)}', '${r.dispUnit}', ${r.medianPrice}, '${escHTML(r.nome)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors" title="Aplicar mediana real apenas para este insumo">Aplicar</button>`
+                : `<span class="text-[10px] text-stone-400">${r.lastDate ? fmtDateShort(r.lastDate) : '–'}</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const recentLogsHtml = ui.showLog ? `
+        <div class="p-4 border-t border-stone-200 bg-stone-50/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-stone-800">Registro Bruto de Cotações (${rep.filteredRecords.length} lançamento(s) no recorte)</div>
+            <button type="button" onclick="downloadPriceHistoryCSV()" class="text-[11px] font-bold text-[#2F6F4E] hover:underline">Exportar CSV →</button>
+          </div>
+          ${rep.filteredRecords.length ? `
+            <div class="overflow-x-auto max-h-56 overflow-y-auto border border-stone-200 rounded-xl bg-white">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-stone-100 border-b border-stone-200 text-[10px] font-bold uppercase text-stone-600">
+                  <tr>
+                    <th class="py-2 px-3">Data</th>
+                    <th class="py-2 px-3">Insumo</th>
+                    <th class="py-2 px-3">Mercado</th>
+                    <th class="py-2 px-3 text-right">Qtd</th>
+                    <th class="py-2 px-3 text-right">Preço Unit.</th>
+                    <th class="py-2 px-3 text-center">Origem</th>
+                    ${gestao ? '<th class="py-2 px-2 text-center">✕</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  ${rep.filteredRecords.slice(0, 80).map(r => `
+                    <tr>
+                      <td class="py-1.5 px-3 whitespace-nowrap text-stone-600">${fmtDateBR(r.date)}</td>
+                      <td class="py-1.5 px-3 font-bold text-stone-900">${escHTML(r.itemName)}</td>
+                      <td class="py-1.5 px-3 text-stone-600 truncate max-w-[160px]" title="${escHTML(r.store)}">${escHTML(r.store)}</td>
+                      <td class="py-1.5 px-3 text-right whitespace-nowrap text-stone-700">${fmtNum(r.qty, 2)} ${r.unit}</td>
+                      <td class="py-1.5 px-3 text-right font-extrabold text-[#C85A32] whitespace-nowrap">${fmtBRL(r.unitPrice)}/${r.unit}</td>
+                      <td class="py-1.5 px-3 text-center text-[10px] font-semibold text-stone-500">${r.source === 'gemini_vision' ? '✨ Foto IA' : (r.source === 'manual' ? 'Manual' : 'Cupom')}</td>
+                      ${gestao ? `<td class="py-1.5 px-2 text-center"><button type="button" onclick="deletePriceHistoryRecord('${escHTML(r.id)}')" class="text-stone-400 hover:text-red-600 font-bold" title="Remover cotação">✕</button></td>` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="text-xs text-stone-500 italic">Nenhuma cotação gravada neste recorte ainda. Fotografe um cupom do Assaí ou lance uma cotação rápida acima.</div>`}
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <div class="p-5 border-b border-stone-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-amber-50/70 via-white to-emerald-50/40">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-range" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-base font-extrabold text-stone-900">3. Custo-Padrão Trimestral (Histórico Real do Assaí)${infoBtn('custo_padrao_trimestral')}</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#2F6F4E]">Vigência: ${formatQuarterLabel(rep.activeQuarter)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-100 text-stone-700">${rep.totalRecords} cotação(ões) reais</span>
+              </div>
+              <p class="text-xs text-stone-500 mt-0.5">Mantém os preços-padrão congelados no trimestre (sem circularidade na Aba 9) e calcula a <strong>mediana real dos cupons do Assaí</strong> para revisão em 1 clique na virada do trimestre.</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            ${gestao ? `
+              <button type="button" onclick="openNfceScannerModal(null)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#C85A32] bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Ler Cupom (Foto)
+              </button>
+              <button type="button" onclick="openManualPriceEntryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Cotação Assaí
+              </button>
+              <button type="button" onclick="applyQuarterlyStandardCosts()" ${rep.withObsCount === 0 ? 'disabled' : ''} class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-45 rounded-xl shadow-sm transition-colors">
+                <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Aplicar Padrão do Trimestre (${rep.changedCount})
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        ${rolloverBanner}
+
+        <div class="px-5 py-3.5 border-b border-stone-100 bg-stone-50/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select onchange="state.quarterlyUi.selectedQuarter = this.value; renderQuarterlyStdCostPanel(); lucide.createIcons();" class="px-3 py-1.5 text-xs font-bold bg-white border border-stone-300 rounded-xl">
+              ${quarterOptions}
+            </select>
+            <select onchange="state.quarterlyUi.storeFilter = this.value; renderQuarterlyStdCostPanel(); lucide.createIcons();" class="px-3 py-1.5 text-xs font-semibold bg-white border border-stone-300 rounded-xl">
+              <option value="Todos" ${ui.storeFilter === 'Todos' ? 'selected' : ''}>Todos os Mercados</option>
+              <option value="Assai" ${ui.storeFilter === 'Assai' ? 'selected' : ''}>Apenas Assaí Atacadista</option>
+            </select>
+            ${gestao ? `
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 font-semibold text-stone-700 cursor-pointer" title="Quando marcado, cupons importados gravam no histórico trimestral sem sobrescrever o padrão vigente da Aba 9">
+                <input type="checkbox" ${ph.freeze_in_quarter !== false ? 'checked' : ''} onchange="toggleQuarterlyFreeze(this.checked)" class="rounded accent-[#2F6F4E]" />
+                <span>Congelar padrão no trimestre</span>
+              </label>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-3">
+            ${ph.locked_at ? `<span class="text-[11px] text-stone-500">Última revisão: <strong>${fmtDateShort(ph.locked_at.slice(0, 10))}</strong></span>` : ''}
+            <button type="button" onclick="state.quarterlyUi.showLog = !state.quarterlyUi.showLog; renderQuarterlyStdCostPanel(); lucide.createIcons();" class="text-xs font-bold text-[#1E4E68] hover:underline">
+              ${ui.showLog ? 'Ocultar cotações brutas ▲' : `Ver cotações brutas (${rep.filteredRecords.length}) ▼`}
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-stone-50 border-b border-stone-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600">
+                <th class="py-2.5 px-4">Insumo</th>
+                <th class="py-2.5 px-3 text-right">Padrão Vigente</th>
+                <th class="py-2.5 px-3 text-right">Mediana Real (${rep.targetQuarter === 'all' ? 'Geral' : rep.targetQuarter})</th>
+                <th class="py-2.5 px-3 text-center">Amostras (Min–Máx)</th>
+                <th class="py-2.5 px-3 text-center">Desvio %</th>
+                <th class="py-2.5 px-3 text-center">${gestao ? 'Ação' : 'Última Compra'}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">${rowsHtml}</tbody>
+          </table>
+        </div>
+        ${recentLogsHtml}
+      `;
+    }
+
+    async function toggleQuarterlyFreeze(checked) {
+      if (!isGestao()) return;
+      state.priceHistory.freeze_in_quarter = !!checked;
+      await persistPriceHistoryCloud();
+      showToast(checked ? 'Padrão congelado no trimestre (cupons alimentam só o histórico).' : 'Cupons voltam a sugerir atualização imediata na Aba 7.', 'info');
+    }
+
+    async function applySingleQuarterlyStdCost(itemKey, dispUnit, medianPrice, nome) {
+      if (!isGestao() || !(Number(medianPrice) > 0)) return;
+      const baseUnit = dispUnit === 'kg' ? 'g' : (dispUnit === 'L' ? 'ml' : 'un');
+      const refPerBase = fromDisplayStdCost(medianPrice, baseUnit);
+      const oldCatalogVal = state.recipeCostCatalog[itemKey] ? structuredClone(state.recipeCostCatalog[itemKey]) : null;
+
+      state.recipeCostCatalog[itemKey] = { nome, unidade: baseUnit, custo_unit_ref: refPerBase };
+      const touchedIds = new Set();
+      (state.recipes || []).forEach(r => {
+        let ch = false;
+        (r.ingredientes || []).forEach(ing => {
+          if (normText(ing.nome) === itemKey && getDisplayPriceUnit(ing.unidade || 'g') === dispUnit) {
+            ing.custo_unit_ref = refPerBase;
+            ch = true;
+          }
+        });
+        if (ch) touchedIds.add(r.id);
+      });
+
+      saveRecipeCostCatalogLocal();
+      try {
+        if (isCloudMode && sb) {
+          await sb.from('configuracoes').upsert({ chave: 'receitas_custos_padrao', valor: state.recipeCostCatalog });
+          if (dbFlags.hasRecipesTable) {
+            for (const rid of touchedIds) {
+              const rec = state.recipes.find(r => r.id === rid);
+              if (rec) await sb.from('receitas_padrao').update({ ingredientes: rec.ingredientes, updated_at: new Date().toISOString() }).eq('id', rid);
+            }
+          }
+        } else {
+          saveLocalData();
+        }
+        recordLocalAudit('configuracoes', 'UPDATE', itemKey, `Revisão Trimestral: ${nome} → ${fmtBRL(medianPrice)}/${dispUnit}`, oldCatalogVal, state.recipeCostCatalog[itemKey]);
+        state.mcBudget = null;
+        showToast(`✓ Padrão de "${nome}" atualizado para ${fmtBRL(medianPrice)}/${dispUnit}!`, 'success');
+        renderReceitasTab();
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar na nuvem. Atualizado localmente.', 'warning');
+      }
+    }
+
+    async function applyQuarterlyStandardCosts() {
+      if (!isGestao()) return;
+      const ui = state.quarterlyUi || { selectedQuarter: 'current', storeFilter: 'Todos' };
+      const rep = computeQuarterlyStandardReport(ui.selectedQuarter, ui.storeFilter);
+      const targets = rep.rows.filter(r => r.obsCount > 0 && Number(r.medianPrice) > 0);
+      if (!targets.length) {
+        showToast('Não há cotações reais neste recorte para aplicar.', 'warning');
+        return;
+      }
+
+      const oldSnapshot = structuredClone(state.recipeCostCatalog);
+      const touchedIds = new Set();
+      let updatedItems = 0;
+
+      targets.forEach(r => {
+        const baseUnit = r.dispUnit === 'kg' ? 'g' : (r.dispUnit === 'L' ? 'ml' : 'un');
+        const refPerBase = fromDisplayStdCost(r.medianPrice, baseUnit);
+        state.recipeCostCatalog[r.itemKey] = { nome: r.nome, unidade: baseUnit, custo_unit_ref: refPerBase };
+        updatedItems++;
+        (state.recipes || []).forEach(rec => {
+          let ch = false;
+          (rec.ingredientes || []).forEach(ing => {
+            if (normText(ing.nome) === r.itemKey && getDisplayPriceUnit(ing.unidade || 'g') === r.dispUnit) {
+              ing.custo_unit_ref = refPerBase;
+              ch = true;
+            }
+          });
+          if (ch) touchedIds.add(rec.id);
+        });
+      });
+
+      state.priceHistory.quarter_active = getCurrentQuarterKey();
+      state.priceHistory.locked_at = new Date().toISOString();
+      state.priceHistory.last_revision_summary = `${updatedItems} insumo(s) revisado(s) pela mediana (${rep.targetQuarter})`;
+
+      saveRecipeCostCatalogLocal();
+      savePriceHistoryLocal();
+      try {
+        if (isCloudMode && sb) {
+          await sb.from('configuracoes').upsert({ chave: 'receitas_custos_padrao', valor: state.recipeCostCatalog });
+          await sb.from('configuracoes').upsert({ chave: 'historico_precos_insumos', valor: state.priceHistory });
+          if (dbFlags.hasRecipesTable) {
+            for (const rid of touchedIds) {
+              const rec = state.recipes.find(r => r.id === rid);
+              if (rec) await sb.from('receitas_padrao').update({ ingredientes: rec.ingredientes, updated_at: new Date().toISOString() }).eq('id', rid);
+            }
+          }
+        } else {
+          saveLocalData();
+        }
+        recordLocalAudit(
+          'configuracoes',
+          'UPDATE',
+          state.priceHistory.quarter_active,
+          `Revisão Trimestral ${state.priceHistory.quarter_active}: ${updatedItems} insumos atualizados (${touchedIds.size} receitas)`,
+          oldSnapshot,
+          state.recipeCostCatalog
+        );
+        state.mcBudget = null;
+        showToast(`✓ Padrão Trimestral (${formatQuarterLabel(state.priceHistory.quarter_active)}) aplicado: ${updatedItems} insumo(s) e ${touchedIds.size} receita(s) atualizados!`, 'success');
+        renderReceitasTab();
+      } catch (err) {
+        console.error(err);
+        showToast('Padrão atualizado localmente (erro ao sincronizar nuvem).', 'warning');
+      }
+    }
+
+    async function deletePriceHistoryRecord(recId) {
+      if (!isGestao()) return;
+      const idx = (state.priceHistory?.records || []).findIndex(r => r.id === recId);
+      if (idx === -1) return;
+      const removed = state.priceHistory.records.splice(idx, 1)[0];
+      await persistPriceHistoryCloud();
+      recordLocalAudit('configuracoes', 'DELETE', recId, `Cotação removida: ${removed.itemName} (${fmtBRL(removed.unitPrice)}/${removed.unit})`, removed, null);
+      showToast(`Cotação de "${removed.itemName}" removida.`, 'info');
+      renderQuarterlyStdCostPanel();
+      lucide.createIcons();
+    }
+
+    function openManualPriceEntryModal() {
+      if (!isGestao()) {
+        showToast('Faça login na Área da Gestão para registrar cotações.', 'warning');
+        return;
+      }
+      const suggestions = new Set();
+      (state.recipes || []).forEach(r => (r.ingredientes || []).forEach(i => suggestions.add(i.nome)));
+      const datalistHtml = [...suggestions].sort().map(n => `<option value="${escHTML(n)}"></option>`).join('');
+      const today = new Date().toISOString().slice(0, 10);
+
+      openModal(
+        'Registrar Cotação Rápida (Assaí / Mercado)',
+        `<form id="manual-price-form" onsubmit="submitManualPriceEntry(event)" class="space-y-3.5">
+          <p class="text-xs text-stone-500">Anote rapidamente um preço pago no Assaí ou sacolão para alimentar a mediana do trimestre sem precisar fotografar um cupom inteiro.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="mp-item" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Ingrediente / Insumo *</label>
+              <input type="text" id="mp-item" list="mp-item-list" required placeholder="Ex: Arroz branco, Feijão carioca, Calabresa..." class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+              <datalist id="mp-item-list">${datalistHtml}</datalist>
+            </div>
+            <div>
+              <label for="mp-total" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Valor Total Pago (R$) *</label>
+              <input type="number" id="mp-total" step="0.01" min="0.01" required placeholder="Ex: 28.90" oninput="updateManualPricePreview()" class="w-full px-3 py-2 text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label for="mp-qty" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Quantidade & Unidade *</label>
+              <div class="flex gap-1.5">
+                <input type="number" id="mp-qty" step="0.01" min="0.01" value="1" required oninput="updateManualPricePreview()" class="flex-1 px-3 py-2 text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl" />
+                <select id="mp-unit" onchange="updateManualPricePreview()" class="px-2.5 py-2 text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl">
+                  <option value="kg">kg</option>
+                  <option value="L">L</option>
+                  <option value="un">un</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="mp-store" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Mercado / Fornecedor</label>
+              <input type="text" id="mp-store" value="Assaí Atacadista" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+            <div>
+              <label for="mp-date" class="block text-[11px] font-bold uppercase text-stone-500 mb-1">Data da Compra</label>
+              <input type="date" id="mp-date" value="${today}" class="w-full px-3 py-2 text-sm bg-stone-50 border border-stone-300 rounded-xl" />
+            </div>
+          </div>
+          <div id="mp-unit-preview" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950">
+            Preço unitário calculado: informe o total pago e a quantidade (ex.: pacote 5 kg por R$ 28,90 → R$ 5,78/kg).
+          </div>
+        </form>`,
+        `<button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Cancelar</button>
+         <button type="submit" form="manual-price-form" class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-sm">Salvar Cotação</button>`
+      );
+    }
+
+    function updateManualPricePreview() {
+      const tot = parseFloat(document.getElementById('mp-total')?.value || '0');
+      const qty = parseFloat(document.getElementById('mp-qty')?.value || '0');
+      const unit = document.getElementById('mp-unit')?.value || 'kg';
+      const el = document.getElementById('mp-unit-preview');
+      if (!el) return;
+      if (tot > 0 && qty > 0) {
+        const up = tot / qty;
+        el.innerHTML = `Preço unitário calculado: <strong class="text-[#C85A32] text-sm">${fmtBRL(up)}/${unit}</strong> (Trimestre: ${formatQuarterLabel(getQuarterKeyFromDate(document.getElementById('mp-date')?.value))})`;
+      }
+    }
+
+    async function submitManualPriceEntry(ev) {
+      ev.preventDefault();
+      const itemName = (document.getElementById('mp-item')?.value || '').trim();
+      const total = parseFloat(document.getElementById('mp-total')?.value || '0');
+      const qty = parseFloat(document.getElementById('mp-qty')?.value || '0');
+      const unit = document.getElementById('mp-unit')?.value || 'kg';
+      const store = (document.getElementById('mp-store')?.value || 'Assaí Atacadista').trim();
+      const date = document.getElementById('mp-date')?.value || new Date().toISOString().slice(0, 10);
+      if (!itemName || !(total > 0) || !(qty > 0)) return;
+
+      await appendPriceHistoryRecords([{
+        date,
+        itemName,
+        unit,
+        unitPrice: Number((total / qty).toFixed(2)),
+        qty,
+        total,
+        store,
+        source: 'manual',
+        editionId: null
+      }]);
+      closeModal();
+      renderQuarterlyStdCostPanel();
+      lucide.createIcons();
+    }
+
+    function downloadPriceHistoryCSV() {
+      const recs = state.priceHistory?.records || [];
+      const header = ['Data', 'Trimestre', 'Insumo', 'Unidade', 'Qtd', 'Preco_Unitario', 'Total', 'Mercado', 'Origem'];
+      const rows = recs.map(r => [
+        r.date, r.quarter, r.itemName, r.unit, r.qty, r.unitPrice.toFixed(2), r.total.toFixed(2), r.store, r.source
+      ].map(csvEscape).join(';'));
+      triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\n'), `cozinha-historico-precos-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV do Histórico de Preços baixado!', 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // C) SCANNER DE CÓDIGO DE BARRAS + OPEN FOOD FACTS API (ABA 4 — ESTOQUE)
+    // -------------------------------------------------------------------------
+    let barcodeStream = null;
+    let barcodeScanTimer = null;
+    let barcodeModalState = {
+      liveActive: false,
+      loading: false,
+      code: '',
+      statusMsg: '',
+      statusTone: 'info',
+      product: null
+    };
+
+    function stopBarcodeScanner(rerender = false) {
+      if (barcodeScanTimer) {
+        clearTimeout(barcodeScanTimer);
+        barcodeScanTimer = null;
+      }
+      if (barcodeStream) {
+        try { barcodeStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        barcodeStream = null;
+      }
+      const wasActive = !!barcodeModalState.liveActive;
+      barcodeModalState.liveActive = false;
+      if (rerender && wasActive) renderBarcodeScannerModal();
+    }
+
+    function openBarcodeScannerModal() {
+      if (!isGestao()) {
+        showToast('Faça login na Área da Gestão para cadastrar itens pelo código de barras.', 'warning');
+        return;
+      }
+      stopBarcodeScanner(false);
+      barcodeModalState = {
+        liveActive: false,
+        loading: false,
+        code: '',
+        statusMsg: '',
+        statusTone: 'info',
+        product: null
+      };
+      renderBarcodeScannerModal();
+    }
+
+    function inferStockPlacementFromOff(name, categoriesTags = []) {
+      const text = normText(`${name} ${(categoriesTags || []).join(' ')}`);
+      if (/\b(?:leite|queijo|manteiga|margarina|requeijao|iogurte|linguica|calabresa|bacon|carne|frango|salsicha|presunto|creme\s+de\s+leite)\b/.test(text)) {
+        return { local: 'Geladeira', categoria: 'Perecível' };
+      }
+      if (/\b(?:tempero|sal|pimenta|oregano|colorau|cominho|caldo|alho|vinagre|shoyu|molho\s+ingles|louro|acafrao|paprica)\b/.test(text)) {
+        return { local: 'Dispensa', categoria: 'Temperos' };
+      }
+      if (/\b(?:descartavel|copo|prato|garfo|faca|colher|guardanapo|marmita|papel\s+toalha|papel\s+aluminio|filme\s+pvc)\b/.test(text)) {
+        return { local: 'Dispensa', categoria: 'Descartável' };
+      }
+      if (/\b(?:arroz|feijao|oleo|azeite|macarrao|espaguete|penne|farinha|acucar|fuba|milho|ervilha|molho\s+de\s+tomate|extrato|soja|pts|lentilha|grao\s+de\s+bico|cafe|achocolatado)\b/.test(text)) {
+        return { local: 'Dispensa', categoria: 'Essencial' };
+      }
+      return { local: 'Dispensa', categoria: 'Outros' };
+    }
+
+    function formatOffQuantity(prod) {
+      const raw = String(prod?.quantity || '').trim();
+      if (raw) {
+        const clean = raw.replace(/\s+/g, '').replace(',', '.');
+        return clean.length <= 24 ? clean : raw.slice(0, 24);
+      }
+      if (prod?.net_weight_value && prod?.net_weight_unit) {
+        return `${prod.net_weight_value}${prod.net_weight_unit}`;
+      }
+      return '';
+    }
+
+    async function lookupOpenFoodFactsBarcode(rawCode) {
+      const code = String(rawCode || document.getElementById('bc-manual-code')?.value || '').replace(/\D+/g, '').trim();
+      if (code.length < 8) {
+        barcodeModalState.statusTone = 'warning';
+        barcodeModalState.statusMsg = 'Informe um código de barras válido (mínimo 8 dígitos, ex.: EAN-13 com 13 dígitos).';
+        renderBarcodeScannerModal();
+        return;
+      }
+
+      stopBarcodeScanner(false);
+      barcodeModalState.code = code;
+      barcodeModalState.loading = true;
+      barcodeModalState.product = null;
+      barcodeModalState.statusTone = 'info';
+      barcodeModalState.statusMsg = `Consultando código ${code} na base aberta Open Food Facts...`;
+      renderBarcodeScannerModal();
+
+      try {
+        const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_pt,brands,quantity,categories_tags,net_weight_value,net_weight_unit,image_front_small_url`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Open Food Facts HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.status !== 1 || !data.product) {
+          barcodeModalState.loading = false;
+          barcodeModalState.statusTone = 'warning';
+          barcodeModalState.statusMsg = `Código ${code} não encontrado na base Open Food Facts. Você pode preencher o item manualmente no formulário da Aba 4.`;
+          renderBarcodeScannerModal();
+          return;
+        }
+
+        const p = data.product;
+        const baseName = String(p.product_name_pt || p.product_name || '').trim();
+        const brand = String(p.brands || '').split(',')[0].trim();
+        const fullName = baseName
+          ? (brand && !normText(baseName).includes(normText(brand)) ? `${baseName} (${brand})` : baseName)
+          : (brand || `Produto ${code}`);
+        const qtyStr = formatOffQuantity(p);
+        const place = inferStockPlacementFromOff(fullName, p.categories_tags || []);
+
+        barcodeModalState.loading = false;
+        barcodeModalState.statusTone = 'success';
+        barcodeModalState.statusMsg = `Produto encontrado! Revise abaixo e clique para preencher ou salvar na Ficha de Estoque.`;
+        barcodeModalState.product = {
+          code,
+          item: fullName,
+          quantidade: qtyStr,
+          unidades: 1,
+          local: place.local,
+          categoria: place.categoria,
+          status_uso: 'Fechado',
+          thumb: p.image_front_small_url || ''
+        };
+        playVoiceTone('ok');
+        renderBarcodeScannerModal();
+      } catch (err) {
+        console.error(err);
+        barcodeModalState.loading = false;
+        barcodeModalState.statusTone = 'error';
+        barcodeModalState.statusMsg = `Não foi possível consultar o Open Food Facts (${err?.message || 'sem conexão'}).`;
+        renderBarcodeScannerModal();
+      }
+    }
+
+    async function startLiveBarcodeScanner() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        barcodeModalState.statusTone = 'warning';
+        barcodeModalState.statusMsg = 'Câmera não suportada neste navegador. Digite o código EAN-13 abaixo para consultar na Open Food Facts.';
+        renderBarcodeScannerModal();
+        return;
+      }
+      if (!('BarcodeDetector' in window)) {
+        barcodeModalState.statusTone = 'warning';
+        barcodeModalState.statusMsg = 'Este navegador não possui BarcodeDetector nativo (funciona no Chrome/Edge Android e Desktop). Digite o código EAN-13 abaixo ou use um botão de teste!';
+        renderBarcodeScannerModal();
+        return;
+      }
+
+      stopBarcodeScanner(false);
+      barcodeModalState.liveActive = true;
+      barcodeModalState.statusTone = 'info';
+      barcodeModalState.statusMsg = 'Aponte a câmera para o código de barras da embalagem...';
+      renderBarcodeScannerModal();
+
+      try {
+        barcodeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById('bc-live-video');
+        if (!video) { stopBarcodeScanner(false); return; }
+        video.srcObject = barcodeStream;
+        await video.play();
+
+        const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+        const tick = async () => {
+          if (!barcodeModalState.liveActive || !video || video.readyState < 2) {
+            if (barcodeModalState.liveActive) barcodeScanTimer = setTimeout(tick, 220);
+            return;
+          }
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length && codes[0].rawValue) {
+              const found = codes[0].rawValue;
+              stopBarcodeScanner(false);
+              await lookupOpenFoodFactsBarcode(found);
+              return;
+            }
+          } catch (e) {}
+          if (barcodeModalState.liveActive) barcodeScanTimer = setTimeout(tick, 220);
+        };
+        barcodeScanTimer = setTimeout(tick, 260);
+      } catch (err) {
+        stopBarcodeScanner(false);
+        barcodeModalState.statusTone = 'error';
+        barcodeModalState.statusMsg = 'Não foi possível acessar a câmera (verifique a permissão). Você pode digitar o código de barras manualmente abaixo.';
+        renderBarcodeScannerModal();
+      }
+    }
+
+    function applyBarcodeProductToForm() {
+      const p = barcodeModalState.product;
+      if (!p) return;
+      const setF = (id, val) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.value = val;
+        el.classList.remove('voice-field-flash');
+        void el.offsetWidth;
+        el.classList.add('voice-field-flash');
+      };
+      const itemVal = document.getElementById('bc-res-item')?.value || p.item;
+      const qtdVal = document.getElementById('bc-res-qtd')?.value || p.quantidade;
+      const unidVal = document.getElementById('bc-res-unid')?.value || p.unidades;
+      const localVal = document.getElementById('bc-res-local')?.value || p.local;
+      const catVal = document.getElementById('bc-res-cat')?.value || p.categoria;
+
+      closeModal();
+      setF('stk-item', itemVal);
+      setF('stk-qtd', qtdVal);
+      setF('stk-unid', unidVal);
+      setF('stk-local', localVal);
+      setF('stk-cat', catVal);
+      setF('stk-status', 'Fechado');
+      document.getElementById('stock-add-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`Formulário preenchido com "${itemVal}"! Informe a validade (se houver) e clique em Adicionar.`, 'success');
+    }
+
+    async function saveBarcodeProductDirectToStock() {
+      if (!isGestao() || !barcodeModalState.product) return;
+      const itemVal = (document.getElementById('bc-res-item')?.value || barcodeModalState.product.item || '').trim();
+      const qtdVal = (document.getElementById('bc-res-qtd')?.value || barcodeModalState.product.quantidade || '').trim();
+      const unidVal = Math.max(1, parseInt(document.getElementById('bc-res-unid')?.value || '1', 10) || 1);
+      const localVal = document.getElementById('bc-res-local')?.value || barcodeModalState.product.local || 'Dispensa';
+      const catVal = document.getElementById('bc-res-cat')?.value || barcodeModalState.product.categoria || 'Outros';
+      const valDate = document.getElementById('bc-res-val')?.value || null;
+      if (!itemVal) return;
+
+      const payload = {
+        local: localVal,
+        categoria: catVal,
+        item: itemVal,
+        unidades: unidVal,
+        quantidade: qtdVal,
+        status_uso: 'Fechado',
+        validade: valDate
+      };
+
+      try {
+        if (isCloudMode && sb) {
+          const { data, error } = await sb.from('estoque_itens').insert(payload).select().single();
+          if (error) throw error;
+          state.inventory.unshift(data);
+          recordLocalAudit('estoque_itens', 'INSERT', data.id, `${data.item} (Open Food Facts · EAN ${barcodeModalState.code})`, null, data);
+        } else {
+          const newId = state.inventory.length ? Math.max(...state.inventory.map(x => x.id)) + 1 : 1;
+          const rec = { id: newId, ...payload, validade: valDate || '' };
+          state.inventory.unshift(rec);
+          recordLocalAudit('estoque_itens', 'INSERT', newId, `${rec.item} (Open Food Facts · EAN ${barcodeModalState.code})`, null, rec);
+          saveLocalData();
+        }
+        closeModal();
+        renderEstoqueTab();
+        showToast(`✓ "${itemVal}" (${qtdVal || unidVal + ' un'}) salvo no Estoque!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao salvar item no estoque.', 'error');
+      }
+    }
+
+    function renderBarcodeScannerModal() {
+      const st = barcodeModalState;
+      const statusHtml = st.statusMsg ? `
+        <div class="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+          st.statusTone === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' :
+          (st.statusTone === 'error' ? 'bg-red-50 border border-red-200 text-red-900' :
+          (st.statusTone === 'warning' ? 'bg-amber-50 border border-amber-200 text-amber-950' :
+          'bg-sky-50 border border-sky-200 text-sky-900'))
+        }">
+          <i data-lucide="${st.loading ? 'loader-2' : (st.statusTone === 'success' ? 'check-circle-2' : 'info')}" class="w-4 h-4 shrink-0 ${st.loading ? 'animate-spin' : ''}"></i>
+          <span>${escHTML(st.statusMsg)}</span>
+        </div>
+      ` : '';
+
+      const productHtml = st.product ? `
+        <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+          <div class="flex items-start gap-3">
+            ${st.product.thumb ? `<img src="${escHTML(st.product.thumb)}" alt="Embalagem" class="w-16 h-16 rounded-xl object-contain bg-white border border-stone-200 p-1 shrink-0" />` : ''}
+            <div class="flex-1 min-w-0">
+              <div class="text-[10px] font-bold uppercase text-[#2F6F4E]">Open Food Facts · EAN ${escHTML(st.product.code)}</div>
+              <div class="text-sm font-extrabold text-stone-900">${escHTML(st.product.item)}</div>
+              <div class="text-xs text-stone-500">Embalagem detectada: <strong>${escHTML(st.product.quantidade || 'não informada')}</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="sm:col-span-2">
+              <label for="bc-res-item" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Nome do Item</label>
+              <input type="text" id="bc-res-item" value="${escHTML(st.product.item)}" class="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-bold" />
+            </div>
+            <div>
+              <label for="bc-res-qtd" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Peso / Volume da Embalagem</label>
+              <input type="text" id="bc-res-qtd" value="${escHTML(st.product.quantidade)}" placeholder="Ex: 5kg, 900ml" class="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-semibold" />
+            </div>
+            <div>
+              <label for="bc-res-unid" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Unidades (Pacotes)</label>
+              <input type="number" id="bc-res-unid" min="1" value="${st.product.unidades}" class="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-bold" />
+            </div>
+            <div>
+              <label for="bc-res-local" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Local</label>
+              <select id="bc-res-local" class="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-semibold">
+                <option value="Dispensa" ${st.product.local === 'Dispensa' ? 'selected' : ''}>Dispensa</option>
+                <option value="Geladeira" ${st.product.local === 'Geladeira' ? 'selected' : ''}>Geladeira</option>
+              </select>
+            </div>
+            <div>
+              <label for="bc-res-cat" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Categoria</label>
+              <select id="bc-res-cat" class="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-semibold">
+                ${['Essencial', 'Descartável', 'Perecível', 'Temperos', 'Outros'].map(c => `<option value="${c}" ${st.product.categoria === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="bc-res-val" class="block text-[10px] font-bold uppercase text-stone-500 mb-1">Validade na Embalagem (opcional)</label>
+              <input type="date" id="bc-res-val" class="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+        </div>
+      ` : '';
+
+      openModal(
+        '📷 Scanner de Código de Barras · Open Food Facts (Grátis)',
+        `<div class="space-y-4">
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-stone-800">Escaneie com a câmera ou digite o código EAN-13 do pacote:</div>
+              ${st.liveActive
+                ? `<button type="button" onclick="stopBarcodeScanner(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl"><i data-lucide="video-off" class="w-3.5 h-3.5"></i> Parar Câmera</button>`
+                : `<button type="button" onclick="startLiveBarcodeScanner()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-[#C85A32] hover:bg-[#B04B26] rounded-xl shadow-sm"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Abrir Câmera</button>`}
+            </div>
+
+            ${st.liveActive ? `
+              <div class="relative w-full overflow-hidden rounded-xl border-2 border-[#C85A32] bg-black">
+                <video id="bc-live-video" playsinline muted class="w-full h-52 object-cover block"></video>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div class="w-56 h-20 rounded-xl border-2 border-amber-300 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+                </div>
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-amber-300">Centralize o código de barras</div>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center gap-2">
+              <input type="text" id="bc-manual-code" value="${escHTML(st.code)}" placeholder="Digite o código de barras (ex: 7896006711117)" onkeydown="if(event.key==='Enter'){event.preventDefault(); lookupOpenFoodFactsBarcode(this.value);}" class="flex-1 px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-xl" />
+              <button type="button" onclick="lookupOpenFoodFactsBarcode()" ${st.loading ? 'disabled' : ''} class="px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] disabled:opacity-50 rounded-xl shrink-0">
+                ${st.loading ? 'Buscando...' : 'Buscar'}
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="text-stone-500 font-semibold">Testar EAN-13 real:</span>
+              <button type="button" onclick="lookupOpenFoodFactsBarcode('7896006711117')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-50 border border-stone-200 font-semibold text-stone-700">Arroz Camil</button>
+              <button type="button" onclick="lookupOpenFoodFactsBarcode('7891107000511')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-50 border border-stone-200 font-semibold text-stone-700">Óleo Liza 900ml</button>
+              <button type="button" onclick="lookupOpenFoodFactsBarcode('7896006744115')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-50 border border-stone-200 font-semibold text-stone-700">Feijão Camil</button>
+            </div>
+          </div>
+
+          ${statusHtml}
+          ${productHtml}
+        </div>`,
+        `<button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl">Fechar</button>
+         ${st.product ? `
+           <button type="button" onclick="applyBarcodeProductToForm()" class="px-4 py-2 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl">Preencher Formulário</button>
+           <button type="button" onclick="saveBarcodeProductDirectToStock()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#2F6F4E] hover:bg-[#24593D] rounded-xl shadow-sm">✓ Salvar Direto no Estoque</button>
+         ` : ''}`
+      );
+    }
+
+    window.Bloco1Compras = {
+      getPriceHistory: () => state.priceHistory,
+      getQuarterlyReport: computeQuarterlyStandardReport,
+      openBarcodeScanner: openBarcodeScannerModal,
+      openManualPriceEntry: openManualPriceEntryModal,
+      applyQuarterly: applyQuarterlyStandardCosts,
+      extractReceiptWithGeminiVision
     };
 
 
