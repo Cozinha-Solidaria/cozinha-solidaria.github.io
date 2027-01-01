@@ -2947,10 +2947,10 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-base font-extrabold text-stone-900">Cronômetro de Cocção vs. Padrão (180 min)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('mise_en_place', event)" title="O que é Mise en Place, Cocção e Padrão 180 min?">i</button></h2>
+                  <h2 class="text-base font-extrabold text-stone-900">Cronômetro de Operação vs. Meta (<span id="timer-total-target-title">180</span> min)<button type="button" class="info-i-btn" onclick="openGlossaryTerm('mise_en_place', event)" title="O que é Mise en Place, Cocção e Meta Operacional?">i</button></h2>
                   <span id="timer-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600">Parado</span>
                 </div>
-                <p class="text-xs text-stone-500">Acompanhe o tempo real de mise en place + cocção frente à meta de 3 horas (180 min).</p>
+                <p class="text-xs text-stone-500">Acompanhe o tempo real de preparo &amp; cocção, expedição e limpeza frente às metas ajustáveis de cada etapa.</p>
               </div>
             </div>
 
@@ -2977,7 +2977,7 @@
             </div>
           </div>
 
-          <!-- Bloco 3: Desdobramento por Etapas (Preparo, Cocção, Expedição e Limpeza) -->
+          <!-- Bloco 3: Desdobramento por Etapas (Preparo & Cocção, Expedição e Limpeza · Metas Ajustáveis) -->
           <div id="timer-stages-panel" class="pt-4 border-t border-stone-100 space-y-3"></div>
         </div>
 
@@ -4084,6 +4084,13 @@
         state.goldenRatio = { ...DEFAULT_GOLDEN_RATIO, ...grCfg.valor };
       }
 
+      const stageMetaCfg = (cfgs || []).find(c => c.chave === 'etapas_tempo_metas');
+      if (stageMetaCfg && stageMetaCfg.valor && typeof stageMetaCfg.valor === 'object') {
+        opSession.stageTargets = { ...opSession.stageTargets, ...stageMetaCfg.valor };
+        if (typeof ensureOpStagesNormalized === 'function') ensureOpStagesNormalized();
+        if (typeof saveOpSession === 'function') saveOpSession();
+      }
+
       const varCfg = (cfgs || []).find(c => c.chave === 'variacoes_params');
       if (varCfg && varCfg.valor && typeof varCfg.valor === 'object') {
         state.varParams = { ...state.varParams, ...varCfg.valor };
@@ -4506,7 +4513,7 @@
            <button onclick="downloadStageTimersCSV()" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-stone-200 hover:border-[#C85A32] hover:bg-orange-50/40 transition-all text-left">
              <div>
                <div class="text-sm font-bold text-stone-900">9. Exportar Tempos por Etapa — BPMN (.CSV)</div>
-               <div class="text-xs text-stone-500">Preparo, Cocção, Expedição e Limpeza da sessão atual e edições registradas.</div>
+               <div class="text-xs text-stone-500">Preparo &amp; Cocção, Expedição e Limpeza (metas ajustáveis) da sessão atual e edições registradas.</div>
              </div>
              <i data-lucide="timer" class="w-5 h-5 text-[#C85A32]"></i>
            </button>
@@ -5436,12 +5443,12 @@
       },
       cronometro_etapas: {
         term: 'Cronômetro por Etapas (Aba 8)',
-        full: 'Desdobramento do Tempo Padrão de 180 min em 4 Fases Operacionais',
+        full: 'Desdobramento do Tempo Operacional em 3 Fases com Metas Ajustáveis',
         category: 'operacao',
-        summary: 'Divide a meta total de 3 horas (180 min) da Cozinha Solidária em 4 fases mensuráveis em tempo real: Preparo / Mise en Place (45 min), Cocção (90 min), Expedição (30 min) e Limpeza Final (15 min). Permite localizar com precisão onde nascem os gargalos do domingo sem aumentar a burocracia.',
-        formula: 'Tempo Total = Preparo (45m) + Cocção (90m) + Expedição (30m) + Limpeza (15m) = 180 min',
-        example: 'Se o domingo durou 198 min (+18 min acima do padrão), o cronômetro por etapas revela se o atraso veio do corte no Preparo (+20 min por faca cega) ou da Cocção do feijão, embasando a Matriz de CAPEX (Aba 5).',
-        note: 'Transparência: o detalhamento por etapa é salvo no campo dados_operacao da edição ao clicar em "Enviar p/ Edição" ou "Fechar Expedição". Edições antigas sem marcação por etapa exibem apenas o tempo total histórico.',
+        summary: 'Divide a operação da Cozinha Solidária em 3 fases contínuas com metas editáveis em tempo real: Preparo & Cocção (mise en place + fogo integrados, padrão inicial 135 min), Expedição (padrão 30 min) e Limpeza Final (padrão 15 min). A meta total da barra principal é recalculada automaticamente pela soma das 3 metas ajustadas.',
+        formula: 'Meta Total = Meta(Preparo & Cocção) + Meta(Expedição) + Meta(Limpeza) · Padrão inicial = 135 + 30 + 15 = 180 min',
+        example: 'Para uma feijoada longa você pode ajustar Preparo & Cocção para 150 min; para um macarrão rápido, reduzir para 100 min. O indicador de gargalo compara o tempo real de cada etapa contra a meta definida para aquele domingo.',
+        note: 'Transparência: as metas ajustadas ficam salvas no aparelho (e podem ser gravadas como padrão na nuvem pela Gestão). O detalhamento real vai no campo dados_operacao da edição ao clicar em "Enviar p/ Edição" ou "Fechar Expedição".',
         related: ['mise_en_place', 'bpmn', 'capex', 'modo_offline_pwa']
       },
       modo_offline_pwa: {
@@ -10392,20 +10399,21 @@
       }
     ];
 
+    const DEFAULT_STAGE_TARGETS = { preparo_coccao: 135, expedicao: 30, limpeza: 15 };
+
     const TIMER_STAGES = [
-      { key: 'preparo', label: 'Preparo', fullLabel: '1. Preparo (Mise en Place)', targetMin: 45, icon: '🔪', barClass: 'bg-amber-500', badgeClass: 'bg-amber-100 text-amber-900' },
-      { key: 'coccao', label: 'Cocção', fullLabel: '2. Cocção (Fogo/Panelas)', targetMin: 90, icon: '🔥', barClass: 'bg-[#C85A32]', badgeClass: 'bg-orange-100 text-[#C85A32]' },
-      { key: 'expedicao', label: 'Expedição', fullLabel: '3. Expedição (Servir)', targetMin: 30, icon: '🍽️', barClass: 'bg-[#2F6F4E]', badgeClass: 'bg-emerald-100 text-[#2F6F4E]' },
-      { key: 'limpeza', label: 'Limpeza', fullLabel: '4. Limpeza Final', targetMin: 15, icon: '🧹', barClass: 'bg-sky-600', badgeClass: 'bg-sky-100 text-[#1E4E68]' }
+      { key: 'preparo_coccao', label: 'Preparo & Cocção', fullLabel: '1. Preparo & Cocção (Mise en Place + Fogo)', targetMin: 135, icon: '🔥', barClass: 'bg-[#C85A32]', badgeClass: 'bg-orange-100 text-[#C85A32]' },
+      { key: 'expedicao', label: 'Expedição', fullLabel: '2. Expedição (Servir)', targetMin: 30, icon: '🍽️', barClass: 'bg-[#2F6F4E]', badgeClass: 'bg-emerald-100 text-[#2F6F4E]' },
+      { key: 'limpeza', label: 'Limpeza', fullLabel: '3. Limpeza Final', targetMin: 15, icon: '🧹', barClass: 'bg-sky-600', badgeClass: 'bg-sky-100 text-[#1E4E68]' }
     ];
 
     let opSession = {
       timerRunning: false,
       timerStartMs: null,
       timerAccumSec: 0,
-      activeStage: 'preparo',
-      stageSecs: { preparo: 0, coccao: 0, expedicao: 0, limpeza: 0 },
-      stageTargets: { preparo: 45, coccao: 90, expedicao: 30, limpeza: 15 },
+      activeStage: 'preparo_coccao',
+      stageSecs: { preparo_coccao: 0, expedicao: 0, limpeza: 0 },
+      stageTargets: { ...DEFAULT_STAGE_TARGETS },
       bpmnChecked: {},
       expAnnouncementIso: null,
       expEvents: [] // [{ ts: ISOString, tipo: 'padrao' | 'veg' }]
@@ -10415,17 +10423,32 @@
 
     function ensureOpStagesNormalized() {
       if (!opSession.stageSecs || typeof opSession.stageSecs !== 'object') {
-        opSession.stageSecs = { preparo: 0, coccao: 0, expedicao: 0, limpeza: 0 };
+        opSession.stageSecs = { preparo_coccao: 0, expedicao: 0, limpeza: 0 };
       }
       if (!opSession.stageTargets || typeof opSession.stageTargets !== 'object') {
-        opSession.stageTargets = { preparo: 45, coccao: 90, expedicao: 30, limpeza: 15 };
+        opSession.stageTargets = { ...DEFAULT_STAGE_TARGETS };
+      }
+      // Migração transparente caso exista sessão antiga com 'preparo' e 'coccao' separados
+      if (('preparo' in opSession.stageSecs || 'coccao' in opSession.stageSecs) && opSession.stageSecs.preparo_coccao === undefined) {
+        opSession.stageSecs.preparo_coccao = (Number(opSession.stageSecs.preparo) || 0) + (Number(opSession.stageSecs.coccao) || 0);
+        delete opSession.stageSecs.preparo;
+        delete opSession.stageSecs.coccao;
+      }
+      if (('preparo' in opSession.stageTargets || 'coccao' in opSession.stageTargets) && opSession.stageTargets.preparo_coccao === undefined) {
+        opSession.stageTargets.preparo_coccao = (Number(opSession.stageTargets.preparo) || 45) + (Number(opSession.stageTargets.coccao) || 90);
+        delete opSession.stageTargets.preparo;
+        delete opSession.stageTargets.coccao;
+      }
+      if (opSession.activeStage === 'preparo' || opSession.activeStage === 'coccao') {
+        opSession.activeStage = 'preparo_coccao';
       }
       TIMER_STAGES.forEach(st => {
         opSession.stageSecs[st.key] = Math.max(0, Number(opSession.stageSecs[st.key]) || 0);
-        opSession.stageTargets[st.key] = Math.max(5, Number(opSession.stageTargets[st.key]) || st.targetMin);
+        const rawT = Number(opSession.stageTargets[st.key]);
+        opSession.stageTargets[st.key] = Number.isFinite(rawT) && rawT >= 5 ? Math.min(480, Math.round(rawT)) : st.targetMin;
       });
       if (!TIMER_STAGES.some(st => st.key === opSession.activeStage)) {
-        opSession.activeStage = 'preparo';
+        opSession.activeStage = 'preparo_coccao';
       }
       const sumStages = TIMER_STAGES.reduce((s, st) => s + (opSession.stageSecs[st.key] || 0), 0);
       if ((opSession.timerAccumSec || 0) > sumStages) {
@@ -10433,6 +10456,11 @@
       } else if (sumStages > (opSession.timerAccumSec || 0)) {
         opSession.timerAccumSec = sumStages;
       }
+    }
+
+    function getTimerTotalTargetMin() {
+      ensureOpStagesNormalized();
+      return Math.max(15, TIMER_STAGES.reduce((sum, st) => sum + (opSession.stageTargets[st.key] || st.targetMin), 0));
     }
 
     function loadOpSession() {
@@ -10477,7 +10505,7 @@
     function startTimerTicker() {
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(() => {
-        if (state.activeTab === 'operacao' && state.opSubTab === 'bpmn') updateTimerUI();
+        if (state.activeTab === 'operacao' && state.opSubTab === 'bpmn') updateTimerUI(true);
       }, 1000);
     }
 
@@ -10494,61 +10522,71 @@
         startTimerTicker();
       }
       saveOpSession();
-      updateTimerUI();
+      updateTimerUI(false);
     }
 
     function addTimerMinutes(mins) {
       ensureOpStagesNormalized();
       commitRunningStageDelta();
-      const k = opSession.activeStage || 'preparo';
+      const k = opSession.activeStage || 'preparo_coccao';
       opSession.stageSecs[k] = Math.max(0, (opSession.stageSecs[k] || 0) + mins * 60);
       opSession.timerAccumSec = TIMER_STAGES.reduce((s, st) => s + (opSession.stageSecs[st.key] || 0), 0);
       saveOpSession();
-      updateTimerUI();
+      updateTimerUI(false);
     }
 
     function resetTimer() {
       opSession.timerRunning = false;
       opSession.timerStartMs = null;
       opSession.timerAccumSec = 0;
-      opSession.activeStage = 'preparo';
-      opSession.stageSecs = { preparo: 0, coccao: 0, expedicao: 0, limpeza: 0 };
+      opSession.activeStage = 'preparo_coccao';
+      opSession.stageSecs = { preparo_coccao: 0, expedicao: 0, limpeza: 0 };
       if (timerInterval) clearInterval(timerInterval);
       saveOpSession();
-      updateTimerUI();
-      showToast('Cronômetro e etapas zerados.', 'info');
+      updateTimerUI(false);
+      showToast('Cronômetro zerado (suas metas ajustadas foram mantidas).', 'info');
     }
 
-    function updateTimerUI() {
+    function updateTimerUI(tickOnly = false) {
       const display = document.getElementById('timer-display');
       if (!display) return;
+      ensureOpStagesNormalized();
       const sec = getTimerTotalSec();
       const hh = String(Math.floor(sec / 3600)).padStart(2, '0');
       const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
       const ss = String(sec % 60).padStart(2, '0');
       display.textContent = `${hh}:${mm}:${ss}`;
 
+      const targetTotal = getTimerTotalTargetMin();
+      const titleSpan = document.getElementById('timer-total-target-title');
+      if (titleSpan) titleSpan.textContent = targetTotal;
+
       const mins = Math.round(sec / 60);
-      const pct = Math.min(100, (mins / 180) * 100);
+      const pct = Math.min(100, (mins / targetTotal) * 100);
+      const warnMin = Math.round(targetTotal * 0.833);
       const bar = document.getElementById('timer-progress-bar');
       bar.style.width = `${pct}%`;
       const shimmer = opSession.timerRunning ? ' progress-shimmer' : '';
-      bar.className = (mins > 180 ? 'h-full bg-red-600 rounded-full transition-all duration-500' : (mins >= 150 ? 'h-full bg-amber-500 rounded-full transition-all duration-500' : 'h-full bg-[#2F6F4E] rounded-full transition-all duration-500')) + shimmer;
+      bar.className = (mins > targetTotal ? 'h-full bg-red-600 rounded-full transition-all duration-500' : (mins >= warnMin ? 'h-full bg-amber-500 rounded-full transition-all duration-500' : 'h-full bg-[#2F6F4E] rounded-full transition-all duration-500')) + shimmer;
 
-      document.getElementById('timer-progress-label').textContent = `${mins} min decorridos de 180 min padrão`;
-      const diff = 180 - mins;
+      document.getElementById('timer-progress-label').textContent = `${mins} min decorridos de ${targetTotal} min (meta total)`;
+      const diff = targetTotal - mins;
       const vLbl = document.getElementById('timer-variance-label');
-      vLbl.textContent = diff >= 0 ? `${diff} min abaixo do padrão (Favorável)` : `${Math.abs(diff)} min acima do padrão (Desfavorável)`;
+      vLbl.textContent = diff >= 0 ? `${diff} min abaixo da meta (Favorável)` : `${Math.abs(diff)} min acima da meta (Desfavorável)`;
       vLbl.className = diff >= 0 ? 'font-bold text-[#2F6F4E]' : 'font-bold text-red-600';
 
-      const badge = document.getElementById('timer-status-badge');
-      badge.innerHTML = opSession.timerRunning ? '<span class="live-dot mr-1.5"></span>Em andamento' : (sec > 0 ? 'Pausado' : 'Parado');
-      badge.className = opSession.timerRunning ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#2F6F4E]' : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600';
+      if (!tickOnly) {
+        const badge = document.getElementById('timer-status-badge');
+        badge.innerHTML = opSession.timerRunning ? '<span class="live-dot mr-1.5"></span>Em andamento' : (sec > 0 ? 'Pausado' : 'Parado');
+        badge.className = opSession.timerRunning ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-[#2F6F4E]' : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600';
 
-      const btn = document.getElementById('btn-timer-toggle');
-      btn.innerHTML = opSession.timerRunning ? '<i data-lucide="pause" class="w-4 h-4"></i> Pausar' : '<i data-lucide="play" class="w-4 h-4"></i> Iniciar';
-      if (typeof renderTimerStagesPanel === 'function') renderTimerStagesPanel();
-      lucide.createIcons();
+        const btn = document.getElementById('btn-timer-toggle');
+        btn.innerHTML = opSession.timerRunning ? '<i data-lucide="pause" class="w-4 h-4"></i> Pausar' : '<i data-lucide="play" class="w-4 h-4"></i> Iniciar';
+        if (typeof renderTimerStagesPanel === 'function') renderTimerStagesPanel();
+        lucide.createIcons();
+      } else if (typeof updateTimerStagesLiveNodes === 'function') {
+        updateTimerStagesLiveNodes();
+      }
     }
 
     function toggleBpmnTask(taskId, cbEl = null) {
@@ -10623,7 +10661,7 @@
         return;
       }
       const snap = typeof buildStageTimerSnapshot === 'function' ? buildStageTimerSnapshot() : null;
-      const mins = Math.max(15, Math.round(getTimerTotalSec() / 60) || 180);
+      const mins = Math.max(15, Math.round(getTimerTotalSec() / 60) || getTimerTotalTargetMin());
       if (snap && snap.total_min > 0) {
         if (!state.pendingOpData) {
           state.pendingOpData = { pico_demanda: null, horario_pico: null, publico_veg: null, dados_operacao: {} };
@@ -10640,10 +10678,10 @@
         const banner = document.getElementById('edition-op-sync-banner');
         if (banner) {
           banner.classList.remove('hidden');
-          document.getElementById('edition-op-sync-text').textContent = `Etapas vinculadas (${mins} min): Preparo ${snap.preparo_min}m · Cocção ${snap.coccao_min}m · Expedição ${snap.expedicao_min}m · Limpeza ${snap.limpeza_min}m`;
+          document.getElementById('edition-op-sync-text').textContent = `Etapas vinculadas (${mins} min · meta ${snap.meta_total_min}m): Preparo & Cocção ${snap.preparo_coccao_min}m · Expedição ${snap.expedicao_min}m · Limpeza ${snap.limpeza_min}m`;
         }
       }
-      showToast(`Tempo de ${mins} min (com detalhamento das 4 etapas) preenchido na ficha da Nova Edição!`, 'success');
+      showToast(`Tempo de ${mins} min (com detalhamento das 3 etapas) preenchido na ficha da Nova Edição!`, 'success');
     }
 
     // --- CONTADOR DE EXPEDIÇÃO (+1 PRATO & HORÁRIO DE PICO) ---
@@ -17007,17 +17045,29 @@
         return { ok: true, msg: 'Abri meu guia de comandos! Você pode navegar abas, mudar modelos, ligar cronômetro, contar/desfazer pratos, editar estoque e fazer perguntas.' };
       }
 
-      // Bloco 3: Cronômetro por Etapas (Aba 8) & Modo Offline-First (PWA)
+      // Bloco 3: Cronômetro por Etapas (Aba 8 — 3 Fases + Metas Ajustáveis) & Modo Offline-First (PWA)
       if (/\b(?:proxima\s+etapa|avancar\s+etapa|passar\s+para\s+a\s+proxima\s+etapa|mudar\s+etapa)\b/.test(norm)) {
         switchTab('operacao');
         switchOpSubTab('bpmn');
         const nextSt = advanceTimerStage();
-        return { ok: true, msg: `Cronômetro avançado para a etapa ${nextSt.fullLabel} (meta ${nextSt.targetMin} min)!` };
+        const tCur = opSession.stageTargets[nextSt.key] || nextSt.targetMin;
+        return { ok: true, msg: `Cronômetro avançado para ${nextSt.fullLabel} (meta atual: ${tCur} min)!` };
       }
-      const mStage = norm.match(/\b(?:etapa\s+(?:de\s+|da\s+)?|mudar\s+para\s+(?:o\s+|a\s+)?|iniciar\s+(?:o\s+|a\s+)?)(preparo|mise\s+en\s+place|coccao|fogo|expedicao|servir|limpeza)\b/);
+      const mStageTarget = norm.match(/\bmeta\s+(?:de\s+|da\s+|do\s+)?(preparo\s+e\s+coccao|preparo|mise\s+en\s+place|coccao|expedicao|limpeza)\s+(?:em\s+|para\s+)?(\d+)\b/);
+      if (mStageTarget) {
+        const raw = mStageTarget[1];
+        const minsVal = parseInt(mStageTarget[2], 10);
+        const key = /preparo|mise|coccao/.test(raw) ? 'preparo_coccao' : (/expedicao/.test(raw) ? 'expedicao' : 'limpeza');
+        switchTab('operacao');
+        switchOpSubTab('bpmn');
+        setStageTargetMinutes(key, minsVal, true);
+        const stObj = TIMER_STAGES.find(s => s.key === key);
+        return { ok: true, msg: `Meta de ${stObj?.label || key} ajustada para ${opSession.stageTargets[key]} min (meta total: ${getTimerTotalTargetMin()} min)!` };
+      }
+      const mStage = norm.match(/\b(?:etapa\s+(?:de\s+|da\s+)?|mudar\s+para\s+(?:o\s+|a\s+)?|iniciar\s+(?:o\s+|a\s+)?)(preparo\s+e\s+coccao|preparo|mise\s+en\s+place|coccao|fogo|expedicao|servir|limpeza)\b/);
       if (mStage && !/\bchecklist\b/.test(norm)) {
         const raw = mStage[1];
-        const key = /preparo|mise/.test(raw) ? 'preparo' : (/coccao|fogo/.test(raw) ? 'coccao' : (/expedicao|servir/.test(raw) ? 'expedicao' : 'limpeza'));
+        const key = /preparo|mise|coccao|fogo/.test(raw) ? 'preparo_coccao' : (/expedicao|servir/.test(raw) ? 'expedicao' : 'limpeza');
         switchTab('operacao');
         switchOpSubTab('bpmn');
         selectTimerStage(key, true);
@@ -26123,7 +26173,7 @@ serve(async (req) => {
     let offlineSyncRunning = false;
 
     // -------------------------------------------------------------------------
-    // A) CRONÔMETRO POR ETAPAS (PREPARO · COCÇÃO · EXPEDIÇÃO · LIMPEZA)
+    // A) CRONÔMETRO POR ETAPAS (PREPARO & COCÇÃO · EXPEDIÇÃO · LIMPEZA · METAS AJUSTÁVEIS)
     // -------------------------------------------------------------------------
     function formatMinSecShort(totalSec) {
       const s = Math.max(0, Math.floor(totalSec || 0));
@@ -26143,7 +26193,7 @@ serve(async (req) => {
         startTimerTicker();
       }
       saveOpSession();
-      updateTimerUI();
+      updateTimerUI(false);
       const st = TIMER_STAGES.find(s => s.key === stageKey);
       if (st) showToast(`${st.icon} Etapa ativa: ${st.fullLabel}`, 'info');
     }
@@ -26163,7 +26213,48 @@ serve(async (req) => {
       opSession.stageSecs[stageKey] = Math.max(0, (opSession.stageSecs[stageKey] || 0) + deltaMin * 60);
       opSession.timerAccumSec = TIMER_STAGES.reduce((s, st) => s + (opSession.stageSecs[st.key] || 0), 0);
       saveOpSession();
-      updateTimerUI();
+      updateTimerUI(false);
+    }
+
+    function setStageTargetMinutes(stageKey, rawVal, fullRefresh = false) {
+      ensureOpStagesNormalized();
+      if (!TIMER_STAGES.some(s => s.key === stageKey)) return;
+      const parsed = parseInt(rawVal, 10);
+      if (!Number.isFinite(parsed) || parsed < 1) return;
+      opSession.stageTargets[stageKey] = Math.min(480, Math.max(5, parsed));
+      saveOpSession();
+      // Atualiza barra principal e métricas ao vivo sem recriar o input enquanto o usuário digita
+      updateTimerUI(!fullRefresh);
+    }
+
+    function resetStageTargetsDefault() {
+      opSession.stageTargets = { ...DEFAULT_STAGE_TARGETS };
+      saveOpSession();
+      updateTimerUI(false);
+      showToast('Metas restauradas para o padrão inicial (135m + 30m + 15m = 180 min).', 'info');
+    }
+
+    async function saveStageTargetsCloud() {
+      if (!isGestao()) {
+        showToast('Entre na Área da Gestão para salvar as metas como padrão da cozinha.', 'warning');
+        return;
+      }
+      ensureOpStagesNormalized();
+      const payloadVal = { ...opSession.stageTargets };
+      try {
+        if (isCloudMode && sb) {
+          const { error } = await sb.from('configuracoes').upsert({ chave: 'etapas_tempo_metas', valor: payloadVal });
+          if (error) throw error;
+          setTimeout(() => refreshAuditLogs(true), 450);
+          saveOfflineCloudSnapshot();
+        } else {
+          recordLocalAudit('configuracoes', 'UPDATE', 'etapas_tempo_metas', 'Metas das Etapas (Aba 8)', null, payloadVal);
+          saveLocalData();
+        }
+        showToast(`Metas salvas como padrão (${payloadVal.preparo_coccao}m + ${payloadVal.expedicao}m + ${payloadVal.limpeza}m = ${getTimerTotalTargetMin()} min)!`, 'success');
+      } catch (err) {
+        showToast('Metas mantidas localmente neste aparelho (sem conexão para salvar na nuvem agora).', 'warning');
+      }
     }
 
     function buildStageTimerSnapshot() {
@@ -26171,6 +26262,7 @@ serve(async (req) => {
       const vals = {};
       let totalMin = 0;
       let bottleneck = null;
+      const totalTargetMin = getTimerTotalTargetMin();
       TIMER_STAGES.forEach(st => {
         const secs = getStageLiveSec(st.key);
         const mins = Math.round(secs / 60);
@@ -26183,11 +26275,11 @@ serve(async (req) => {
         }
       });
       return {
-        preparo_min: vals.preparo.min,
-        coccao_min: vals.coccao.min,
+        preparo_coccao_min: vals.preparo_coccao.min,
         expedicao_min: vals.expedicao.min,
         limpeza_min: vals.limpeza.min,
         total_min: totalMin,
+        meta_total_min: totalTargetMin,
         metas_min: { ...opSession.stageTargets },
         gargalo: totalMin > 0 ? bottleneck : null
       };
@@ -26199,11 +26291,13 @@ serve(async (req) => {
         return et && typeof et === 'object' && Number(et.total_min) > 0;
       });
       if (!tagged.length) return { count: 0, avgs: null, recent: [] };
-      const sums = { preparo: 0, coccao: 0, expedicao: 0, limpeza: 0, total: 0 };
+      const sums = { preparo_coccao: 0, expedicao: 0, limpeza: 0, total: 0 };
       tagged.forEach(ed => {
         const et = ed.dados_operacao.etapas_tempo;
-        sums.preparo += Number(et.preparo_min) || 0;
-        sums.coccao += Number(et.coccao_min) || 0;
+        const pcMin = et.preparo_coccao_min !== undefined
+          ? (Number(et.preparo_coccao_min) || 0)
+          : ((Number(et.preparo_min) || 0) + (Number(et.coccao_min) || 0));
+        sums.preparo_coccao += pcMin;
         sums.expedicao += Number(et.expedicao_min) || 0;
         sums.limpeza += Number(et.limpeza_min) || 0;
         sums.total += Number(et.total_min) || 0;
@@ -26212,14 +26306,72 @@ serve(async (req) => {
       return {
         count: n,
         avgs: {
-          preparo: Math.round(sums.preparo / n),
-          coccao: Math.round(sums.coccao / n),
+          preparo_coccao: Math.round(sums.preparo_coccao / n),
           expedicao: Math.round(sums.expedicao / n),
           limpeza: Math.round(sums.limpeza / n),
           total: Math.round(sums.total / n)
         },
         recent: tagged.slice(-4).reverse()
       };
+    }
+
+    function getStageBottleneckHtml(snap, totalMin, totalTarget) {
+      if (totalMin > 0 && snap.gargalo) {
+        return snap.gargalo.diff > 0
+          ? `<span class="text-red-700 font-bold">⚠ Gargalo detectado em ${snap.gargalo.label}: +${snap.gargalo.diff} min acima da meta (${snap.gargalo.min}m vs ${snap.gargalo.target}m).</span>`
+          : `<span class="text-[#2F6F4E] font-bold">✓ Ritmo equilibrado — maior fatia atual em ${snap.gargalo.label} (${snap.gargalo.min} min de ${snap.gargalo.target} min).</span>`;
+      }
+      const m = opSession.stageTargets;
+      return `<span class="text-stone-500">Toque em uma etapa ou clique em <strong>Iniciar</strong> para acompanhar o domingo (metas atuais: ${m.preparo_coccao}m + ${m.expedicao}m + ${m.limpeza}m = <strong>${totalTarget} min</strong> — edite cada meta abaixo).</span>`;
+    }
+
+    function updateTimerStagesLiveNodes() {
+      if (!document.getElementById('stage-time-preparo_coccao')) {
+        renderTimerStagesPanel();
+        return;
+      }
+      ensureOpStagesNormalized();
+      const totalSec = getTimerTotalSec();
+      const totalMin = Math.round(totalSec / 60);
+      const totalTarget = getTimerTotalTargetMin();
+      const snap = buildStageTimerSnapshot();
+      const segDenom = Math.max(totalTarget * 60, totalSec, 1);
+
+      const totalPill = document.getElementById('stage-total-target-pill');
+      if (totalPill) totalPill.textContent = `${totalTarget} min`;
+
+      TIMER_STAGES.forEach(st => {
+        const sec = getStageLiveSec(st.key);
+        const mins = Math.round(sec / 60);
+        const target = opSession.stageTargets[st.key] || st.targetMin;
+        const isOver = mins > target;
+        const pct = Math.min(100, (mins / Math.max(1, target)) * 100);
+
+        const timeEl = document.getElementById(`stage-time-${st.key}`);
+        if (timeEl) {
+          timeEl.textContent = formatMinSecShort(sec);
+          timeEl.className = `font-mono text-xl font-extrabold ${isOver ? 'text-red-700' : 'text-stone-900'}`;
+        }
+        const ratioEl = document.getElementById(`stage-ratio-${st.key}`);
+        if (ratioEl) {
+          ratioEl.textContent = isOver ? `+${mins - target}m estourado` : `${mins}/${target}m`;
+          ratioEl.className = `text-[11px] font-bold ${isOver ? 'text-red-700' : 'text-stone-500'}`;
+        }
+        const barEl = document.getElementById(`stage-bar-${st.key}`);
+        if (barEl) {
+          barEl.style.width = `${pct.toFixed(0)}%`;
+          barEl.className = `h-full ${isOver ? 'bg-red-600' : st.barClass} rounded-full transition-all duration-500`;
+        }
+        const segEl = document.getElementById(`stage-seg-${st.key}`);
+        if (segEl) {
+          const wPct = totalSec > 0 ? Math.max(sec > 0 ? 1.5 : 0, (sec / segDenom) * 100) : 0;
+          segEl.style.width = `${wPct.toFixed(1)}%`;
+          segEl.title = `${st.fullLabel}: ${formatMinSecShort(sec)} (meta ${target} min)`;
+        }
+      });
+
+      const bnEl = document.getElementById('stage-bottleneck-line');
+      if (bnEl) bnEl.innerHTML = getStageBottleneckHtml(snap, totalMin, totalTarget);
     }
 
     function renderTimerStagesPanel() {
@@ -26229,17 +26381,17 @@ serve(async (req) => {
 
       const totalSec = getTimerTotalSec();
       const totalMin = Math.round(totalSec / 60);
+      const totalTarget = getTimerTotalTargetMin();
       const activeSt = TIMER_STAGES.find(s => s.key === opSession.activeStage) || TIMER_STAGES[0];
       const snap = buildStageTimerSnapshot();
       const hist = computeHistoricalStageBenchmarks();
 
-      const segDenom = Math.max(180 * 60, totalSec, 1);
+      const segDenom = Math.max(totalTarget * 60, totalSec, 1);
       const segBarsHtml = TIMER_STAGES.map(st => {
         const sec = getStageLiveSec(st.key);
+        const target = opSession.stageTargets[st.key] || st.targetMin;
         const wPct = totalSec > 0 ? Math.max(sec > 0 ? 1.5 : 0, (sec / segDenom) * 100) : 0;
-        return wPct > 0
-          ? `<div style="width:${wPct.toFixed(1)}%" class="h-full ${st.barClass} transition-all duration-500" title="${st.fullLabel}: ${formatMinSecShort(sec)} (meta ${st.targetMin} min)"></div>`
-          : '';
+        return `<div id="stage-seg-${st.key}" style="width:${wPct.toFixed(1)}%" class="h-full ${st.barClass} transition-all duration-500" title="${st.fullLabel}: ${formatMinSecShort(sec)} (meta ${target} min)"></div>`;
       }).join('');
 
       const cardsHtml = TIMER_STAGES.map(st => {
@@ -26250,50 +26402,53 @@ serve(async (req) => {
         const isOver = mins > target;
         const pct = Math.min(100, (mins / Math.max(1, target)) * 100);
         return `
-          <div class="rounded-2xl border p-3 transition-all ${isActive ? 'border-[#C85A32] bg-orange-50/50 ring-2 ring-[#C85A32]/20' : 'border-stone-200 bg-stone-50/60 hover:bg-white'}">
+          <div class="rounded-2xl border p-3.5 transition-all space-y-2.5 ${isActive ? 'border-[#C85A32] bg-orange-50/50 ring-2 ring-[#C85A32]/20' : 'border-stone-200 bg-stone-50/60 hover:bg-white'}">
             <div class="flex items-center justify-between gap-1.5">
               <button type="button" onclick="selectTimerStage('${st.key}')" class="text-left flex items-center gap-1.5 min-w-0">
                 <span class="text-base leading-none">${st.icon}</span>
                 <span class="text-xs font-extrabold text-stone-900 truncate">${st.label}</span>
               </button>
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isActive && opSession.timerRunning ? 'bg-emerald-100 text-[#2F6F4E]' : (isActive ? 'bg-orange-100 text-[#C85A32]' : 'bg-stone-200/70 text-stone-600')}">
-                ${isActive && opSession.timerRunning ? '● Ativa' : (isActive ? 'Selecionada' : `Meta ${target}m`)}
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${isActive && opSession.timerRunning ? 'bg-emerald-100 text-[#2F6F4E]' : (isActive ? 'bg-orange-100 text-[#C85A32]' : 'bg-stone-200/70 text-stone-600')}">
+                ${isActive && opSession.timerRunning ? '● Ativa' : (isActive ? 'Selecionada' : 'Pronta')}
               </span>
             </div>
 
-            <div class="mt-2 flex items-baseline justify-between gap-2">
-              <button type="button" onclick="selectTimerStage('${st.key}')" class="font-mono text-lg font-extrabold ${isOver ? 'text-red-700' : 'text-stone-900'}">${formatMinSecShort(sec)}</button>
-              <span class="text-[10px] font-bold ${isOver ? 'text-red-700' : 'text-stone-500'}">
+            <div class="flex items-baseline justify-between gap-2">
+              <button type="button" id="stage-time-${st.key}" onclick="selectTimerStage('${st.key}')" class="font-mono text-xl font-extrabold ${isOver ? 'text-red-700' : 'text-stone-900'}">${formatMinSecShort(sec)}</button>
+              <span id="stage-ratio-${st.key}" class="text-[11px] font-bold ${isOver ? 'text-red-700' : 'text-stone-500'}">
                 ${isOver ? `+${mins - target}m estourado` : `${mins}/${target}m`}
               </span>
             </div>
 
-            <div class="w-full h-1.5 bg-stone-200/80 rounded-full overflow-hidden mt-1.5">
-              <div class="h-full ${isOver ? 'bg-red-600' : st.barClass} rounded-full transition-all duration-500" style="width:${pct.toFixed(0)}%"></div>
+            <div class="w-full h-1.5 bg-stone-200/80 rounded-full overflow-hidden">
+              <div id="stage-bar-${st.key}" class="h-full ${isOver ? 'bg-red-600' : st.barClass} rounded-full transition-all duration-500" style="width:${pct.toFixed(0)}%"></div>
             </div>
 
-            <div class="mt-2 flex items-center justify-between gap-1">
-              <button type="button" onclick="selectTimerStage('${st.key}', true)" class="px-2 py-1 rounded-lg text-[10px] font-bold ${isActive ? 'bg-[#C85A32] text-white' : 'bg-white border border-stone-200 text-stone-700 hover:bg-orange-50'}">
+            <!-- Meta Ajustável da Etapa -->
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-stone-200/70 text-[11px]">
+              <label for="stage-target-${st.key}" class="font-bold text-stone-600">Meta ajustável:</label>
+              <div class="inline-flex items-center gap-1">
+                <input type="number" id="stage-target-${st.key}" min="5" max="480" step="5" value="${target}" oninput="setStageTargetMinutes('${st.key}', this.value, false)" onchange="setStageTargetMinutes('${st.key}', this.value, true)" class="w-16 px-2 py-0.5 text-right text-xs font-extrabold bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C85A32]/30" />
+                <span class="text-[10px] font-bold text-stone-500">min</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-1 pt-0.5">
+              <button type="button" onclick="selectTimerStage('${st.key}', true)" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isActive ? 'bg-[#C85A32] text-white' : 'bg-white border border-stone-200 text-stone-700 hover:bg-orange-50'}">
                 ${isActive ? (opSession.timerRunning ? 'Contando' : 'Retomar') : 'Ativar'}
               </button>
               <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="adjustStageMinutes('${st.key}', -5)" title="Remover 5 min desta etapa" class="px-1.5 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-bold text-stone-600 hover:bg-stone-100">−5m</button>
-                <button type="button" onclick="adjustStageMinutes('${st.key}', 5)" title="Somar 5 min nesta etapa" class="px-1.5 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-bold text-stone-700 hover:bg-stone-100">+5m</button>
+                <button type="button" onclick="adjustStageMinutes('${st.key}', -5)" title="Remover 5 min do tempo decorrido nesta etapa" class="px-1.5 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-bold text-stone-600 hover:bg-stone-100">−5m</button>
+                <button type="button" onclick="adjustStageMinutes('${st.key}', 5)" title="Somar 5 min ao tempo decorrido nesta etapa" class="px-1.5 py-0.5 rounded bg-white border border-stone-200 text-[10px] font-bold text-stone-700 hover:bg-stone-100">+5m</button>
               </div>
             </div>
           </div>
         `;
       }).join('');
 
-      const bottleneckText = totalMin > 0 && snap.gargalo
-        ? (snap.gargalo.diff > 0
-          ? `<span class="text-red-700 font-bold">⚠ Gargalo detectado em ${snap.gargalo.label}: +${snap.gargalo.diff} min acima da meta (${snap.gargalo.min}m vs ${snap.gargalo.target}m).</span>`
-          : `<span class="text-[#2F6F4E] font-bold">✓ Ritmo equilibrado — maior fatia atual em ${snap.gargalo.label} (${snap.gargalo.min} min de ${snap.gargalo.target} min).</span>`)
-        : '<span class="text-stone-500">Toque em uma etapa ou clique em <strong>Iniciar</strong> para medir onde está o gargalo do domingo (metas: 45m + 90m + 30m + 15m = 180 min).</span>';
-
       const histLineHtml = hist.count > 0
         ? `<div class="text-[11px] text-stone-600 bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <span><strong>Média real (${hist.count} edição(ões) com etapas):</strong> Preparo ${hist.avgs.preparo}m · Cocção ${hist.avgs.coccao}m · Expedição ${hist.avgs.expedicao}m · Limpeza ${hist.avgs.limpeza}m (Total ${hist.avgs.total}m).</span>
+            <span><strong>Média real (${hist.count} edição(ões) com etapas):</strong> Preparo &amp; Cocção ${hist.avgs.preparo_coccao}m · Expedição ${hist.avgs.expedicao}m · Limpeza ${hist.avgs.limpeza}m (Total ${hist.avgs.total}m).</span>
             <button type="button" onclick="downloadStageTimersCSV()" class="text-[#C85A32] font-bold hover:underline">Exportar Etapas (.CSV)</button>
           </div>`
         : `<div class="text-[11px] text-stone-500 flex flex-wrap items-center justify-between gap-2">
@@ -26304,23 +26459,29 @@ serve(async (req) => {
       el.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-extrabold text-stone-800 flex items-center gap-1.5 flex-wrap">
-            <span>Cronômetro por Etapas (4 Fases · 180 min)${infoBtn('cronometro_etapas')}</span>
+            <span>Cronômetro por Etapas (3 Fases · Meta Total: <span id="stage-total-target-pill">${totalTarget} min</span>)${infoBtn('cronometro_etapas')}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${activeSt.badgeClass}">Etapa atual: ${activeSt.icon} ${activeSt.label}</span>
           </div>
-          <button type="button" onclick="advanceTimerStage()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
-            <span>Próxima Etapa →</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="resetStageTargetsDefault()" title="Voltar metas para 135m + 30m + 15m = 180 min" class="px-2.5 py-1.5 text-[11px] font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors">
+              Padrão (135/30/15)
+            </button>
+            ${isGestao() ? `<button type="button" onclick="saveStageTargetsCloud()" title="Salvar estas metas como padrão da cozinha" class="px-2.5 py-1.5 text-[11px] font-bold text-[#2F6F4E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors">Salvar Metas</button>` : ''}
+            <button type="button" onclick="advanceTimerStage()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#1E4E68] bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors">
+              <span>Próxima Etapa →</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Barra Segmentada das 4 Etapas -->
+        <!-- Barra Segmentada das 3 Etapas -->
         <div class="space-y-1">
           <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden border border-stone-200 flex">
             ${segBarsHtml}
           </div>
-          <div class="text-[11px]">${bottleneckText}</div>
+          <div id="stage-bottleneck-line" class="text-[11px]">${getStageBottleneckHtml(snap, totalMin, totalTarget)}</div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           ${cardsHtml}
         </div>
 
@@ -26329,23 +26490,26 @@ serve(async (req) => {
     }
 
     function downloadStageTimersCSV() {
-      const header = ['Data', 'Cardapio', 'Preparo_min', 'Coccao_min', 'Expedicao_min', 'Limpeza_min', 'Total_min', 'Gargalo'];
+      const header = ['Data', 'Cardapio', 'Preparo_Coccao_min', 'Expedicao_min', 'Limpeza_min', 'Total_min', 'Meta_Total_min', 'Gargalo'];
       const rows = [];
       const cur = buildStageTimerSnapshot();
       if (cur.total_min > 0) {
         rows.push([
           new Date().toISOString().slice(0, 10),
           'Sessão Atual (Aba 8)',
-          cur.preparo_min, cur.coccao_min, cur.expedicao_min, cur.limpeza_min, cur.total_min,
+          cur.preparo_coccao_min, cur.expedicao_min, cur.limpeza_min, cur.total_min, cur.meta_total_min,
           cur.gargalo ? cur.gargalo.label : ''
         ].map(csvEscape).join(';'));
       }
       (state.editions || []).forEach(ed => {
         const et = ed?.dados_operacao?.etapas_tempo;
         if (!et) return;
+        const pcMin = et.preparo_coccao_min !== undefined
+          ? et.preparo_coccao_min
+          : ((Number(et.preparo_min) || 0) + (Number(et.coccao_min) || 0));
         rows.push([
           ed.data, ed.cardapio,
-          et.preparo_min ?? '', et.coccao_min ?? '', et.expedicao_min ?? '', et.limpeza_min ?? '', et.total_min ?? ed.tempo_operacao_min ?? '',
+          pcMin, et.expedicao_min ?? '', et.limpeza_min ?? '', et.total_min ?? ed.tempo_operacao_min ?? '', et.meta_total_min ?? 180,
           et.gargalo?.label || ''
         ].map(csvEscape).join(';'));
       });
@@ -26725,6 +26889,9 @@ self.addEventListener('fetch', (event) => {
       getStageSnapshot: buildStageTimerSnapshot,
       selectStage: selectTimerStage,
       advanceStage: advanceTimerStage,
+      setStageTarget: setStageTargetMinutes,
+      getTotalTargetMin: getTimerTotalTargetMin,
+      saveStageTargets: saveStageTargetsCloud,
       getOfflineQueue,
       syncOfflineQueue,
       openOfflineModal: openOfflinePwaModal
